@@ -1,4 +1,4 @@
-﻿declare var rankUrls: {
+declare var rankUrls: {
 	ranksUrl: string;
 	rankStatusUrl: string;
 	publicRankUrl: string;
@@ -63,7 +63,7 @@ namespace WarriorsGuild {
 				CrossDays: ko.observableArray<KnockoutObservableArray<ObservableCrossDay>>([])
 			};
 			this.DetailView = ko.observable(false);
-			this.rankDetail = new ObservableRank();
+			this.rankDetail = new WarriorsGuild.ObservableRank();
 			this.PreviewMode = ko.observable(previewMode);
 			this.ReturnToListView = function () {
 				self.DetailView(false);
@@ -77,7 +77,7 @@ namespace WarriorsGuild {
 						self.rankService.getRanks((data: Rank[]) => {
 								self.dataModel.Ranks.removeAll();
 								$.each(data, function (i, d) {
-									var oRank = <ObservableRank><any>ko.mapping.fromJS(d, self.koRankMapperConfiguration, <KnockoutObservableType<Rank>><any>new ObservableRank());
+									var oRank = <ObservableRank><any>ko.mapping.fromJS(d, self.koRankMapperConfiguration, <KnockoutObservableType<Rank>><any>new WarriorsGuild.ObservableRank());
 									self.dataModel.Ranks.push(oRank);
 								});
 							},
@@ -186,7 +186,7 @@ namespace WarriorsGuild {
 				},
 				'requirements': {
 					create: function (options) {
-						return ko.mapping.fromJS(options.data, {}, new ObservableRankRequirement());
+						return ko.mapping.fromJS(options.data, {}, new WarriorsGuild.ObservableRankRequirement());
 					}
 				}
 			};
@@ -281,7 +281,7 @@ namespace WarriorsGuild {
 				},
 				success: function (data: MinimumCrossDetail[]) {
 					$.each(data, (i, val) => {
-						let g = new MinimumCrossDetail();
+						let g = new WarriorsGuild.MinimumCrossDetail();
 						g = { ...g, ...val };
 						self.dataModel.crossOptions.push(g);
 					});
@@ -360,7 +360,7 @@ namespace WarriorsGuild {
 			// Make a call to the protected Web API by passing in a Bearer Authorization Header
 			this.rankService.create({ Name: this.dataModel.Name(), Description: this.dataModel.Description() },
 				(data: Rank) => {
-					var oRank = <ObservableRank><any>ko.mapping.fromJS(data, {}, <KnockoutObservableType<Rank>><any>new ObservableRank());
+					var oRank = <ObservableRank><any>ko.mapping.fromJS(data, {}, <KnockoutObservableType<Rank>><any>new WarriorsGuild.ObservableRank());
 					self.dataModel.Ranks.push(oRank);
 					BootstrapAlert.success({
 						title: "Save Success!",
@@ -763,7 +763,7 @@ namespace WarriorsGuild {
 
 		CreateObservableRequirement = (rankId: string, data: RankRequirement): ObservableRankRequirement => {
 			var self = this;
-			var result = new ObservableRankRequirement();
+			var result = new WarriorsGuild.ObservableRankRequirement();
 			result.id = data.id;
 			result.rankId = rankId;
 			result.weight(data.weight);
@@ -786,13 +786,13 @@ namespace WarriorsGuild {
 
 			if (data.requiredRingCount != null) {
 				for (var i = 0; i < data.requiredRingCount; i++) {
-					result.selectedRings.push(new MinimumRingDetail());
+					result.selectedRings.push(new WarriorsGuild.MinimumRingDetail());
 				}
 			}
 
 			if (data.requiredCrossCount != null) {
 				for (var i = 0; i < data.requiredCrossCount; i++) {
-					result.selectedCrosses.push(new MinimumCrossDetail());
+					result.selectedCrosses.push(new WarriorsGuild.MinimumCrossDetail());
 				}
 			}
 
@@ -842,3 +842,5 @@ WarriorsGuild.app.addViewModel({
 	factory: WarriorsGuild.RankViewModel,
 	allowUnauthorized: true
 });
+(function __wgMerge__(g: any, ns: any) { g.WarriorsGuild = g.WarriorsGuild || {}; for (var k in ns) g.WarriorsGuild[k] = (ns as any)[k]; })(typeof globalThis !== 'undefined' ? globalThis : window, WarriorsGuild);
+export {};

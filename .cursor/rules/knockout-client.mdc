@@ -1,0 +1,34 @@
+---
+description: Knockout and TypeScript client patterns under WarriorsGuild/Scripts
+globs: "WarriorsGuild/Scripts/**/*.ts"
+alwaysApply: false
+---
+
+# Knockout client
+
+The UI is Knockout + jQuery + Sammy under `WarriorsGuild/Scripts`, compiled to `wwwroot/scripts` (`target: es5`, `noImplicitAny: false`). Stay in the `WarriorsGuild` namespace. Do not add React, a fetch wrapper, or ES modules as the application model.
+
+- View model: `Scripts/app/{feature}.viewmodel.ts`, class `{Feature}ViewModel`. Use Knockout observables, `var self = this`, and Sammy routes. Register with `WarriorsGuild.app.addViewModel`.
+- Service: `Scripts/app/Services/{feature}.service.ts`. Call `WarriorsGuild.serviceBase.get` / `post` / `put` with `success` and `error` callbacks and `contentType: "application/json; charset=utf-8"`. Send bodies with `ko.toJSON`. URLs are lowercase (`/api/ranks`).
+- Models: `Scripts/app/{feature}.datamodels.ts`. Property names are camelCase, matching API JSON. Pair a plain class with an `Observable{Type}` when the screen binds it.
+- Components: `Scripts/app/Components`, registered with `ko.components.register` like `custom-checkbox`.
+- End every file with the existing namespace merge so the bundle can see the types:
+
+```typescript
+namespace WarriorsGuild {
+    export class RankService {
+        getRanks = (success: (parm: Rank[]) => void, error: (parm: JQueryXHR) => void): void => {
+            WarriorsGuild.serviceBase.get({
+                url: '/api/ranks',
+                contentType: "application/json; charset=utf-8",
+                success: success,
+                error: error
+            });
+        }
+    }
+}
+(function __wgMerge__(g: any, ns: any) { g.WarriorsGuild = g.WarriorsGuild || {}; for (var k in ns) g.WarriorsGuild[k] = (ns as any)[k]; })(typeof globalThis !== 'undefined' ? globalThis : window, WarriorsGuild);
+export {};
+```
+
+- A new screen is imported, in dependency order, from `Scripts/entries/{feature}.entry.ts`.

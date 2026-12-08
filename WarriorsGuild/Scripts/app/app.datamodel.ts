@@ -1,4 +1,4 @@
-﻿declare var warriorDropDownItems: WarriorsGuild.Warrior[];
+declare var warriorDropDownItems: WarriorsGuild.Warrior[];
 declare var selectedWarrior: WarriorsGuild.Warrior;
 
 namespace WarriorsGuild {
@@ -82,3 +82,5 @@ namespace WarriorsGuild {
 		id: KnockoutObservable<string> = ko.observable( '' );
 	}
 }
+(function __wgMerge__(g: any, ns: any) { g.WarriorsGuild = g.WarriorsGuild || {}; for (var k in ns) g.WarriorsGuild[k] = (ns as any)[k]; })(typeof globalThis !== 'undefined' ? globalThis : window, WarriorsGuild);
+export {};

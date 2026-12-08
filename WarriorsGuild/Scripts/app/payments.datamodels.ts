@@ -10,7 +10,7 @@
         numberOfWarriors: number = 0;
         additionalGuardianCharge: number = 0;
         additionalWarriorCharge: number = 0;
-		stripeStatus: string = WgStripeStatuses.STATUS_OPTION_INCOMPLETE;
+		stripeStatus: string = WarriorsGuild.WgStripeStatuses.STATUS_OPTION_INCOMPLETE;
 		hasTrialPeriod: boolean = false;
 		trialPeriodLength: number | null;
 		trialPeriodCharge: number | null;

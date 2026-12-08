@@ -1,10 +1,7 @@
 var WarriorsGuild;
-(function (WarriorsGuild) {
-    var Profile = /** @class */ (function () {
-        function Profile() {
-        }
-        return Profile;
-    }());
-    WarriorsGuild.Profile = Profile;
+((WarriorsGuild2) => {
+  class Profile {
+  }
+  WarriorsGuild2.Profile = Profile;
 })(WarriorsGuild || (WarriorsGuild = {}));
 //# sourceMappingURL=profiles.datamodels.js.map

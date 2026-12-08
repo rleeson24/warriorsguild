@@ -1,6 +1,6 @@
 ﻿namespace WarriorsGuild {
     export class CrossSummaryViewModel {
-        cross: KnockoutObservable<WarriorsGuild.ObservableCross> = ko.observable<WarriorsGuild.ObservableCross>(new ObservableCross());
+        cross: KnockoutObservable<WarriorsGuild.ObservableCross> = ko.observable<WarriorsGuild.ObservableCross>(new WarriorsGuild.ObservableCross());
         hasActiveSubscription: boolean;
         userIsWarrior: boolean;
         userIsGuardian: boolean;
@@ -15,7 +15,7 @@
             // 'params' is an object whose key/value pairs are the parameters
             // passed from the component binding or custom element.
             this.crossId = params.crossId;
-            this.crossService = new CrossService();
+            this.crossService = new WarriorsGuild.CrossService();
             this.getCrossDetail(this.crossId())
             this.hasActiveSubscription = params.hasActiveSubscription;
             this.userIsWarrior = params.userIsWarrior;
@@ -69,7 +69,7 @@
             this.crossService.getCrossDays(this.cross().id(),
                 (data: CrossDay[]) => {
                     $.each(data, (i, day) => {
-                        var oDay = new ObservableCrossDay();
+                        var oDay = new WarriorsGuild.ObservableCrossDay();
                         oDay.approvedAt(WarriorsGuild.DateConversion.convertStringToNullableDate(day.approvedAt));
                         oDay.completedAt(WarriorsGuild.DateConversion.convertStringToNullableDate(day.completedAt));
                         self.days.push(oDay);

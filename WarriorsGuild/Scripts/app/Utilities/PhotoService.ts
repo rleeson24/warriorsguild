@@ -15,7 +15,7 @@
 
                 return $http.get('/api/Photos/GetPhotos/' + profileId, {
                     headers: {
-                        'Authorization': 'Bearer ' + app.dataModel.getAccessToken()
+                        'Authorization': 'Bearer ' + WarriorsGuild.app.dataModel.getAccessToken()
                     }
                 }).success(function (response) {
                     deferred.resolve(response);
@@ -45,7 +45,7 @@
 
                 return $http.delete('/api/Photos/Delete/' + id, {
                     headers: {
-                        'Authorization': 'Bearer ' + app.dataModel.getAccessToken()
+                        'Authorization': 'Bearer ' + WarriorsGuild.app.dataModel.getAccessToken()
                     },
                 }).success(function (response) {
                     deferred.resolve(response);

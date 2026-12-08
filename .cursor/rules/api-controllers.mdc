@@ -1,0 +1,38 @@
+---
+description: Warriors Guild API controller shape, auth, and user-id access
+globs: "**/*Controller.cs"
+alwaysApply: false
+---
+
+# API controllers
+
+Guild JSON APIs live in `WarriorsGuild/Areas/{Feature}/Controllers` and follow `RanksController`. Page controllers in `WarriorsGuild/Controllers` inherit `Controller` and return views. Do not restyle `IdentityServerAspNetIdentity` quickstart controllers.
+
+```csharp
+[ApiController]
+[Route( "api/[controller]" )]
+[Authorize( LocalApi.PolicyName )]
+[IgnoreAntiforgeryToken]
+public class RanksController : ControllerBase
+{
+    [HttpGet( "{id}" )]
+    [Authorize( Policy = "MustBeSubscriber" )]
+    public async Task<ActionResult<Rank>> GetRank( Guid id )
+    {
+        var result = await RanksProvider.GetAsync( id );
+        if ( result == null )
+        {
+            return NotFound();
+        }
+
+        return Ok( result );
+    }
+}
+```
+
+- Inject providers, processes, and `IUserProvider`. Do not inject `IGuildDbContext`.
+- Subscriber data uses policy `MustBeSubscriber`. Role gates are `Warrior`, `Guardian`, or `Admin`. Anonymous reads use `[AllowAnonymous]`. Admin APIs use `MustBeAdminApi`.
+- Status for the warrior being viewed comes from `IUserProvider.GetUserIdForStatuses( User )`. The caller's own id comes from `GetMyUserId( User )`.
+- `[ApiController]` already returns 400 for an invalid body. If the controller you are editing also checks `ModelState.IsValid`, keep that check.
+- Return `Ok`, `NotFound`, or `BadRequest`. Business failures from a process come back as `BadRequest( status.Error )`.
+- Leave JSON settings in `Program.cs` (Newtonsoft, camelCase, enums as strings). Client models use those camelCase names.

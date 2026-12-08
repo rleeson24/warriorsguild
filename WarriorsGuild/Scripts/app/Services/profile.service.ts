@@ -1,4 +1,4 @@
-﻿namespace WarriorsGuild {
+namespace WarriorsGuild {
     export class ProfileService {
         profileUrl: string = '/api/profile';
 
@@ -25,3 +25,5 @@
 		}
     }
 }
+(function __wgMerge__(g: any, ns: any) { g.WarriorsGuild = g.WarriorsGuild || {}; for (var k in ns) g.WarriorsGuild[k] = (ns as any)[k]; })(typeof globalThis !== 'undefined' ? globalThis : window, WarriorsGuild);
+export {};

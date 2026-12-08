@@ -1,5 +1,5 @@
-﻿$(function () {
-    var wgApp = WarriorsGuild.app;
+$(function () {
+    var wgApp = ((typeof globalThis !== 'undefined' ? globalThis : window) as any).WarriorsGuild.app;
     wgApp.initialize();
 
     ko.bindingHandlers.imageUploader = {
@@ -64,3 +64,4 @@
     ko.validation.init({ grouping: { observable: false } });
     ko.applyBindings(wgApp, document.body);
 });
+export {};

@@ -27,7 +27,7 @@ namespace WarriorsGuild {
 				RegistrationUrl: profileUrls.registrationUrl,
 				AvatarUploadUrl: profileUrls.avatarUploadUrl,
 				GetAvatarUrl: profileUrls.getAvatarUrl,
-				me: new ObservableUser(),
+				me: new WarriorsGuild.ObservableUser(),
 				ChildUsers: ko.observableArray([])
 			};
 			app.prepareAjax();

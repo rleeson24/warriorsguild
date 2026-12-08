@@ -1,4 +1,4 @@
-﻿declare var ringUrls: {
+declare var ringUrls: {
 	ringsUrl: string;
 	ringStatusUrl: string;
 	publicRingUrl: string;
@@ -53,7 +53,7 @@ namespace WarriorsGuild {
 				reasonForReturn: ko.observable<string>('')
 			};
 			this.DetailView = ko.observable(false);
-			this.ringDetail = new ObservableRing();
+			this.ringDetail = new WarriorsGuild.ObservableRing();
 			this.PreviewMode = ko.observable(previewMode);
 			this.ReturnToListView = function () {
 				self.DetailView(false);
@@ -75,7 +75,7 @@ namespace WarriorsGuild {
 							success: function (data: Ring[]) {
 								self.dataModel.Rings.removeAll();
 								$.each(data, function (i, d) {
-									var oRing = <ObservableRing><any>ko.mapping.fromJS(d, self.koRingMapperConfiguration, <KnockoutObservableType<Ring>><any>new ObservableRing());
+									var oRing = <ObservableRing><any>ko.mapping.fromJS(d, self.koRingMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
 									oRing.pin = self.pin;
 									oRing.unpin = self.unpin;
 									self.dataModel.Rings.push(oRing);
@@ -209,7 +209,7 @@ namespace WarriorsGuild {
 				},
 				'requirements': {
 					create: function (options) {
-						return ko.mapping.fromJS(options.data, {}, new ObservableRingRequirement());
+						return ko.mapping.fromJS(options.data, {}, new WarriorsGuild.ObservableRingRequirement());
 					}
 				}
 			};
@@ -378,7 +378,7 @@ namespace WarriorsGuild {
 					'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
 				},
 				success: function (data: Ring) {
-					var oRing = <ObservableRing><any>ko.mapping.fromJS(data, {}, <KnockoutObservableType<Ring>><any>new ObservableRing());
+					var oRing = <ObservableRing><any>ko.mapping.fromJS(data, {}, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
 					oRing.pin = self.pin;
 					oRing.unpin = self.unpin;
 					self.dataModel.Rings.push(oRing);
@@ -724,7 +724,7 @@ namespace WarriorsGuild {
 
 		CreateObservableRequirement = (ringId: string, data: RingRequirement): ObservableRingRequirement => {
 			var self = this;
-			var result = new ObservableRingRequirement();
+			var result = new WarriorsGuild.ObservableRingRequirement();
 			result.id = data.id;
 			result.ringId = ringId;
 			result.weight(data.weight);

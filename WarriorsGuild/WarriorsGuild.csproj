@@ -207,11 +207,6 @@
 		<PackageReference Include="Azure.Storage.Blobs" Version="12.16.0" />
 		<PackageReference Include="IdentityModel" Version="6.0.0" />
 
-		<PackageReference Include="Microsoft.TypeScript.MSBuild" Version="4.9.4">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-		</PackageReference>
-
 		<PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
 	</ItemGroup>
 
@@ -1667,7 +1662,7 @@
 	</ItemGroup>
 
 	<Target Name="BundleWithEsbuild" AfterTargets="Build">
-	  <Exec Command="npm run bundle" WorkingDirectory="$(ProjectDir)" />
+	  <Exec Command="npm run build" WorkingDirectory="$(ProjectDir)" />
 	</Target>
 
 </Project>

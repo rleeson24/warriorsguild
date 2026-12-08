@@ -1,4 +1,4 @@
-﻿declare var userIsAuthenticated: boolean;
+declare var userIsAuthenticated: boolean;
 //declare var oidcConfig: Oidc.UserManagerSettings;
 
 namespace WarriorsGuild {
@@ -55,8 +55,8 @@ namespace WarriorsGuild {
 			return result;
 		}
 
-		prepareAjax = (requireUser: boolean = true) => {
-			WarriorsGuild.serviceBase.prepareAjax(requireUser);
+		prepareAjax = (requireUser: boolean = true): Promise<void> => {
+			return WarriorsGuild.serviceBase.prepareAjax(requireUser);
 		}
 
 		// Private operations
@@ -128,7 +128,7 @@ namespace WarriorsGuild {
 				if (!me.dataModel.getAccessToken()) {
 					// The following code looks for a fragment in the URL to get the access token which will be
 					// used to call the protected Web API resource
-					var fragment = common.getFragment();
+					var fragment = WarriorsGuild.common.getFragment();
 
 					if (fragment.access_token) {
 						// returning with access token, restore old hash, or at least hide token
@@ -166,12 +166,14 @@ namespace WarriorsGuild {
 		}
 
 		initialize(): void {
+			// Bearer is installed synchronously from localStorage in BaseService ctor;
+			// do not await getUser() here — that delayed Sammy on every page.
 			Sammy().run();
 		}
 	}
 
 	export var app: AppViewModel;
-	app = new AppViewModel(new AppDataModel());
+	app = new AppViewModel(new WarriorsGuild.AppDataModel());
 }
 
 function log(...args: Object[]) {
@@ -187,3 +189,7 @@ function log(...args: Object[]) {
 		console.log(msg);
 	});
 }
+// Ranks esbuild modules keep top-level functions file-local; expose for BaseService etc.
+(typeof globalThis !== 'undefined' ? globalThis : window).log = log;
+(function __wgMerge__(g: any, ns: any) { g.WarriorsGuild = g.WarriorsGuild || {}; for (var k in ns) g.WarriorsGuild[k] = (ns as any)[k]; })(typeof globalThis !== 'undefined' ? globalThis : window, WarriorsGuild);
+export {};

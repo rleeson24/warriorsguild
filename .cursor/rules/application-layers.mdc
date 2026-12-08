@@ -1,0 +1,30 @@
+---
+description: Where new Warriors Guild code lives and how layers call each other
+alwaysApply: true
+---
+
+# Application layers
+
+Follow the feature you are editing. Do not introduce a new project, framework, or call direction.
+
+## Projects
+
+- `WarriorsGuild` — ASP.NET Core host (`net10.0`). API controllers, MVC pages, and the composition root in `Program.cs`. Nullable and implicit usings are on only in this web project.
+- `WarriorsGuild.Ranks`, `WarriorsGuild.Rings`, `WarriorsGuild.Crosses` — feature logic: providers, repositories, mappers, processes, and feature view models.
+- `WarriorsGuild.Data` — EF entities under `Models/`, `IGuildDbContext`, and `ApplicationDbContext` (namespace `WarriorsGuild.DataAccess`, file `GuildDbContext.cs`). Migrations live in this project.
+- Payments, products, and account code stay in the web project (`Areas/Payments`, `Providers/Payments`). Leave `IdentityServerAspNetIdentity` as the stock IdentityServer host.
+
+## Call direction
+
+Controller → provider or process (for example `RecordCompletion`) → repository → `IGuildDbContext`.
+
+- Map with `{Feature}/Mappers` (`IRankMapper` / `RankMapper`). Mappers do not touch the database or HTTP.
+- A process orchestrates providers and returns a response object. Controllers do not reimplement that workflow.
+- Put the interface in the same file as the class, or in a sibling `I{Type}.cs`. There is no `Interfaces` folder.
+- Name implementations by dropping the `I` so Lamar's `WithDefaultConventions(Scoped)` scan of `WarriorsGuild*` assemblies registers them. Add a `ConfigureContainer` registration only when that convention cannot apply.
+
+## Persistence
+
+New entities go in `WarriorsGuild.Data/Models/{Feature}` (`namespace WarriorsGuild.Data.Models...`), with data annotations as on `Rank` and `RankStatus`. Add the `DbSet` to `IGuildDbContext` and `ApplicationDbContext`, then add a migration in `WarriorsGuild.Data/Migrations`.
+
+Repositories stage changes. Providers and processes commit with one `await _uow.SaveChangesAsync()`. See the DbContext boundary rule.

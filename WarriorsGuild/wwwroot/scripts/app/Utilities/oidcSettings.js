@@ -1,11 +1,13 @@
-var oidcConfig = {
-    userStore: new Oidc.WebStorageStateStore({ store: window.localStorage }),
-    authority: window.location.origin,
-    client_id: "js",
-    redirect_uri: "".concat(window.location.origin, "/callback.html"),
-    response_type: "code",
-    scope: "openid profile IdentityServerApi offline_access",
-    post_logout_redirect_uri: window.location.origin,
+let oidcConfig = {
+  userStore: new Oidc.WebStorageStateStore({ store: window.localStorage }),
+  authority: window.location.origin,
+  client_id: "js",
+  redirect_uri: `${window.location.origin}/callback.html`,
+  response_type: "code",
+  scope: "openid profile IdentityServerApi offline_access",
+  post_logout_redirect_uri: window.location.origin,
+  // Default true; check-session iframe + polling adds load work and fights CSP in Dev.
+  monitorSession: false
 };
-var oidcManager = new Oidc.UserManager(oidcConfig);
+let oidcManager = new Oidc.UserManager(oidcConfig);
 //# sourceMappingURL=oidcSettings.js.map

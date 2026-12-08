@@ -6,6 +6,8 @@ let oidcConfig: Oidc.UserManagerSettings = {
 	response_type: "code",
 	scope: "openid profile IdentityServerApi offline_access",
 	post_logout_redirect_uri: window.location.origin,
+	// Default true; check-session iframe + polling adds load work and fights CSP in Dev.
+	monitorSession: false,
 };
 
 let oidcManager = new Oidc.UserManager(oidcConfig);

@@ -189,7 +189,7 @@ namespace WarriorsGuild {
 						self.showSaveFailure(true);
 					},
 					success: function (returnData: WarriorsGuild.Payments.ManageablePriceOption) {
-						data.stripeStatus(WgStripeStatuses.STATUS_OPTION_ACTIVE);
+						data.stripeStatus(WarriorsGuild.WgStripeStatuses.STATUS_OPTION_ACTIVE);
 						self.showSaveSuccess(true);
 					}
 				});
@@ -221,7 +221,7 @@ namespace WarriorsGuild {
 						self.showSaveFailure(true);
 					},
 					success: function (returnData: WarriorsGuild.Payments.ManageablePriceOption) {
-						data.stripeStatus(WgStripeStatuses.STATUS_OPTION_INACTIVE);
+						data.stripeStatus(WarriorsGuild.WgStripeStatuses.STATUS_OPTION_INACTIVE);
 						self.showSaveSuccess(true);
 					}
 				});
@@ -259,7 +259,7 @@ namespace WarriorsGuild {
 						self.dataModel.PriceOptions.remove(data);
 					}
 					else {
-						data.stripeStatus(WgStripeStatuses.STATUS_OPTION_INCOMPLETE);
+						data.stripeStatus(WarriorsGuild.WgStripeStatuses.STATUS_OPTION_INCOMPLETE);
 					}
 					self.showSaveSuccess(true);
 				}
@@ -287,7 +287,7 @@ namespace WarriorsGuild {
 		description: KnockoutObservable<string> = ko.observable('');
 		charge: CurrencyObservable<number>;
 		setupFee: CurrencyObservable<number>;
-		stripeStatus: KnockoutObservable<string> = ko.observable<string>(WgStripeStatuses.STATUS_OPTION_INCOMPLETE);
+		stripeStatus: KnockoutObservable<string> = ko.observable<string>(WarriorsGuild.WgStripeStatuses.STATUS_OPTION_INCOMPLETE);
 		numberOfGuardians: KnockoutObservable<number> = ko.observable(0);
 		numberOfWarriors: KnockoutObservable<number> = ko.observable(0);
 		additionalGuardianCharge: CurrencyObservable<number>;

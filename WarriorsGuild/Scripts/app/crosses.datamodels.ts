@@ -1,4 +1,4 @@
-﻿var crossSummaryQuestionsWeight: number = 10;
+var crossSummaryQuestionsWeight: number = 10;
 
 namespace WarriorsGuild {
 	export class Cross {
@@ -192,3 +192,5 @@ namespace WarriorsGuild {
 		Answer: string;
 	}
 }
+(function __wgMerge__(g: any, ns: any) { g.WarriorsGuild = g.WarriorsGuild || {}; for (var k in ns) g.WarriorsGuild[k] = (ns as any)[k]; })(typeof globalThis !== 'undefined' ? globalThis : window, WarriorsGuild);
+export {};

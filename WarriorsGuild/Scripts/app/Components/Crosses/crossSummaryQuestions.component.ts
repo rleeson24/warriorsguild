@@ -17,7 +17,7 @@ namespace WarriorsGuild {
             // 'params' is an object whose key/value pairs are the parameters
             // passed from the component binding or custom element.
 
-            this.crossService = new CrossService();
+            this.crossService = new WarriorsGuild.CrossService();
             this.cross = params.cross;
             this.questions = params.questions;
             this.hasActiveSubscription = params.hasActiveSubscription;

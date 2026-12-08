@@ -1,4 +1,4 @@
-﻿declare var crossUrls: {
+declare var crossUrls: {
     crossesUrl: string;
     crossStatusUrl: string;
     publicCrossUrl: string;
@@ -95,7 +95,7 @@ namespace WarriorsGuild {
                 })
             };
             this.DetailView = ko.observable(false);
-            this.crossDetail = new ObservableCross();
+            this.crossDetail = new WarriorsGuild.ObservableCross();
             this.PreviewMode = ko.observable(previewMode);
             this.ReturnToListView = function () {
                 self.DetailView(false);
@@ -108,7 +108,7 @@ namespace WarriorsGuild {
                         self.crossService.getCrossList((data: Cross[]): void => {
                                 self.dataModel.Crosses.removeAll();
                                 $.each(data, function (i, d) {
-                                    var oCross = <ObservableCross><any>ko.mapping.fromJS(d, KnockoutMapperConfigurations.koCrossMapperConfiguration, <KnockoutObservableType<Cross>><any>new ObservableCross());
+                                    var oCross = <ObservableCross><any>ko.mapping.fromJS(d, WarriorsGuild.KnockoutMapperConfigurations.koCrossMapperConfiguration, <KnockoutObservableType<Cross>><any>new WarriorsGuild.ObservableCross());
                                     oCross.pin = self.pin;
                                     oCross.unpin = self.unpin;
                                     self.dataModel.Crosses.push(oCross);
@@ -121,7 +121,7 @@ namespace WarriorsGuild {
                     else {
                         self.crossService.getPublicCross((data: Cross) => {
                                 self.crossDetail.questions.removeAll();
-                                ko.mapping.fromJS(data, KnockoutMapperConfigurations.koCrossMapperConfiguration, <KnockoutObservableType<Cross>><any>self.crossDetail);
+                                ko.mapping.fromJS(data, WarriorsGuild.KnockoutMapperConfigurations.koCrossMapperConfiguration, <KnockoutObservableType<Cross>><any>self.crossDetail);
                                 if (data != null) {
                                     self.DetailView(true);
                                 }
@@ -139,7 +139,7 @@ namespace WarriorsGuild {
                         self.crossService.getCrossDetail(currContext.params.id, (data: Cross) => {
                                 self.crossDetail.questions.removeAll();
                                 self.crossDetail.days.removeAll();
-                                ko.mapping.fromJS(data, KnockoutMapperConfigurations.koCrossMapperConfiguration, <KnockoutObservableType<Cross>><any>self.crossDetail);
+                                ko.mapping.fromJS(data, WarriorsGuild.KnockoutMapperConfigurations.koCrossMapperConfiguration, <KnockoutObservableType<Cross>><any>self.crossDetail);
                                 self.retrieveDays(currContext.params.id);
                                 self.retrieveCrossQuestions();
                             });
@@ -149,7 +149,7 @@ namespace WarriorsGuild {
                         $.each(self.dataModel.Crosses(), function (i, e: ObservableCross) {
                             if (e.id() === currContext.params.id) {
                                 var crossToEdit = ko.mapping.toJS(e);
-                                ko.mapping.fromJS(crossToEdit, KnockoutMapperConfigurations.koCrossMapperConfiguration, self.crossDetail);
+                                ko.mapping.fromJS(crossToEdit, WarriorsGuild.KnockoutMapperConfigurations.koCrossMapperConfiguration, self.crossDetail);
                                 self.retrieveDays(currContext.params.id);
                                 self.retrieveCrossQuestions();
                                 return false;
@@ -168,14 +168,14 @@ namespace WarriorsGuild {
                 (data: CrossDay[]) => {
                     self.crossDetail.days.removeAll();
                     $.each(data, (i, day) => {
-                        var oDay = new ObservableCrossDay();
+                        var oDay = new WarriorsGuild.ObservableCrossDay();
                         oDay.passage(day.passage);
                         oDay.weight(day.weight);
                         oDay.isCheckpoint(day.isCheckpoint);
                         oDay.id = day.id;
                         oDay.index(day.index);
                         $.each(day.questions, (j, q) => {
-                            var oq = new ObservableCrossQuestion();
+                            var oq = new WarriorsGuild.ObservableCrossQuestion();
                             oq.id = q.id;
                             oq.text = q.text;
                             oq.answer(q.answer);
@@ -304,7 +304,7 @@ namespace WarriorsGuild {
             var self = this;
             this.crossService.createCross({ Name: this.dataModel.Name(), Description: this.dataModel.Description() },
                 (data: Cross) => {
-                    var oCross = <ObservableCross><any>ko.mapping.fromJS(data, KnockoutMapperConfigurations.koCrossMapperConfiguration, <KnockoutObservableType<Cross>><any>new ObservableCross());
+                    var oCross = <ObservableCross><any>ko.mapping.fromJS(data, WarriorsGuild.KnockoutMapperConfigurations.koCrossMapperConfiguration, <KnockoutObservableType<Cross>><any>new WarriorsGuild.ObservableCross());
                     self.dataModel.Crosses.push(oCross);
                     BootstrapAlert.success({
                         title: "Save Success!",
@@ -394,7 +394,7 @@ namespace WarriorsGuild {
                     });
                     self.crossDetail.days.removeAll();
                     $.each(data, (i, day) => {
-                        var oDay = new ObservableCrossDay();
+                        var oDay = new WarriorsGuild.ObservableCrossDay();
                         oDay.passage(day.passage);
                         oDay.weight(day.weight);
                         oDay.isCheckpoint(day.isCheckpoint);
@@ -475,7 +475,7 @@ namespace WarriorsGuild {
                 () => {
                     data.completedAt(new Date());
                     if (data.isCheckpoint()) {
-                        var pendingApproval = new PendingCrossApproval();
+                        var pendingApproval = new WarriorsGuild.PendingCrossApproval();
                         pendingApproval.dayId = data.id;
                         self.dataModel.PendingCrossApprovals.push(pendingApproval);
                     }
@@ -649,7 +649,7 @@ namespace WarriorsGuild {
 
         CreateObservableQuestion = (cross: ObservableCross, data: CrossQuestion): ObservableCrossQuestion => {
             var self = this;
-            var result = new ObservableCrossQuestion();
+            var result = new WarriorsGuild.ObservableCrossQuestion();
             result.id = data.id;
             result.crossId = cross.id();
             var formattedText = data.text.replace('{BookName}', cross.name());

@@ -1,4 +1,4 @@
-﻿declare var warriorDashboardViewModel: {
+declare var warriorDashboardViewModel: {
     readOnly: boolean;
     profileId: string;
     getCurrentAndWorkingRank: string;
@@ -57,8 +57,8 @@ namespace WarriorsGuild {
             this.rankService = new WarriorsGuild.RankService();
             this.dataModel = {
                 BlogEntries: ko.observableArray([]),
-                CompletedRank: ko.observable<ObservableRank>(new ObservableRank()),
-                WorkingRank: ko.observable<ObservableRank>(new ObservableRank()),
+                CompletedRank: ko.observable<ObservableRank>(new WarriorsGuild.ObservableRank()),
+                WorkingRank: ko.observable<ObservableRank>(new WarriorsGuild.ObservableRank()),
                 CompletedCompletionPercentage: ko.observable<number>(0),
                 WorkingCompletionPercentage: ko.observable<number>(0),
                 PinnedRings: ko.observableArray<MinimumRingDetail>([]),
@@ -162,7 +162,7 @@ namespace WarriorsGuild {
                 },
                 success: function (data: PinnedRing[]) {
                     $.each(data, function (i, r) {
-                        let m = new MinimumRingDetail();
+                        let m = new WarriorsGuild.MinimumRingDetail();
                         m.hasImage = r.imageUploaded !== null;
                         m.ringId = r.ring.id;
                         m.imageExtension = r.ring.imageExtension;
@@ -200,7 +200,7 @@ namespace WarriorsGuild {
                 success: function (data: Ring[]) {
                     var silver = 'Silver', gold = 'Gold', platinum = 'Platinum';
                     $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
-                        var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new ObservableRing());
+                        var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
                         switch (v.type) {
                             case silver:
                                 self.dataModel.CompletedSilverRings.push(oRing);
@@ -240,7 +240,7 @@ namespace WarriorsGuild {
                 },
                 success: function (data: PinnedCross[]) {
                     $.each(data, function (i, c) {
-                        let m = new MinimumCrossDetail();
+                        let m = new WarriorsGuild.MinimumCrossDetail();
                         m.hasImage = c.cross.imageUploaded !== null;
                         m.crossId(c.cross.id);
                         m.imageExtension = c.cross.imageExtension;
@@ -277,7 +277,7 @@ namespace WarriorsGuild {
                 },
                 success: function (data: Cross[]) {
                     $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
-                        var oCross = <ObservableCross><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Cross>><any>new ObservableCross());
+                        var oCross = <ObservableCross><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Cross>><any>new WarriorsGuild.ObservableCross());
                         self.dataModel.CompletedCrosses.push(oCross);
                     });
                 },
@@ -396,7 +396,7 @@ namespace WarriorsGuild {
                 },
                 'requirements': {
                     create: function (options) {
-                        return ko.mapping.fromJS(options.data, {}, new ObservableRankRequirement());
+                        return ko.mapping.fromJS(options.data, {}, new WarriorsGuild.ObservableRankRequirement());
                     }
                 }
             };
@@ -794,7 +794,7 @@ namespace WarriorsGuild {
 
         CreateObservableRankRequirement = (rankId: string, data: RankRequirement): ObservableRankRequirement => {
             var self = this;
-            var result = new ObservableRankRequirement();
+            var result = new WarriorsGuild.ObservableRankRequirement();
             result.id = data.id;
             result.rankId = rankId;
             result.weight(data.weight);
@@ -827,13 +827,13 @@ namespace WarriorsGuild {
 
             if (data.requiredRingCount != null) {
                 for (var i = 0; i < data.requiredRingCount; i++) {
-                    result.selectedRings.push(new MinimumRingDetail());
+                    result.selectedRings.push(new WarriorsGuild.MinimumRingDetail());
                 }
             }
 
             if (data.requiredCrossCount != null) {
                 for (var i = 0; i < data.requiredCrossCount; i++) {
-                    result.selectedCrosses.push(new MinimumCrossDetail());
+                    result.selectedCrosses.push(new WarriorsGuild.MinimumCrossDetail());
                 }
             }
 

@@ -2,7 +2,7 @@
 
 namespace WarriorsGuild {
 	export class CrossViewModel {
-		cross: KnockoutObservable<WarriorsGuild.ObservableCross> = ko.observable<WarriorsGuild.ObservableCross>(new ObservableCross());
+		cross: KnockoutObservable<WarriorsGuild.ObservableCross> = ko.observable<WarriorsGuild.ObservableCross>(new WarriorsGuild.ObservableCross());
 		hasActiveSubscription: boolean;
 		userIsWarrior: boolean;
 		userIsGuardian: boolean;
@@ -18,7 +18,7 @@ namespace WarriorsGuild {
 			// 'params' is an object whose key/value pairs are the parameters
 			// passed from the component binding or custom element.
 			this.crossId = params.crossId;
-			this.crossService = new CrossService();
+			this.crossService = new WarriorsGuild.CrossService();
 			this.getCrossDetail(this.crossId())
 			this.hasActiveSubscription = params.hasActiveSubscription;
 			this.userIsWarrior = params.userIsWarrior;
@@ -159,14 +159,14 @@ namespace WarriorsGuild {
 			this.crossService.getCrossDays(this.cross().id(),
 				(data: CrossDay[]) => {
 					$.each(data, (i, day) => {
-						var oDay = new ObservableCrossDay();
+						var oDay = new WarriorsGuild.ObservableCrossDay();
 						oDay.passage(day.passage);
 						oDay.weight(day.weight);
 						oDay.isCheckpoint(day.isCheckpoint);
 						oDay.id = day.id;
 						oDay.index(day.index);
 						$.each(day.questions, (j, q) => {
-							var oq = new ObservableCrossQuestion();
+							var oq = new WarriorsGuild.ObservableCrossQuestion();
 							oq.id = q.id;
 							oq.text = q.text;
 							oq.answer(q.answer);
@@ -330,7 +330,7 @@ namespace WarriorsGuild {
 
 		CreateObservableQuestion = (data: CrossQuestion): ObservableCrossQuestion => {
 			let self = this;
-			var result = new ObservableCrossQuestion();
+			var result = new WarriorsGuild.ObservableCrossQuestion();
 			result.id = data.id;
 			result.crossId = self.cross().id();
 			var formattedText = data.text.replace('{BookName}', self.cross().name());

@@ -1,0 +1,59 @@
+---
+description: NUnit and strict Moq test layout for WarriorsGuild.Tests
+globs: "WarriorsGuild.Tests/**/*.cs"
+alwaysApply: false
+---
+
+# Tests
+
+Tests are NUnit + Moq + AutoFixture in `WarriorsGuild.Tests`. Mirror the subject's namespace (`WarriorsGuild.Tests.Providers`, `WarriorsGuild.Tests.Areas.Ranks.Controllers`).
+
+```csharp
+[TestFixture]
+public class RanksProviderTests
+{
+    protected Fixture _fixture = new Fixture();
+    private Guid USERID = Guid.NewGuid();
+    private MockRepository mockRepository;
+    private Mock<IRankRepository> mockRankRepository;
+
+    [SetUp]
+    public void SetUp()
+    {
+        this.mockRepository = new MockRepository( MockBehavior.Strict );
+        this.mockRankRepository = this.mockRepository.Create<IRankRepository>();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        this.mockRepository.VerifyAll();
+    }
+
+    private RanksProvider CreateProvider()
+    {
+        return new RanksProvider( /* mocks created in SetUp, in constructor order */ );
+    }
+
+    [Test]
+    public async Task GetListAsync()
+    {
+        // Arrange
+        var unitUnderTest = this.CreateProvider();
+        var expectedList = _fixture.Build<Rank>().CreateMany( 3 ).ToList();
+        mockRankRepository.Setup( m => m.List() ).Returns( CreateAsyncQueryable( expectedList ) );
+
+        // Act
+        var result = await unitUnderTest.GetListAsync( USERID );
+
+        // Assert
+        Assert.IsTrue( expectedList.SequenceEqual( result ) );
+    }
+}
+```
+
+- Use `MockBehavior.Strict`, `[SetUp]` / `[TearDown]`, and `VerifyAll()`.
+- Build the subject in a private `CreateProvider()` or `Create{Type}()` method.
+- Repository methods that return `IQueryable` are stubbed with `CreateAsyncQueryable` (`using static WarriorsGuild.Tests.TestHelpers`) so `ToListAsync` / `ToArrayAsync` work.
+- Mark tests `[Test]`. Name the method after the behavior (`GetMyRankAsync_NothingComplete_ShouldReturnNullCompletedAndFirstRankAsWorking`).
+- Do not add xUnit, FluentAssertions, or a new mocking library.

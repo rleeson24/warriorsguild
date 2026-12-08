@@ -94,7 +94,7 @@
 		getDetailLink = ko.pureComputed<string>(() => { return `/rings#detail?id=${this.id()}`; });
 	}
 
-	export class RingRequirement extends BaseRequirement {
+	export class RingRequirement extends WarriorsGuild.BaseRequirement {
 		ringId: string;
 	}
 

@@ -26,6 +26,23 @@ function resolveInputPath(relPath) {
   return fullPath;
 }
 
+/** Rewrite relative url(...) paths so they stay valid after CSS is moved into bundles/. */
+function rewriteCssUrls(css, fromFile, toFile) {
+  const fromDir = path.dirname(fromFile);
+  const toDir = path.dirname(toFile);
+  return css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (match, quote, rawUrl) => {
+    const url = rawUrl.trim();
+    if (!url || /^(data:|https?:|\/\/|\/|#)/i.test(url)) return match;
+    const parts = url.match(/^([^?#]*)([?#].*)?$/);
+    const filePart = parts?.[1] ?? url;
+    const suffix = parts?.[2] ?? '';
+    const absolute = path.resolve(fromDir, filePart);
+    let relative = path.relative(toDir, absolute).replace(/\\/g, '/');
+    if (!relative.startsWith('.') && !relative.startsWith('/')) relative = `./${relative}`;
+    return `url(${quote}${relative}${suffix}${quote})`;
+  });
+}
+
 async function build() {
   let content = fs.readFileSync(bundleConfigPath, 'utf8');
   if (content.charCodeAt(0) === 0xfeff) content = content.slice(1);
@@ -37,6 +54,10 @@ async function build() {
 
   for (const bundle of config) {
     const { outputFileName, inputFiles, minify, sourceMap } = bundle;
+    if (!inputFiles || inputFiles.length === 0) {
+      console.log(`  ${path.basename(outputFileName)} (skipped - built by esbuild-ranks)`);
+      continue;
+    }
     const minifyEnabled = minify?.enabled ?? true;
     const outPath = path.join(projectRoot, outputFileName.replace(/\//g, path.sep));
 
@@ -52,8 +73,18 @@ async function build() {
     const isCss = ext === '.css';
 
     // Concatenate files in order (same as BuildBundlerMinifier - no module resolution)
+    // Strip export {} and __wgMerge__ from module-enabled .js (for ranks Phase 2, other bundles use concat)
+    const stripModuleCode = (code) =>
+      code
+        .replace(/\n?\s*\(function __wgMerge__[\s\S]*?\)\s*;\s*\n?/g, '\n')
+        .replace(/\n?\s*export\s*\{\s*[^}]*\}\s*;\s*\n?/g, '\n');
     const concatenated = resolvedInputs
-      .map((p) => fs.readFileSync(p, 'utf8'))
+      .map((p) => {
+        let code = fs.readFileSync(p, 'utf8');
+        if (isCss) code = rewriteCssUrls(code, p, outPath);
+        else code = stripModuleCode(code);
+        return code;
+      })
       .join('\n');
 
     let output = concatenated;

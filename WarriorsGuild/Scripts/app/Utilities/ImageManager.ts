@@ -1,4 +1,4 @@
-﻿namespace WarriorsGuild.Utilities {
+namespace WarriorsGuild.Utilities {
 	export class ImageManager {
 		static registerAjaxForm = ( parentId: string, uploadFormId: string, imageUploadUrl: string, imgSrcUrl: string, fileClass: string, maxSize: number | null, app: WarriorsGuild.AppViewModel, successCallback: Function ) => {
 			$( '#' + uploadFormId ).ajaxForm( <JQueryFormOptions><any>{
@@ -157,3 +157,5 @@
 $( "div.triggerAttachment" ).on( 'click', () => {
 	$( this ).children( 'input[type="file"]' ).trigger( 'click' );
 } );
+(function __wgMerge__(g: any) { g.WarriorsGuild = g.WarriorsGuild || {}; g.WarriorsGuild.Utilities = g.WarriorsGuild.Utilities || {}; g.WarriorsGuild.Utilities.ImageManager = WarriorsGuild.Utilities.ImageManager; })(typeof globalThis !== 'undefined' ? globalThis : window);
+export {};

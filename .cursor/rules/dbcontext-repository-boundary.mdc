@@ -1,68 +1,81 @@
 ---
-description: DbContext usage boundary - restrict to repositories except for cross-repo transactions
-globs: **/*.cs
-alwaysApply: true
+description: DbContext stays in repositories; providers commit through IUnitOfWork
+globs: "**/*.cs"
+alwaysApply: false
 ---
 
 # DbContext and Repository Boundary
 
 ## Principle
 
-**DbContext usage must be limited to repository methods.** Providers, services, controllers, and other application layers must NOT inject or use `IGuildDbContext` / `DbContext` directly.
+**DbContext usage must be limited to repository methods.** Providers, processes, controllers, and other application layers must not inject or use `IGuildDbContext` / `DbContext` directly.
 
-## Exception: Cross-Repository Transactions
+New repository methods stage changes and do not call `SaveChangesAsync`. The provider or process commits with `IUnitOfWork`. Older repository methods that call `_dbContext.SaveChangesAsync()` stay as they are until that method is rewritten.
 
-When a process needs to update the database using **multiple repositories** and requires **all operations to run in a single transaction**, inject `IUnitOfWork` and call `SaveChangesAsync()` once after all repository operations.
+## Committing changes
+
+Inject `IUnitOfWork` into the provider or process and call `SaveChangesAsync()` once after the repository work. Do this for a single repository (`RanksProvider.AddAsync`) and when several repositories share the change. `IUnitOfWork` uses the same scoped context as the repositories, so one call persists every staged change.
 
 ```csharp
-// ✅ Orchestrator for cross-repo transaction
-public class OrderFulfillmentService
+public async Task<Rank> AddAsync( CreateRankModel input )
 {
-    private readonly IRankRepository _rankRepo;
-    private readonly IRingRepository _ringRepo;
-    private readonly IUnitOfWork _uow;
+    var maxIndexInDb = await _repo.GetMaxRankIndexAsync();
+    var rank = _rankMapper.CreateRank( input.Description, input.Name, maxIndexInDb + 1 );
+    _repo.Add( rank );
+    await _uow.SaveChangesAsync();
+    return rank;
+}
+```
 
-    public async Task FulfillAsync(...)
+## Correct usage
+
+```csharp
+public class RankRepository : IRankRepository
+{
+    private IGuildDbContext _dbContext { get; }
+
+    public RankRepository( IGuildDbContext db )
     {
-        _rankRepo.Update(...);
-        _ringRepo.Add(...);
-        await _uow.SaveChangesAsync();  // Single commit for both
+        _dbContext = db;
+    }
+
+    public IQueryable<Rank> List()
+    {
+        return _dbContext.Ranks.OrderBy( r => r.Index );
+    }
+
+    public void Add( Rank rank )
+    {
+        _dbContext.Ranks.Add( rank );
+    }
+}
+
+public class RanksProvider : IRanksProvider
+{
+    private IUnitOfWork _uow { get; }
+    private IRankRepository _repo { get; }
+
+    public RanksProvider( IUnitOfWork uow, IRankRepository repo )
+    {
+        _uow = uow;
+        _repo = repo;
+    }
+
+    public async Task<IEnumerable<Rank>> GetListAsync( Guid userIdForStatuses )
+    {
+        return await _repo.List().ToArrayAsync();
     }
 }
 ```
 
-`IUnitOfWork` shares the same scoped DbContext as repositories, so one `SaveChangesAsync()` persists all staged changes.
-
-## Correct Usage
+## Violations to fix
 
 ```csharp
-// ✅ Repository - correct
-public class RankRepository : IRankRepository
-{
-    private readonly IGuildDbContext _dbContext;
-    public RankRepository(IGuildDbContext dbContext) => _dbContext = dbContext;
-    public IQueryable<Rank> List() => _dbContext.Ranks.OrderBy(r => r.Index);
-}
-
-// ✅ Provider - uses repository only
-public class RanksProvider : IRanksProvider
-{
-    private readonly IRankRepository _repo;
-    public RanksProvider(IRankRepository repo) => _repo = repo;
-    public async Task<IEnumerable<Rank>> GetListAsync(Guid userId) 
-        => await _repo.List().ToArrayAsync();
-}
-```
-
-## Violations to Fix
-
-```csharp
-// ❌ Provider injecting and using DbContext directly
 public class SomeProvider : ISomeProvider
 {
-    private readonly IGuildDbContext _dbContext;  // Violation
-    public SomeProvider(IGuildDbContext dbContext) => _dbContext = dbContext;
-    public async Task DoWork() => await _dbContext.SomeSet.ToListAsync();  // Violation
+    private readonly IGuildDbContext _dbContext;
+    public SomeProvider( IGuildDbContext dbContext ) => _dbContext = dbContext;
+    public async Task DoWork() => await _dbContext.SomeSet.ToListAsync();
 }
 ```
 

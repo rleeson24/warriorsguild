@@ -1,116 +1,118 @@
 var WarriorsGuild;
-(function (WarriorsGuild) {
-    var RankService = /** @class */ (function () {
-        function RankService() {
-            var _this = this;
-            this.rankUrl = '/api/ranks';
-            this.rankStatusUrl = '/api/rankstatus';
-            this.getRanks = function (success, error) {
-                WarriorsGuild.serviceBase.get({
-                    url: _this.rankUrl,
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-            this.getPublicRank = function (success, error) {
-                WarriorsGuild.serviceBase.get({
-                    url: rankUrls.publicRankUrl,
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-            this.getRankDetail = function (rankId, success, error) {
-                WarriorsGuild.serviceBase.get({
-                    url: _this.rankUrl + '/' + rankId,
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-            this.retrieveRankRequirements = function (rankId, success, error) {
-                WarriorsGuild.serviceBase.get({
-                    url: "".concat(_this.rankUrl, "/").concat(rankId, "/requirements"),
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-            this.getPendingApprovals = function (rankId, success, error) {
-                WarriorsGuild.serviceBase.get({
-                    url: "".concat(_this.rankStatusUrl, "/approvalsForRank/").concat(rankId),
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-            this.markRequirementComplete = function (rankId, rankRequirementId, success, error) {
-                WarriorsGuild.serviceBase.post({
-                    url: "".concat(_this.rankStatusUrl, "/RecordCompletion"),
-                    data: ko.toJSON({ RankRequirementId: rankRequirementId, RankId: rankId }),
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-            this.markRequirementCompleteByGuardian = function (rankId, rankRequirementId, success, error) {
-                WarriorsGuild.serviceBase.post({
-                    url: "".concat(_this.rankStatusUrl, "/RecordCompletionAsGuardian"),
-                    data: ko.toJSON({ RankRequirementId: rankRequirementId, RankId: rankId }),
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-            this.create = function (model, success, error) {
-                WarriorsGuild.serviceBase.post({
-                    url: _this.rankUrl,
-                    data: ko.toJSON(model),
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-            this.update = function (model, success, error) {
-                WarriorsGuild.serviceBase.put({
-                    url: "".concat(_this.rankUrl, "/").concat(model.Id),
-                    data: ko.toJSON(model),
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-            this.saveNewRankOrder = function (rankOrder, success, error) {
-                WarriorsGuild.serviceBase.post({
-                    async: false,
-                    timeout: 5000,
-                    url: "".concat(rankUrls.ranksUrl, "/Order"),
-                    data: ko.toJSON(rankOrder),
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-            this.returnToWarrior = function (approvalRecordId, reasonForReturn, success, error) {
-                WarriorsGuild.serviceBase.post({
-                    url: "".concat(_this.rankStatusUrl, "/").concat(approvalRecordId, "/return?reason=").concat(reasonForReturn),
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-            this.confirmRankCompletion = function (approvalRecordId, success, error) {
-                WarriorsGuild.serviceBase.post({
-                    url: "".concat(_this.rankStatusUrl, "/").concat(approvalRecordId, "/ApproveProgress"),
-                    contentType: "application/json; charset=utf-8",
-                    success: success,
-                    error: error
-                });
-            };
-        }
-        return RankService;
-    }());
-    WarriorsGuild.RankService = RankService;
+((WarriorsGuild2) => {
+  class RankService {
+    constructor() {
+      this.rankUrl = "/api/ranks";
+      this.rankStatusUrl = "/api/rankstatus";
+      this.getRanks = (success, error) => {
+        WarriorsGuild2.serviceBase.get({
+          url: this.rankUrl,
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+      this.getPublicRank = (success, error) => {
+        WarriorsGuild2.serviceBase.get({
+          url: rankUrls.publicRankUrl,
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+      this.getRankDetail = (rankId, success, error) => {
+        WarriorsGuild2.serviceBase.get({
+          url: this.rankUrl + "/" + rankId,
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+      this.retrieveRankRequirements = (rankId, success, error) => {
+        WarriorsGuild2.serviceBase.get({
+          url: `${this.rankUrl}/${rankId}/requirements`,
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+      this.getPendingApprovals = (rankId, success, error) => {
+        WarriorsGuild2.serviceBase.get({
+          url: `${this.rankStatusUrl}/approvalsForRank/${rankId}`,
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+      this.markRequirementComplete = (rankId, rankRequirementId, success, error) => {
+        WarriorsGuild2.serviceBase.post({
+          url: `${this.rankStatusUrl}/RecordCompletion`,
+          data: ko.toJSON({ RankRequirementId: rankRequirementId, RankId: rankId }),
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+      this.markRequirementCompleteByGuardian = (rankId, rankRequirementId, success, error) => {
+        WarriorsGuild2.serviceBase.post({
+          url: `${this.rankStatusUrl}/RecordCompletionAsGuardian`,
+          data: ko.toJSON({ RankRequirementId: rankRequirementId, RankId: rankId }),
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+      this.create = (model, success, error) => {
+        WarriorsGuild2.serviceBase.post({
+          url: this.rankUrl,
+          data: ko.toJSON(model),
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+      this.update = (model, success, error) => {
+        WarriorsGuild2.serviceBase.put({
+          url: `${this.rankUrl}/${model.Id}`,
+          data: ko.toJSON(model),
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+      this.saveNewRankOrder = (rankOrder, success, error) => {
+        WarriorsGuild2.serviceBase.post({
+          async: false,
+          timeout: 5e3,
+          url: `${rankUrls.ranksUrl}/Order`,
+          data: ko.toJSON(rankOrder),
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+      this.returnToWarrior = (approvalRecordId, reasonForReturn, success, error) => {
+        WarriorsGuild2.serviceBase.post({
+          url: `${this.rankStatusUrl}/${approvalRecordId}/return?reason=${reasonForReturn}`,
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+      this.confirmRankCompletion = (approvalRecordId, success, error) => {
+        WarriorsGuild2.serviceBase.post({
+          url: `${this.rankStatusUrl}/${approvalRecordId}/ApproveProgress`,
+          contentType: "application/json; charset=utf-8",
+          success,
+          error
+        });
+      };
+    }
+  }
+  WarriorsGuild2.RankService = RankService;
 })(WarriorsGuild || (WarriorsGuild = {}));
+(function __wgMerge__(g, ns) {
+  g.WarriorsGuild = g.WarriorsGuild || {};
+  for (var k in ns) g.WarriorsGuild[k] = ns[k];
+})(typeof globalThis !== "undefined" ? globalThis : window, WarriorsGuild);
 //# sourceMappingURL=rank.service.js.map

@@ -108,7 +108,7 @@
                 success: function (result) {
                     self.crossDay.completedAt(new Date());
                     if (self.crossDay.isCheckpoint()) {
-                        var pendingApproval = new PendingCrossApproval();
+                        var pendingApproval = new WarriorsGuild.PendingCrossApproval();
                         pendingApproval.dayId = self.crossDay.id;
                     }
                     self.answersSavedCallback(pendingApproval);

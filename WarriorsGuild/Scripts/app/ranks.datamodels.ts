@@ -1,4 +1,4 @@
-﻿namespace WarriorsGuild {
+namespace WarriorsGuild {
     export class Rank {
         id: string;
         name: string;
@@ -99,7 +99,7 @@
         getDetailLink = ko.pureComputed<string>(() => { return `/ranks#detail?id=${this.id()}`; });
     }
 
-    export class RankRequirement extends BaseRequirement {
+    export class RankRequirement extends WarriorsGuild.BaseRequirement {
         rankId: string;
         requireRing: boolean;
         requiredRingType: string;
@@ -272,3 +272,5 @@
         }
     }
 }
+(function __wgMerge__(g: any, ns: any) { g.WarriorsGuild = g.WarriorsGuild || {}; for (var k in ns) g.WarriorsGuild[k] = (ns as any)[k]; })(typeof globalThis !== 'undefined' ? globalThis : window, WarriorsGuild);
+export {};

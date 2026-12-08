@@ -43,29 +43,8 @@
 	},
 	{
 		"outputFileName": "wwwroot/bundles/ranks.js",
-		"inputFiles": [
-			"wwwroot/Scripts/main.js",
-			"wwwroot/lib/sammy.js/sammy.min.js",
-			"wwwroot/lib/jqueryui/jquery-ui.min.js",
-			"wwwroot/lib/jquery.form/jquery.form.min.js",
-			"wwwroot/Scripts/app/common.js",
-			"wwwroot/Scripts/app/utilities/imagemanager.js",
-			"wwwroot/Scripts/app/utilities/baseservice.js",
-			"wwwroot/Scripts/app/utilities/dateConversion.js",
-			"wwwroot/Scripts/app/app.datamodel.js",
-			"wwwroot/Scripts/app/services/profile.service.js",
-			"wwwroot/Scripts/app/app.viewmodel.js",
-			"wwwroot/Scripts/app/ranks.datamodels.js",
-			"wwwroot/Scripts/app/crosses.datamodels.js",
-			"wwwroot/Scripts/app/services/rank.service.js",
-			"wwwroot/Scripts/app/ranks.viewmodel.js",
-			"wwwroot/Scripts/app/components/other/customCheckbox.component.js",
-			"wwwroot/Scripts/app/_run.js"
-		],
-		"minify": {
-			"enabled": true,
-			"renameLocals": true
-		},
+		"inputFiles": [],
+		"minify": { "enabled": false },
 		"sourceMap": false
 	},
 	{

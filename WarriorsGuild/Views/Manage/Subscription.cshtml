@@ -363,21 +363,5 @@
 
 @section Scripts{
 	<script src="@Url.ContentVersioned("/bundles/knockout.js")" defer></script>
-	<environment exclude="Development">
-		<script src="@Url.ContentVersioned("/bundles/subscriptions.js")" defer></script>
-	</environment>
-	<environment include="Development">
-		<script src="@Url.ContentVersioned("/Scripts/main.js")" defer></script>
-		<script src="@Url.ContentVersioned("/lib/sammy.js/sammy.min.js")" defer></script>
-		<script src="@Url.ContentVersioned("/lib/jqueryui/jquery-ui.min.js")" defer></script>
-		<script src="@Url.ContentVersioned("/lib/jquery.form/jquery.form.min.js")" defer></script>
-		<script src="@Url.ContentVersioned("/Scripts/app/common.js")" defer></script>
-		<script src="@Url.ContentVersioned("/Scripts/app/app.datamodel.js")" defer></script>
-		<script src="@Url.ContentVersioned("/Scripts/app/app.viewmodel.js")" defer></script>
-		<script src="@Url.ContentVersioned("/Scripts/app/CustomObservables/CustomObservables.js")" defer></script>
-		<script src="@Url.ContentVersioned("/Scripts/app/payments.datamodels.js")" defer></script>
-		<script src="@Url.ContentVersioned("/Scripts/app/wg.stripe.js")" defer></script>
-		<script src="@Url.ContentVersioned("/Scripts/app/subscriptions.viewmodel.js")" defer></script>
-		<script src="@Url.ContentVersioned("/Scripts/app/_run.js")" defer></script>
-	</environment>
+	<script src="@Url.ContentVersioned("/bundles/subscriptions.js")" defer></script>
 }

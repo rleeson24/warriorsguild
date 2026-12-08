@@ -1,4 +1,4 @@
-﻿namespace WarriorsGuild {
+namespace WarriorsGuild {
 	export class CustomCheckbox {
 		text: string;
 		id: string;
@@ -29,3 +29,5 @@ ko.components.register('custom-checkbox', {
 <!-- ko template: { nodes: $componentTemplateNodes, data: data } --><!-- /ko -->
 `
 });
+(function __wgMerge__(g: any, ns: any) { g.WarriorsGuild = g.WarriorsGuild || {}; for (var k in ns) g.WarriorsGuild[k] = (ns as any)[k]; })(typeof globalThis !== 'undefined' ? globalThis : window, WarriorsGuild);
+export {};

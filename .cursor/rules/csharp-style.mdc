@@ -1,0 +1,32 @@
+---
+description: C# formatting and naming used across the Warriors Guild solution
+globs: "**/*.cs"
+alwaysApply: false
+---
+
+# C# style
+
+Match `.editorconfig` and the file you are editing. Target `net10.0`.
+
+- 4-space indent, CRLF, Allman braces, usings outside the namespace.
+- Block namespaces (`namespace WarriorsGuild.Ranks { }`). Do not add file-scoped namespaces.
+- Space inside non-empty parentheses and square brackets. Empty parentheses stay tight.
+
+```csharp
+public async Task<Rank> GetAsync( Guid id )
+{
+    if ( id == Guid.Empty )
+    {
+        return null;
+    }
+
+    return _repo.Get( id );
+}
+```
+
+- `async` methods that return `Task` end in `Async`.
+- Interfaces start with `I`. Public types and members are PascalCase.
+- Class libraries and `WarriorsGuild.Tests` have no implicit usings and nullable disabled. Include explicit `using`s and do not add `#nullable` or `?` annotations there.
+- The web project has implicit usings and nullable enabled. Do not re-add `using System;` there.
+- Private field naming varies by file (`_repo`, `FileProvider`). Match the file you are in.
+- Prefer the types and libraries already in the project (EF Core, Identity, Lamar, Newtonsoft via the MVC setup). Do not add a second serializer, DI container, or mapper library.

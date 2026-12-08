@@ -1,4 +1,4 @@
-﻿
+
 namespace WarriorsGuild {
     export interface Fragment {
         state: string;
@@ -91,3 +91,5 @@ namespace WarriorsGuild {
         return regex.test(inputString);
     }
 }
+(function __wgMerge__(g: any, ns: any) { g.WarriorsGuild = g.WarriorsGuild || {}; for (var k in ns) g.WarriorsGuild[k] = (ns as any)[k]; })(typeof globalThis !== 'undefined' ? globalThis : window, WarriorsGuild);
+export {};

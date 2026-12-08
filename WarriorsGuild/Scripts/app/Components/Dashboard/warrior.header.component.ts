@@ -28,12 +28,12 @@
         ringService: RingService;
 
         constructor(params: any) {
-            this.crossService = new CrossService();
+            this.crossService = new WarriorsGuild.CrossService();
             this.showFavoriteData = params.showFavoriteData;
             this.profileId = params.userId;
             this.rank = params.rankDetail;
-            this.ringService = new RingService();
-            this.profileService = new ProfileService();
+            this.ringService = new WarriorsGuild.RingService();
+            this.profileService = new WarriorsGuild.ProfileService();
             this.profileService.retrieveProfileData(this.profileId, this.loadProfileData);
             this.getCompletedRings();
             this.getCompletedCrosses();
@@ -54,7 +54,7 @@
                 (data: Ring[]) => {
                     var silver = 'Silver', gold = 'Gold', platinum = 'Platinum';
                     $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
-                        var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new ObservableRing());
+                        var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
                         switch (v.type) {
                             case silver:
                                 self.CompletedSilverRings.push(oRing);
@@ -90,7 +90,7 @@
             this.crossService.getCompletedCrossesForUser(this.profileId,
                 (data: Cross[]) => {
                     $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
-                        var oCross = <ObservableCross><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Cross>><any>new ObservableCross());
+                        var oCross = <ObservableCross><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Cross>><any>new WarriorsGuild.ObservableCross());
                         self.CompletedCrosses.push(oCross);
                     });
                 },
@@ -151,7 +151,7 @@
                 },
                 'requirements': {
                     create: function (options) {
-                        return ko.mapping.fromJS(options.data, {}, new ObservableRankRequirement());
+                        return ko.mapping.fromJS(options.data, {}, new WarriorsGuild.ObservableRankRequirement());
                     }
                 }
             };
