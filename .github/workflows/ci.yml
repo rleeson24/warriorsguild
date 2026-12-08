@@ -8,7 +8,7 @@ on:
 
 env:
   DOTNET_VERSION: '10.0.x'
-  SOLUTION: '**/*.sln'
+  SOLUTION: WarriorsGuild.sln
 
 jobs:
   build-and-test:
