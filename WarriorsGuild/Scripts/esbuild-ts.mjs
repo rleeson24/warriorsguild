@@ -146,6 +146,27 @@ function fixNamespaceEmit() {
   );
 }
 
+/** Copy hand-authored .js from Scripts/ into wwwroot/scripts (main, layout, libs). */
+function copyStaticJs(dir = scriptsDir, relBase = '') {
+  let copied = 0;
+  if (!fs.existsSync(dir)) return copied;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    const rel = path.join(relBase, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === 'typings' || entry.name === 'entries') continue;
+      copied += copyStaticJs(full, rel);
+      continue;
+    }
+    if (!entry.name.endsWith('.js') || entry.name.endsWith('.min.js.map')) continue;
+    const dest = path.join(outDir, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(full, dest);
+    copied++;
+  }
+  return copied;
+}
+
 async function build() {
   const entryPoints = findTsFiles(scriptsDir);
   if (entryPoints.length === 0) {
@@ -164,6 +185,8 @@ async function build() {
   });
 
   console.log(`Compiled ${entryPoints.length} TypeScript files to ${path.relative(projectRoot, outDir)}.`);
+  const copied = copyStaticJs();
+  console.log(`Copied ${copied} static JS files to ${path.relative(projectRoot, outDir)}.`);
   fixNamespaceEmit();
 }
 

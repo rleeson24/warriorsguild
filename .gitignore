@@ -58,6 +58,10 @@ node_modules/
 .vs/
 bundles/
 
+# esbuild / TypeScript emit (source of truth is WarriorsGuild/Scripts/)
+WarriorsGuild/wwwroot/scripts/
+WarriorsGuild/wwwroot/bundles/
+
 .log
 *.ldf
 *.csproj.user
