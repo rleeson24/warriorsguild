@@ -45,9 +45,9 @@ jobs:
       - name: Generate migration scripts
         working-directory: WarriorsGuild.Data
         run: |
-          dotnet ef migrations script --output $env:RUNNER_TEMP/migrations_script.sql --context ApplicationDbContext --idempotent --no-build
-          dotnet ef migrations script --output $env:RUNNER_TEMP/is4_config_migrations_script.sql --context ConfigurationDbContext --idempotent --no-build
-          dotnet ef migrations script --output $env:RUNNER_TEMP/is4_pg_migrations_script.sql --context PersistedGrantDbContext --idempotent --no-build
+          dotnet ef migrations script --output $env:RUNNER_TEMP/migrations_script.sql --context ApplicationDbContext --configuration Release --idempotent --no-build
+          dotnet ef migrations script --output $env:RUNNER_TEMP/is4_config_migrations_script.sql --context ConfigurationDbContext --configuration Release --idempotent --no-build
+          dotnet ef migrations script --output $env:RUNNER_TEMP/is4_pg_migrations_script.sql --context PersistedGrantDbContext --configuration Release --idempotent --no-build
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
