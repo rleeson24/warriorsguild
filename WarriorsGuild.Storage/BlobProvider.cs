@@ -22,8 +22,11 @@ namespace WarriorsGuild.Storage
 
         public BlobProvider( IConfiguration config )
         {
-            _fileNamePrefix = config[ "FilenamePrefix" ].ToString();
-            if ( !string.IsNullOrEmpty( _fileNamePrefix ) ) _fileNamePrefix += "-";
+            _fileNamePrefix = config[ "FilenamePrefix" ] ?? string.Empty;
+            if ( !string.IsNullOrEmpty( _fileNamePrefix ) )
+            {
+                _fileNamePrefix += "-";
+            }
             _config = config;
         }
 
