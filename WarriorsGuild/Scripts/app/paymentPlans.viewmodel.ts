@@ -158,10 +158,11 @@ namespace WarriorsGuild {
 						self.dataModel.PriceOptions.push(mappedPO);
 					}
 					else {
-						var oPo = <ObservablePriceOption><any>ko.mapping.fromJS(d,
+						// Update the card already in the list. fromJS returns that same object,
+						// so pushing it would render a second copy until the next reload.
+						ko.mapping.fromJS(d,
 							<KnockoutMappingOptions<WarriorsGuild.Payments.ManageablePriceOption>>{},
 							<KnockoutObservableType<WarriorsGuild.Payments.ManageablePriceOption>><any>data);
-						self.dataModel.PriceOptions.push(oPo);
 					}
 					self.showSaveSuccess(true);
 				}
