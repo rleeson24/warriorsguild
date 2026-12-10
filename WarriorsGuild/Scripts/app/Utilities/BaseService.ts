@@ -7,6 +7,7 @@ namespace WarriorsGuild {
         refreshToken: string;
 		private _prepareAjaxPromise: Promise<void> = null;
 		private _authPrefilterRegistered = false;
+		private _silentRenew: Promise<Oidc.User> = null;
 
         constructor() {
             var self = this;
@@ -68,6 +69,21 @@ namespace WarriorsGuild {
 			});
 		}
 
+		private renewSilently(): Promise<Oidc.User> {
+			if (this._silentRenew) {
+				return this._silentRenew;
+			}
+			var self = this;
+			this._silentRenew = this.userManager.signinSilent().then(function (user) {
+				self._silentRenew = null;
+				return user;
+			}, function (err) {
+				self._silentRenew = null;
+				throw err;
+			});
+			return this._silentRenew;
+		}
+
 		/** Registers 401 retry prefilter; resolves after getUser (redirect if requireUser). Safe to call repeatedly. */
 		prepareAjax(requireUser: boolean = true): Promise<void> {
 			this.hydrateAccessTokenFromStore();
@@ -99,7 +115,7 @@ namespace WarriorsGuild {
 									if (originalOptions['_error']) originalOptions['_error'](xhr, _textStatus, _errorThrown);
 									return;
 								};
-								self.userManager.signinSilent().then(function (t) {
+								self.renewSilently().then(function (t) {
 									if (t && t.access_token) {
 										self.accessToken = t.access_token;
 										self.installAuthAjaxSetup();
@@ -107,6 +123,14 @@ namespace WarriorsGuild {
 									return $.ajax(originalOptions);
 								}).catch(function (e) {
 									console.error(e);
+									var errorCode = e && (e.error || e.message) || "";
+									if (errorCode.indexOf("invalid_grant") >= 0) {
+										self.userManager.removeUser().then(function () {
+											self.userManager.signinRedirect({ state: { user_callback_page: window.location } });
+										});
+										return;
+									}
+									if (originalOptions['_error']) originalOptions['_error'](xhr, _textStatus, _errorThrown);
 								});
 							};
 						});

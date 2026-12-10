@@ -104,6 +104,7 @@ namespace WarriorsGuild
                     RequireClientSecret = false,
                     AllowAccessTokensViaBrowser = true,
                     AlwaysIncludeUserClaimsInIdToken = true,
+                    RefreshTokenUsage = TokenUsage.ReUse,
 
                     RedirectUris = { $"{host}/callback.html" },
                     PostLogoutRedirectUris = { $"{host}" },

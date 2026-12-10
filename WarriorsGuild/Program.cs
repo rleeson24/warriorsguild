@@ -8,6 +8,7 @@ using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Azure.Security.KeyVault.Secrets;
 
 using IdentityServer4;
+using IdentityServer4.EntityFramework.DbContexts;
 
 using Lamar;
 using Lamar.Microsoft.DependencyInjection;
@@ -82,6 +83,11 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 app.MapHealthChecks( "/health" );
+
+using ( var scope = app.Services.CreateScope() )
+{
+    scope.ServiceProvider.GetRequiredService<PersistedGrantDbContext>().Database.Migrate();
+}
 
 Configure( app, app.Services.GetRequiredService<IDbInitializer>() );
 
@@ -377,12 +383,18 @@ file static class ServiceExtensions
             options.SaveTokens = true;
         } );
 
+        var connectionString = configuration.GetConnectionString( "DefaultConnection" );
         services.AddIdentityServer()
             .AddDeveloperSigningCredential()
             .AddInMemoryIdentityResources( Config.IdentityResources )
             .AddInMemoryApiScopes( Config.ApiScopes )
             .AddInMemoryApiResources( Config.Apis )
             .AddInMemoryClients( Config.GetClients( configuration ) )
+            .AddOperationalStore( options =>
+            {
+                options.ConfigureDbContext = b => b.UseSqlServer( connectionString, sql => sql.MigrationsAssembly( "WarriorsGuild.Data" ) );
+                options.EnableTokenCleanup = true;
+            } )
             .AddAspNetIdentity<ApplicationUser>()
             .AddProfileService<ProfileService>();
 
