@@ -534,7 +534,8 @@ namespace WarriorsGuild.Tests.Providers
                                                 .With( rs => rs.GuardianCompleted, (DateTime?)null )
                                                 .With( rs => rs.RecalledByWarriorTs, (DateTime?)null )
                                                 .With( rs => rs.ReturnedTs, (DateTime?)null )
-                                                .CreateMany( 3 );
+                                                .CreateMany( 3 )
+                                                .ToArray();
             var dummyApprovalDate = DateTime.UtcNow.AddDays( -3 );
             var dummyStatuses =_fixture.Build<RankStatus>().With( rs => rs.GuardianCompleted, dummyApprovalDate ).CreateMany( 4 );
             requirementStatus.AddRange( unapprovedRequirements );
@@ -576,7 +577,7 @@ namespace WarriorsGuild.Tests.Providers
         }
 
         [Test]
-        public async Task ApproveProgressAsync_GivenRankTheRankApprovalRecordIsFoundAndIsNotApproved_AndNotAllRelatedRingsAndCrossesAreApproved_TheApprovalInformationShouldBeSetAndAllUnconfirmedStatusesConfirmedAndTheResultShouldBeTrue()
+        public async Task ApproveProgressAsync_GivenRankTheRankApprovalRecordIsFoundAndIsNotApproved_AndNotAllRelatedRingsAndCrossesAreApproved_NothingShouldBeApprovedAndTheResultShouldBeFalse()
         {
             
             // Arrange
@@ -598,7 +599,9 @@ namespace WarriorsGuild.Tests.Providers
                                                 .With( rs => rs.GuardianCompleted, (DateTime?)null )
                                                 .With( rs => rs.RecalledByWarriorTs, (DateTime?)null )
                                                 .With( rs => rs.ReturnedTs, (DateTime?)null )
-                                                .CreateMany( 3 );
+                                                .CreateMany( 3 )
+                                                .ToArray();
+            requirementStatus.AddRange( unapprovedRequirements );
             var unapprovedStatusesList = requirementStatus.Skip( 2 ).Take( 3 ).ToArray();
             mockRankRepository.Setup( m => m.GetUnapprovedRankStatusesAsync( relatedApprovalRecord.RankId, relatedApprovalRecord.UserId ) ).ReturnsAsync( unapprovedStatusesList );
 
