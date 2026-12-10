@@ -134,7 +134,7 @@ namespace WarriorsGuild.Data
         {
             var dayQuestionsGuid = new Guid( "df1e6a25-b570-4664-831b-2d31e1b03832" );
             var existingDayQuestions = await crossRepository.GetTemplateCross( dayQuestionsGuid ).ToArrayAsync();
-            if ( existingDayQuestions == null )
+            if ( !existingDayQuestions.Any() )
             {
                 await crossRepository.AddAsync( new Cross()
                 {
