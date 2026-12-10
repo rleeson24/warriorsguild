@@ -17,7 +17,7 @@ namespace WarriorsGuild.DataAccess
 
         public async Task<string[]> GetGuardianEmailsForWarriorAsync( Guid warriorUserId )
         {
-            return await _context.Users
+            return await _context.Users.AsNoTracking()
                 .Where( u => u.ChildUsers.Any( cu => cu.Id == warriorUserId.ToString() ) )
                 .Select( g => g.Email )
                 .ToArrayAsync();

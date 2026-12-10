@@ -51,17 +51,17 @@ namespace WarriorsGuild.Ranks
         #region Ranks
         public async Task<IEnumerable<Rank>> GetListAsync( Guid userIdForStatuses )
         {
-            return await _repo.List().ToArrayAsync();
+            return await _repo.List().AsNoTracking().ToArrayAsync();
         }
 
         public async Task<Rank> GetPublicAsync()
         {
-            return await _repo.List().OrderBy( r => r.Index ).FirstOrDefaultAsync();
+            return await _repo.List().AsNoTracking().OrderBy( r => r.Index ).FirstOrDefaultAsync();
         }
 
         public async Task<Rank> GetAsync( Guid id )
         {
-            return _repo.Get( id );
+            return await _repo.List().AsNoTracking().SingleOrDefaultAsync( r => r.Id == id );
         }
 
         public async Task<MyRankViewModel> GetCurrentRankAsync( Guid userIdForStatuses )
@@ -143,7 +143,7 @@ namespace WarriorsGuild.Ranks
         {
             _repo.UpdateOrder( request );
             await _uow.SaveChangesAsync();
-            return await _repo.List().ToArrayAsync();
+            return await _repo.List().AsNoTracking().ToArrayAsync();
         }
 
 

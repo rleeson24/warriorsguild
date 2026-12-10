@@ -21,12 +21,12 @@ namespace WarriorsGuild.Providers
 
         public async Task<bool> UserIsRelatedToWarrior( Guid guardianUserId, Guid warriorUserId )
         {
-            return await _dbContext.Set<ApplicationUser>().Include( u => u.ChildUsers ).AnyAsync( u => u.Id == guardianUserId.ToString() && u.ChildUsers.Any( c => c.Id == warriorUserId.ToString() ) );
+            return await _dbContext.Set<ApplicationUser>().AsNoTracking().Include( u => u.ChildUsers ).AnyAsync( u => u.Id == guardianUserId.ToString() && u.ChildUsers.Any( c => c.Id == warriorUserId.ToString() ) );
         }
 
         public async Task<IEnumerable<ApplicationUser>> GetChildUsers( string guardianUserId )
         {
-            return (await _dbContext.Set<ApplicationUser>().Include( u => u.ChildUsers ).SingleAsync( u => u.Id == guardianUserId )).ChildUsers;
+            return (await _dbContext.Set<ApplicationUser>().AsNoTrackingWithIdentityResolution().Include( u => u.ChildUsers ).SingleAsync( u => u.Id == guardianUserId )).ChildUsers;
         }
 
         public async Task<String> ValidateUserId( string userId )

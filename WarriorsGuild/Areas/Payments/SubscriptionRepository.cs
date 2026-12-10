@@ -88,7 +88,7 @@ namespace WarriorsGuild.Areas.Payments
 
         private bool BillingAgreementExists( Guid id )
         {
-            return Db.BillingAgreements.Count( e => e.Id == id ) > 0;
+            return Db.BillingAgreements.AsNoTracking().Count( e => e.Id == id ) > 0;
         }
     }
 }

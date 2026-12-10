@@ -218,7 +218,7 @@ namespace WarriorsGuild.Areas.Account
                     ModelState.AddModelError( "Email", "You must update your subscription to add additional Warriors" );
                 }
             }
-            if ( !authenticatedUser && !_dbContext.Set<InvitedEmailAddress>().Any( e => e.EmailAddress == model.Email ) )
+            if ( !authenticatedUser && !_dbContext.Set<InvitedEmailAddress>().AsNoTracking().Any( e => e.EmailAddress == model.Email ) )
             {
                 ModelState.AddModelError( "Email", "At this time we are only accepting new accounts for users who have been invited to the trial.  Please contact us to become a part of the trial." );
             }

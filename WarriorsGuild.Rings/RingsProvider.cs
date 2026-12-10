@@ -191,7 +191,7 @@ namespace WarriorsGuild.Rings
         public async Task<FileDetail> GetGuideAsync( Guid ringId )
         {
             var fileResult = await FileProvider.DownloadFile( WarriorsGuildFileType.Guide, ringId.ToString() );
-            var ring = await _dbContext.Rings.SingleOrDefaultAsync( r => r.Id == ringId && r.GuideUploaded.HasValue );
+            var ring = await _dbContext.Rings.AsNoTracking().SingleOrDefaultAsync( r => r.Id == ringId && r.GuideUploaded.HasValue );
             return new FileDetail( fileResult.FilePathToServe, ring?.Name + ring?.GuideFileExtension, fileResult.ContentType );
         }
 
@@ -202,7 +202,7 @@ namespace WarriorsGuild.Rings
 
         public async Task<FileDetail> GetProofOfCompletionAsync( Guid oneUseFileKey )
         {
-            var attachment = await _dbContext.ProofOfCompletionAttachments
+            var attachment = await _dbContext.ProofOfCompletionAttachments.AsNoTracking()
                                             .Where( poca => _dbContext.SingleUseFileDownloadKey.Any( a => a.Key == oneUseFileKey
                                                                                 && a.AttachmentId == poca.Id ) ).SingleOrDefaultAsync();
 
@@ -248,7 +248,7 @@ namespace WarriorsGuild.Rings
 
         public async Task<IEnumerable<UnassignedRingViewModel>> GetUnassignedPendingOrApproved( Guid userIdForStatuses )
         {
-            var rings = await _dbContext.RingApprovals.Include( ra => ra.Ring )
+            var rings = await _dbContext.RingApprovals.AsNoTracking().Include( ra => ra.Ring )
                                                     .Where( ra => ra.UserId == userIdForStatuses && ra.ApprovedAt.HasValue )
                                                     .Where( ra => !_dbContext.RankStatusRings.Any( rsr => rsr.RingId == ra.RingId && rsr.UserId == userIdForStatuses ) )
                                                     .ToArrayAsync();
@@ -352,7 +352,7 @@ namespace WarriorsGuild.Rings
         {
             try
             {
-                var warriors = await _dbContext.Set<ApplicationUser>().Where( u => u.Id == status.UserId.ToString() ).Select( g => g.Email ).ToArrayAsync();
+                var warriors = await _dbContext.Set<ApplicationUser>().AsNoTracking().Where( u => u.Id == status.UserId.ToString() ).Select( g => g.Email ).ToArrayAsync();
                 var user = _dbContext.Set<ApplicationUser>().Find( guardianUserId.ToString() );
                 var htmlBody = $"<p><span style='font-weight: bold'>{user.FirstName} {user.LastName.Substring( 0, 1 )}.</span> has returned your <span style='font-weight: bold'>{status.Ring.Name}</span> request for completion</p><p>{status.ReturnedReason}</p>";
                 await emailProvider.SendAsync( $"{user.FirstName} {user.LastName.Substring( 0, 1 )} returned request for ring completion", htmlBody, warriors, EmailView.Generic );
@@ -439,7 +439,7 @@ namespace WarriorsGuild.Rings
 
         public async Task<ProofOfCompletionAttachment> GetProofOfCompletionAttachmentByIdAsync( Guid attachmentId )
         {
-            return await _dbContext.ProofOfCompletionAttachments.SingleOrDefaultAsync( a => a.Id == attachmentId );
+            return await _dbContext.ProofOfCompletionAttachments.AsNoTracking().SingleOrDefaultAsync( a => a.Id == attachmentId );
         }
 
         public async Task SaveProofOfCompletionOneUseFileKeyAsync( Guid attachmentId, Guid fileKey )
@@ -478,7 +478,7 @@ namespace WarriorsGuild.Rings
             try
             {
                 var ring = _dbContext.Set<Ring>().Find( ringId );
-                var guardians = _dbContext.Set<ApplicationUser>().Where( u => u.ChildUsers.Any( cu => cu.Id == userId.ToString() ) ).Select( g => g.Email ).ToArray();
+                var guardians = _dbContext.Set<ApplicationUser>().AsNoTracking().Where( u => u.ChildUsers.Any( cu => cu.Id == userId.ToString() ) ).Select( g => g.Email ).ToArray();
                 var user = _dbContext.Set<ApplicationUser>().Find( userId.ToString() );
                 var httpReq = _httpContextAccessor.HttpContext.Request;
                 var htmlBody = $@"<h1>{user.FirstName} {user.LastName.Substring( 0, 1 )} has completed a Warrior Ring!</h1><br /><br /><p>He has completed 100% of the <span style='font-weight: bold'>{ring.Name}</span> ring and is awaiting your confirmation.</p>

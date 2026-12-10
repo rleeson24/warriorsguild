@@ -26,13 +26,20 @@ namespace WarriorsGuild.Providers.Payments
 
         public async Task<IEnumerable<PriceOption>> ListPriceOptions()
         {
-            var options = await (from priceOption in db.PriceOptions
-                                            .Where( po => !po.Voided.HasValue )
-                                            .Include( p => p.AdditionalGuardianPlan )
-                                            .Include( p => p.AdditionalWarriorPlan )
-                                            .Include( p => p.Perks )
-                                 from perks in priceOption.Perks.DefaultIfEmpty().OrderBy( rr => rr.Index )
-                                 select priceOption).ToArrayAsync();
+            var options = await db.PriceOptions.AsNoTrackingWithIdentityResolution()
+                .Where( po => !po.Voided.HasValue )
+                .Include( p => p.AdditionalGuardianPlan )
+                .Include( p => p.AdditionalWarriorPlan )
+                .Include( p => p.Perks )
+                .ToArrayAsync();
+
+            foreach ( var option in options )
+            {
+                if ( option.Perks != null )
+                {
+                    option.Perks = option.Perks.OrderBy( perk => perk.Index ).ToList();
+                }
+            }
 
             var stripePlans = await StripeProvider.ListPlans();
 
@@ -43,14 +50,16 @@ namespace WarriorsGuild.Providers.Payments
         public async Task<PriceOption?> GetPriceOption( Guid id )
         {
             PriceOption? plan = null;
-            var options = from priceOption in db.PriceOptions
-                                            .Where( po => !po.Voided.HasValue )
-                                            .Include( p => p.AdditionalGuardianPlan )
-                                            .Include( p => p.AdditionalWarriorPlan )
-                                            .Include( p => p.Perks )
-                          from perks in priceOption.Perks.DefaultIfEmpty().OrderBy( rr => rr.Index )
-                          select priceOption;
-            var option = options.SingleOrDefault();
+            var option = await db.PriceOptions.AsNoTrackingWithIdentityResolution()
+                .Where( po => !po.Voided.HasValue )
+                .Include( p => p.AdditionalGuardianPlan )
+                .Include( p => p.AdditionalWarriorPlan )
+                .Include( p => p.Perks )
+                .SingleOrDefaultAsync();
+            if ( option?.Perks != null )
+            {
+                option.Perks = option.Perks.OrderBy( perk => perk.Index ).ToList();
+            }
 
             if ( option != null )
             {
@@ -242,7 +251,7 @@ namespace WarriorsGuild.Providers.Payments
 
         private bool PriceOptionExists( string? id )
         {
-            return db.PriceOptions.Count( e => e.Key == id ) > 0;
+            return db.PriceOptions.AsNoTracking().Count( e => e.Key == id ) > 0;
         }
     }
 }

@@ -84,7 +84,7 @@ namespace WarriorsGuild.Ranks
 
         public async Task<int> GetMaxRankIndexAsync()
         {
-            var rankIndexes = from rank in _dbContext.Ranks
+            var rankIndexes = from rank in _dbContext.Ranks.AsNoTracking()
                               orderby rank.Index
                               select rank.Index;
             if ( rankIndexes.Any() )
@@ -192,12 +192,12 @@ namespace WarriorsGuild.Ranks
         #region Status
         public IQueryable<RankStatus> RankStatuses()
         {
-            return _dbContext.RankStatuses;
+            return _dbContext.RankStatuses.AsNoTracking();
         }
 
         public async Task<RankStatus> GetRequirementStatusAsync( Guid rankId, Guid requirementId, Guid userId )
         {
-            return await _dbContext.RankStatuses.FirstOrDefaultAsync( rs => rs.RankId == rankId
+            return await _dbContext.RankStatuses.AsNoTracking().FirstOrDefaultAsync( rs => rs.RankId == rankId
                                                              && rs.RankRequirementId == requirementId
                                                              && rs.UserId == userId && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue );
         }
@@ -247,7 +247,7 @@ namespace WarriorsGuild.Ranks
             //", userIdForStatuses.ToString("D") ).SingleOrDefaultAsync();
             //return rank2;
             var query =
-                from p in _dbContext.Ranks
+                from p in _dbContext.Ranks.AsNoTrackingWithIdentityResolution()
                 where _dbContext.RankStatuses.Any( s => s.RankId == p.Id && s.UserId == userIdForStatuses && !s.RecalledByWarriorTs.HasValue && !s.ReturnedTs.HasValue )
                 join rr in _dbContext.RankRequirements on p.Id equals rr.RankId into reqs
                 from rr in reqs.DefaultIfEmpty()
@@ -267,7 +267,7 @@ namespace WarriorsGuild.Ranks
 
         public async Task<Rank> GetRankByIndexAsync( int index, Guid userIdForStatuses )
         {
-            return (await _dbContext.Ranks
+            return (await _dbContext.Ranks.AsNoTracking()
                             .Where( r => r.Index == index )
                             .ToArrayAsync())
                             .FirstOrDefault();
@@ -275,7 +275,7 @@ namespace WarriorsGuild.Ranks
 
         public async Task<Rank> GetRankWithGuideAsync( Guid rankId )
         {
-            return await _dbContext.Ranks.SingleOrDefaultAsync( r => r.Id == rankId && r.GuideUploaded.HasValue );
+            return await _dbContext.Ranks.AsNoTracking().SingleOrDefaultAsync( r => r.Id == rankId && r.GuideUploaded.HasValue );
         }
 
         private Rank MapToRank( Rank rank, IEnumerable<RankStatus> statuses, IEnumerable<RankRequirement> reqs )
@@ -297,7 +297,7 @@ namespace WarriorsGuild.Ranks
 
         public async Task<IEnumerable<MinimalCrossDetail>> CrossesForRankReq( Guid rankId, Guid requirementId )
         {
-            return await _dbContext.RankCrosses.Include( r => r.Cross ).Where( r => r.RankId == rankId && r.RankRequirementId == requirementId )
+            return await _dbContext.RankCrosses.AsNoTracking().Include( r => r.Cross ).Where( r => r.RankId == rankId && r.RankRequirementId == requirementId )
                                                 .Select( r => new MinimalCrossDetail()
                                                 {
                                                     Id = r.CrossId,
@@ -309,7 +309,7 @@ namespace WarriorsGuild.Ranks
 
         public async Task<RankApproval> GetLatestPendingOrApprovedRankApprovalAsync( Guid rankId, Guid userId )
         {
-            return await _dbContext.RankApprovals.Where( ra => ra.UserId == userId && ra.RankId == rankId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue )
+            return await _dbContext.RankApprovals.AsNoTracking().Where( ra => ra.UserId == userId && ra.RankId == rankId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue )
                 .OrderByDescending( r => r.CompletedAt )
                 .FirstOrDefaultAsync();
         }
@@ -322,8 +322,8 @@ namespace WarriorsGuild.Ranks
 
         public async Task<int> GetTotalCompletedPercentAsync( Guid rankId, Guid userIdForStatuses )
         {
-            var requirements = await _dbContext.RankRequirements.Where( r => r.RankId == rankId ).Select( r => new { Id = r.Id.ToString(), r.Weight } ).ToArrayAsync();
-            var statusEntries = await _dbContext.RankStatuses.Where( rs => rs.RankId == rankId && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ).ToArrayAsync();
+            var requirements = await _dbContext.RankRequirements.AsNoTracking().Where( r => r.RankId == rankId ).Select( r => new { Id = r.Id.ToString(), r.Weight } ).ToArrayAsync();
+            var statusEntries = await _dbContext.RankStatuses.AsNoTracking().Where( rs => rs.RankId == rankId && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ).ToArrayAsync();
 
             var fullQuery = requirements.Join( statusEntries.Select( r => r.RankRequirementId.ToString() ), r => r.Id.ToLower(), s => s, ( r, s ) => r.Weight );
             return fullQuery.Sum();
@@ -331,14 +331,14 @@ namespace WarriorsGuild.Ranks
 
         public async Task<bool> AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( Guid rankId, IEnumerable<Guid> requirementIds, Guid approvalRecordUserId )
         {
-            var reqs = await _dbContext.RankRequirements.Where( rr => rr.RankId == rankId && requirementIds.Contains( rr.Id ) ).ToArrayAsync();
+            var reqs = await _dbContext.RankRequirements.AsNoTracking().Where( rr => rr.RankId == rankId && requirementIds.Contains( rr.Id ) ).ToArrayAsync();
             var selectedRingsAreApproved = true;
             var selectedCrossesAreApproved = true;
             foreach ( var req in reqs )
             {
                 if ( req.RequireRing )
                 {
-                    int approvedAssociatedRingsCount = await _dbContext.RankStatusRings.CountAsync( r => r.RankId == req.RankId
+                    int approvedAssociatedRingsCount = await _dbContext.RankStatusRings.AsNoTracking().CountAsync( r => r.RankId == req.RankId
                                                        && r.RankRequirementId == req.Id
                                                        && r.UserId == approvalRecordUserId
                                                        && _dbContext.RingApprovals.Any( ra => ra.RingId == r.RingId && ra.ApprovedAt.HasValue ) );
@@ -346,7 +346,7 @@ namespace WarriorsGuild.Ranks
                 }
                 if ( req.RequireCross )
                 {
-                    var approvedAssociatedCrossesCount = await _dbContext.RankStatusCrosses.CountAsync( r => r.RankId == req.RankId
+                    var approvedAssociatedCrossesCount = await _dbContext.RankStatusCrosses.AsNoTracking().CountAsync( r => r.RankId == req.RankId
                                                                 && r.RankRequirementId == req.Id
                                                                 && r.UserId == approvalRecordUserId
                                                                 && _dbContext.CrossApprovals.Any( ra => ra.CrossId == r.CrossId && ra.ApprovedAt.HasValue ) );
@@ -362,9 +362,9 @@ namespace WarriorsGuild.Ranks
 
         public async Task<bool> AllPreviousRanksCompleteAsync( Guid rankId, Guid userId )
         {
-            var rankForStatus = _dbContext.Set<Rank>().First( r => r.Id == rankId ).Index;
-            var previousRankIds = await _dbContext.Set<Rank>().Where( r => r.Index < rankForStatus ).Select( r => r.Id ).ToArrayAsync();
-            var approvals = await _dbContext.Set<RankApproval>().Where( r => previousRankIds.Contains( r.RankId ) && r.UserId == userId && r.ApprovedAt.HasValue && r.PercentComplete == 100 ).Select( r => r.RankId ).Distinct().CountAsync();
+            var rankForStatus = _dbContext.Set<Rank>().AsNoTracking().First( r => r.Id == rankId ).Index;
+            var previousRankIds = await _dbContext.Set<Rank>().AsNoTracking().Where( r => r.Index < rankForStatus ).Select( r => r.Id ).ToArrayAsync();
+            var approvals = await _dbContext.Set<RankApproval>().AsNoTracking().Where( r => previousRankIds.Contains( r.RankId ) && r.UserId == userId && r.ApprovedAt.HasValue && r.PercentComplete == 100 ).Select( r => r.RankId ).Distinct().CountAsync();
             return approvals == previousRankIds.Count();
         }
 
@@ -409,7 +409,7 @@ namespace WarriorsGuild.Ranks
 
         public async Task<ProofOfCompletionAttachment> GetProofOfCompletionAttachmentByIdAsync( Guid attachmentId )
         {
-            return await _dbContext.ProofOfCompletionAttachments.SingleOrDefaultAsync( a => a.Id == attachmentId );
+            return await _dbContext.ProofOfCompletionAttachments.AsNoTracking().SingleOrDefaultAsync( a => a.Id == attachmentId );
         }
 
         public async Task SaveProofOfCompletionOneUseFileKeyAsync( Guid attachmentId, Guid fileKey )
@@ -427,7 +427,7 @@ namespace WarriorsGuild.Ranks
 
         public async Task<ProofOfCompletionAttachment> GetAndConsumeProofOfCompletionByFileKeyAsync( Guid oneUseFileKey )
         {
-            var attachment = await _dbContext.ProofOfCompletionAttachments
+            var attachment = await _dbContext.ProofOfCompletionAttachments.AsNoTracking()
                 .Where( poca => _dbContext.SingleUseFileDownloadKey.Any( a => a.Key == oneUseFileKey && a.AttachmentId == poca.Id ) ).SingleOrDefaultAsync();
             if ( attachment == null )
                 return null;
@@ -444,13 +444,13 @@ namespace WarriorsGuild.Ranks
 
         public async Task<IEnumerable<MinimalGoalDetail>> GetAttachmentsForRankStatusAsync( Guid requirementId, Guid userIdForStatuses )
         {
-            return await _dbContext.ProofOfCompletionAttachments.Where( r => r.RequirementId == requirementId && r.UserId == userIdForStatuses )
+            return await _dbContext.ProofOfCompletionAttachments.AsNoTracking().Where( r => r.RequirementId == requirementId && r.UserId == userIdForStatuses )
                 .Select( r => new MinimalAttachmentDetail() { Id = r.Id } ).ToArrayAsync();
         }
 
         public async Task<IEnumerable<MinimalRingDetail>> GetRingsForRankStatusAsync( Guid rankId, Guid requirementId, Guid userIdForStatuses )
         {
-            return await _dbContext.RankStatusRings.Include( r => r.Ring )
+            return await _dbContext.RankStatusRings.AsNoTracking().Include( r => r.Ring )
                 .Where( r => r.RankId == rankId && r.RankRequirementId == requirementId && r.UserId == userIdForStatuses )
                 .Select( r => new MinimalRingDetail()
                 {
@@ -463,14 +463,14 @@ namespace WarriorsGuild.Ranks
 
         public async Task<RankApproval[]> GetPendingRankApprovalsWithRankAsync( Guid userId )
         {
-            return await _dbContext.RankApprovals.Include( ra => ra.Rank )
+            return await _dbContext.RankApprovals.AsNoTracking().Include( ra => ra.Rank )
                 .Where( ra => ra.UserId == userId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue && !ra.ApprovedAt.HasValue )
                 .ToArrayAsync();
         }
 
         public async Task<RankApproval[]> GetApprovalsForRankAsync( Guid rankId, Guid userIdForStatuses )
         {
-            return await _dbContext.RankApprovals
+            return await _dbContext.RankApprovals.AsNoTracking()
                 .Where( ra => ra.RankId == rankId && ra.UserId == userIdForStatuses )
                 .OrderByDescending( r => r.CompletedAt )
                 .ToArrayAsync();
@@ -496,11 +496,11 @@ namespace WarriorsGuild.Ranks
 
         public async Task<(RankRequirement[] Requirements, RankStatus[] Statuses)> GetPendingRequirementsWithStatusForApprovalAsync( Guid rankId, Guid userId )
         {
-            var statusEntries = await _dbContext.RankStatuses
+            var statusEntries = await _dbContext.RankStatuses.AsNoTracking()
                 .Where( rs => rs.RankId == rankId && rs.UserId == userId && !rs.GuardianCompleted.HasValue && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue )
                 .ToArrayAsync();
             var requirementIds = statusEntries.Select( s => s.RankRequirementId ).Distinct().ToArray();
-            var requirements = await _dbContext.RankRequirements
+            var requirements = await _dbContext.RankRequirements.AsNoTracking()
                 .Where( rr => rr.RankId == rankId && requirementIds.Contains( rr.Id ) )
                 .ToArrayAsync();
             return (requirements, statusEntries);

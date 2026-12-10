@@ -90,7 +90,7 @@ namespace WarriorsGuild.Crosses
 
         public async Task<IEnumerable<UnassignedCrossViewModel>> GetUnassigned()
         {
-            var crosses = await Repo.Crosses.GroupJoin( _dbContext.RankCrosses, c => c.Id, rc => rc.CrossId, ( c, rc ) => new
+            var crosses = await Repo.Crosses.AsNoTracking().GroupJoin( _dbContext.RankCrosses, c => c.Id, rc => rc.CrossId, ( c, rc ) => new
             {
                 Cross = c,
                 R = rc
@@ -106,7 +106,7 @@ namespace WarriorsGuild.Crosses
 
         public async Task<IEnumerable<UnassignedCrossViewModel>> GetUnassignedPendingOrApproved( Guid userIdForStatuses )
         {
-            var rings = await _dbContext.CrossApprovals.Include( ra => ra.Cross ).Where( ra => ra.UserId == userIdForStatuses && !ra.DayId.HasValue && ra.ApprovedAt.HasValue ).ToArrayAsync();
+            var rings = await _dbContext.CrossApprovals.AsNoTracking().Include( ra => ra.Cross ).Where( ra => ra.UserId == userIdForStatuses && !ra.DayId.HasValue && ra.ApprovedAt.HasValue ).ToArrayAsync();
             return rings.Select( ra => new UnassignedCrossViewModel()
             {
                 Name = ra.Cross.Name,
@@ -211,7 +211,7 @@ namespace WarriorsGuild.Crosses
         public async Task<FileDetail> GetGuideAsync( Guid crossId )
         {
             var fileResult = await FileProvider.DownloadFile( WarriorsGuildFileType.Guide, crossId.ToString() );
-            var cross = await _dbContext.Crosses.SingleOrDefaultAsync( r => r.Id == crossId && r.GuideUploaded.HasValue );
+            var cross = await _dbContext.Crosses.AsNoTracking().SingleOrDefaultAsync( r => r.Id == crossId && r.GuideUploaded.HasValue );
             return new FileDetail( fileResult.FilePathToServe, cross?.Name + cross?.GuideFileExtension, fileResult.ContentType );
         }
 
@@ -271,7 +271,7 @@ namespace WarriorsGuild.Crosses
         public async Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsAsync( Guid id )
         {
             var response = new List<PendingApprovalDetail>();
-            var approvalRecords = await _dbContext.CrossApprovals.Include( "Cross" ).Where( ra => ra.UserId == id && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue && !ra.ApprovedAt.HasValue ).ToArrayAsync();
+            var approvalRecords = await _dbContext.CrossApprovals.AsNoTracking().Include( "Cross" ).Where( ra => ra.UserId == id && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue && !ra.ApprovedAt.HasValue ).ToArrayAsync();
             foreach ( var ar in approvalRecords )
             {
                 response.Add( new PendingApprovalDetail()
@@ -292,7 +292,7 @@ namespace WarriorsGuild.Crosses
         public async Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsByCrossAsync( Guid crossId, Guid userId )
         {
             var response = new List<PendingApprovalDetail>();
-            var approvalRecords = await _dbContext.CrossApprovals.Include( "Cross" ).Where( ra => ra.CrossId == crossId && ra.UserId == userId && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue && !ra.ApprovedAt.HasValue ).ToArrayAsync();
+            var approvalRecords = await _dbContext.CrossApprovals.AsNoTracking().Include( "Cross" ).Where( ra => ra.CrossId == crossId && ra.UserId == userId && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue && !ra.ApprovedAt.HasValue ).ToArrayAsync();
             foreach ( var ar in approvalRecords )
             {
                 response.Add( new PendingApprovalDetail()
@@ -382,7 +382,7 @@ namespace WarriorsGuild.Crosses
                 var cross = _dbContext.Set<Cross>().Find( crossId );
                 var totalCompleted = await Repo.GetTotalCompletedPercent( crossId, userId );
 
-                var guardians = _dbContext.Set<ApplicationUser>().Where( u => u.ChildUsers.Any( cu => cu.Id == userId.ToString() ) ).Select( g => g.Email ).ToArray();
+                var guardians = _dbContext.Set<ApplicationUser>().AsNoTracking().Where( u => u.ChildUsers.Any( cu => cu.Id == userId.ToString() ) ).Select( g => g.Email ).ToArray();
                 var user = _dbContext.Set<ApplicationUser>().Find( userId.ToString() );
                 var requesting = totalCompleted == 100 ? "Round Table" : "Promotion";
                 var httpReq = _httpContextAccessor.HttpContext.Request;

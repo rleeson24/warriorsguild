@@ -21,7 +21,7 @@ namespace WarriorsGuild.Areas.Products
 
         public IQueryable<MailingListEntry> GetMailingList()
         {
-            return _guildDbContext.MailingList;
+            return _guildDbContext.MailingList.AsNoTracking();
         }
 
         public async Task<MailingListEntry> GetMailingListEntry( string id )
@@ -133,7 +133,7 @@ namespace WarriorsGuild.Areas.Products
 
         private bool MailingListEntryExists( string id )
         {
-            return _guildDbContext.MailingList.Count( e => e.EmailAddress == id ) > 0;
+            return _guildDbContext.MailingList.AsNoTracking().Count( e => e.EmailAddress == id ) > 0;
         }
     }
 }

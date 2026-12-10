@@ -66,7 +66,7 @@ namespace WarriorsGuild.Helpers.Filters
                             //if ( warriorsInSession == null || !lastRetrievedSons.HasValue || lastRetrievedSons.Value <= DateTime.UtcNow.AddMinutes( -30 ) )
                             //{
                             warriorsInSession = new List<WarriorDropDownItem>();
-                            var user = await _dbContext.Users.Where( u => u.Id == myUserId.ToString() ).Include( u => u.ChildUsers ).FirstAsync();
+                            var user = await _dbContext.Users.AsNoTrackingWithIdentityResolution().Where( u => u.Id == myUserId.ToString() ).Include( u => u.ChildUsers ).FirstAsync();
                             var warriors = user.ChildUsers;
                             if ( warriors != null )
                             {

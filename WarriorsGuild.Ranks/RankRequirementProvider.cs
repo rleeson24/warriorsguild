@@ -40,12 +40,12 @@ namespace WarriorsGuild.Ranks
 
         public async Task<RankRequirement> GetRequirementAsync( Guid rankId, Guid requirementId )
         {
-            return await _repo.GetRequirements( rankId ).SingleOrDefaultAsync( rr => rr.RankId == rankId && rr.Id == requirementId );
+            return await _repo.GetRequirements( rankId ).AsNoTracking().SingleOrDefaultAsync( rr => rr.RankId == rankId && rr.Id == requirementId );
         }
 
         public async Task<IEnumerable<RankRequirementViewModel>> GetRequirementsWithStatus( Guid rankId, Guid userIdForStatuses )
         {
-            var requirements = await _repo.GetRequirements( rankId ).ToArrayAsync();
+            var requirements = await _repo.GetRequirements( rankId ).AsNoTracking().ToArrayAsync();
             if ( requirements == null || !requirements.Any() ) return null;
 
             var statuses = await rankStatusProvider.GetStatusesAsync( rankId, userIdForStatuses );

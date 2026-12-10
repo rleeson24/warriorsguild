@@ -108,7 +108,8 @@ namespace WarriorsGuild.Tests.Providers
             var id = Guid.NewGuid();
             String userIdForStatuses = USERID.ToString();
             var expectedRank =_fixture.Build<Rank>().Create();
-            mockRankRepository.Setup( m => m.Get( id, false ) ).Returns( expectedRank );
+            expectedRank.Id = id;
+            mockRankRepository.Setup( m => m.List() ).Returns( CreateAsyncQueryable( new[] { expectedRank } ) );
 
             // Act
             var result = await unitUnderTest.GetAsync(

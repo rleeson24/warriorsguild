@@ -21,12 +21,12 @@ namespace WarriorsGuild.Providers
 
         public async Task<bool> GuardianHasWatchedIntroVideo( Guid userId )
         {
-            return await _dbContext.SignedCovenants.SingleOrDefaultAsync( sc => sc.SignedBy == userId ) != null;
+            return await _dbContext.SignedCovenants.AsNoTracking().SingleOrDefaultAsync( sc => sc.SignedBy == userId ) != null;
         }
 
         public async Task ConfirmVideoWatched( Guid userId )
         {
-            if ( _dbContext.SignedCovenants.SingleOrDefault( s => s.SignedBy == userId ) == null )
+            if ( _dbContext.SignedCovenants.AsNoTracking().SingleOrDefault( s => s.SignedBy == userId ) == null )
             {
                 _dbContext.SignedCovenants.Add( new SignedCovenant() { SignedAt = DateTime.UtcNow, SignedBy = userId } );
                 await _dbContext.SaveChangesAsync();

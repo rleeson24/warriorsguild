@@ -85,7 +85,7 @@ namespace WarriorsGuild.Crosses
         public IQueryable<Cross> GetTemplateCross( Guid crossId )
         {
             //OrderBy must come after DefaultIfEmpty() or Linq does not respect it
-            var crosses = _dbContext.Crosses.Where( c => c.Id == crossId ).OrderBy( c => c.Index );
+            var crosses = _dbContext.Crosses.AsNoTracking().Where( c => c.Id == crossId ).OrderBy( c => c.Index );
             return crosses;
         }
 
@@ -107,22 +107,22 @@ namespace WarriorsGuild.Crosses
             //                                                                Confirmed = a.DefaultIfEmpty().Any() ? a.DefaultIfEmpty().FirstOrDefault().Confirmed : (DateTime?)null
             //                                                            } );
             //return await crosses.OrderBy( c => c.Index ).ToArrayAsync();
-            return await _dbContext.Crosses.Where( c => !TEMPLATE_CROSSES.Select( id => id.Item2 ).Contains( c.Id.ToString() ) ).OrderBy( c => c.Index ).ToArrayAsync();
+            return await _dbContext.Crosses.AsNoTracking().Where( c => !TEMPLATE_CROSSES.Select( id => id.Item2 ).Contains( c.Id.ToString() ) ).OrderBy( c => c.Index ).ToArrayAsync();
         }
 
         public async Task<int> GetCountAsync()
         {
-            return await _dbContext.Crosses.Where( c => !TEMPLATE_CROSSES.Select( id => id.Item2 ).Contains( c.Id.ToString() ) ).OrderBy( rr => rr.Index ).CountAsync();
+            return await _dbContext.Crosses.AsNoTracking().Where( c => !TEMPLATE_CROSSES.Select( id => id.Item2 ).Contains( c.Id.ToString() ) ).OrderBy( rr => rr.Index ).CountAsync();
         }
 
         public async Task<Cross> GetPublicAsync()
         {
-            return await GetQueryable().FirstOrDefaultAsync();
+            return await GetQueryable().AsNoTracking().FirstOrDefaultAsync();
         }
 
         public async Task<IEnumerable<Cross>> GetCompletedAsync( Guid userIdForStatuses )
         {
-            var completedCrosses = await _dbContext.CrossApprovals.Include( c => c.Cross )
+            var completedCrosses = await _dbContext.CrossApprovals.AsNoTracking().Include( c => c.Cross )
                                                                     .Where( c => c.UserId == userIdForStatuses && c.ApprovedAt.HasValue && !c.DayId.HasValue )
                                                                     .Select( c => c.Cross ).ToArrayAsync();
             return completedCrosses;
@@ -130,7 +130,7 @@ namespace WarriorsGuild.Crosses
 
         public async Task<CrossViewModel> GetAsync( Guid crossId, Guid userIdForStatuses )
         {
-            var result = from c in _dbContext.Crosses.Where( c => c.Id == crossId )
+            var result = from c in _dbContext.Crosses.AsNoTracking().Where( c => c.Id == crossId )
                          join status in _dbContext.CrossApprovals.Where( s => s.DayId == null && s.UserId == userIdForStatuses && !s.ReturnedTs.HasValue && !s.RecalledByWarriorTs.HasValue ) on c.Id equals status.CrossId into status1
                          from s in status1.DefaultIfEmpty()
                          select new { Cross = c, Status = s };
@@ -157,14 +157,14 @@ namespace WarriorsGuild.Crosses
             if ( userIdForStatuses != Guid.Empty )
             {
                 var templateCrossId = Guid.Parse( TEMPLATE_CROSSES.First( t => t.Item1 == "CrossQuestions" ).Item2 );
-                questions = from q in _dbContext.CrossQuestions.Where( q => q.CrossId == templateCrossId )
+                questions = from q in _dbContext.CrossQuestions.AsNoTracking().Where( q => q.CrossId == templateCrossId )
                             join a in _dbContext.CrossAnswers.Where( a => a.UserId == userIdForStatuses && a.CrossId == crossId ) on q.Id equals a.CrossQuestionId into a1
                             from a2 in a1.DefaultIfEmpty()
                             select new CrossQuestionViewModel { Id = q.Id, Text = q.Text, Answer = a2 != null ? a2.Answer : string.Empty, Index = q.Index };
             }
             else
             {
-                questions = from q in _dbContext.CrossQuestions.Where( q => q.CrossId == Guid.Parse( TEMPLATE_CROSSES.First( t => t.Item1 == "CrossQuestions" ).Item2 ) )
+                questions = from q in _dbContext.CrossQuestions.AsNoTracking().Where( q => q.CrossId == Guid.Parse( TEMPLATE_CROSSES.First( t => t.Item1 == "CrossQuestions" ).Item2 ) )
                             select new CrossQuestionViewModel { Id = q.Id, Text = q.Text, Index = q.Index };
             }
 
@@ -176,14 +176,14 @@ namespace WarriorsGuild.Crosses
             IQueryable<CrossQuestionViewModel> questions;
             if ( userIdForStatuses != Guid.Empty )
             {
-                questions = from q in _dbContext.CrossQuestions.Where( q => q.CrossId == Guid.Parse( TEMPLATE_CROSSES.First( t => t.Item1 == "DayQuestions" ).Item2 ) )
+                questions = from q in _dbContext.CrossQuestions.AsNoTracking().Where( q => q.CrossId == Guid.Parse( TEMPLATE_CROSSES.First( t => t.Item1 == "DayQuestions" ).Item2 ) )
                             join a in _dbContext.CrossAnswers.Where( a => a.UserId == userIdForStatuses ) on q.Id equals a.CrossQuestionId into a1
                             from a2 in a1.DefaultIfEmpty()
                             select new CrossQuestionViewModel { Id = q.Id, Text = q.Text, Answer = a2 != null ? a2.Answer ?? string.Empty : string.Empty, Index = q.Index };
             }
             else
             {
-                questions = from q in _dbContext.CrossQuestions.Where( q => q.CrossId == Guid.Parse( TEMPLATE_CROSSES.First( t => t.Item1 == "DayQuestions" ).Item2 ) )
+                questions = from q in _dbContext.CrossQuestions.AsNoTracking().Where( q => q.CrossId == Guid.Parse( TEMPLATE_CROSSES.First( t => t.Item1 == "DayQuestions" ).Item2 ) )
                             select new CrossQuestionViewModel { Id = q.Id, Text = q.Text, Answer = string.Empty, Index = q.Index };
             }
 
@@ -338,23 +338,23 @@ namespace WarriorsGuild.Crosses
                 _dbContext.Entry( crossToShift ).Entity.Index = cross.Index;
             }
             await _dbContext.SaveChangesAsync();
-            return _dbContext.Crosses;
+            return _dbContext.Crosses.AsNoTracking();
         }
 
         private bool CrossExists( Guid id )
         {
-            return _dbContext.Crosses.Count( e => e.Id == id ) > 0;
+            return _dbContext.Crosses.AsNoTracking().Count( e => e.Id == id ) > 0;
         }
         #endregion
 
         public async Task<IEnumerable<CrossAnswer>> GetAnswersAsync( IEnumerable<Guid> crossIds, string userId )
         {
-            return await _dbContext.CrossAnswers.Where( a => crossIds.Contains( a.CrossId ) && a.UserId.ToString() == userId ).ToArrayAsync();
+            return await _dbContext.CrossAnswers.AsNoTracking().Where( a => crossIds.Contains( a.CrossId ) && a.UserId.ToString() == userId ).ToArrayAsync();
         }
 
         public async Task<IEnumerable<CrossApproval>> GetApprovalRecords( Guid id, Guid userId )
         {
-            return await _dbContext.CrossApprovals.Where( c => c.CrossId == id && c.UserId == userId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue ).ToArrayAsync();
+            return await _dbContext.CrossApprovals.AsNoTracking().Where( c => c.CrossId == id && c.UserId == userId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue ).ToArrayAsync();
         }
 
         public async Task<CrossApproval> MarkDayCompleteAsync( Guid id, Guid userid, Guid dayId )
@@ -381,7 +381,7 @@ namespace WarriorsGuild.Crosses
         public async Task<IEnumerable<PinnedCross>> GetActivePinnedCrossesAsync( Guid userIdForStatuses )
         {
             var result = new List<PinnedCross>();
-            var pinnedCrosses = await (from p in _dbContext.PinnedCrosses.Include( p => p.Cross )
+            var pinnedCrosses = await (from p in _dbContext.PinnedCrosses.AsNoTrackingWithIdentityResolution().Include( p => p.Cross )
                                        join day in _dbContext.CrossDays on p.CrossId equals day.CrossId into days
                                        from day in days.DefaultIfEmpty()
                                        join dayApproval in _dbContext.CrossDayStatuses.Where( a => a.UserId == userIdForStatuses ) on day.DayId equals dayApproval.DayId into dayApprovals
@@ -408,7 +408,7 @@ namespace WarriorsGuild.Crosses
 
         public async Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses )
         {
-            var pinnedCrosses = await (from p in _dbContext.PinnedCrosses.Include( p => p.Cross )
+            var pinnedCrosses = await (from p in _dbContext.PinnedCrosses.AsNoTracking().Include( p => p.Cross )
                                        where p.UserId == userIdForStatuses
                                        select p
                     ).ToArrayAsync();
@@ -418,7 +418,7 @@ namespace WarriorsGuild.Crosses
         public async Task<IEnumerable<PinnedCross>> GetCompletedPercent( Guid userIdForStatuses )
         {
             var result = new List<PinnedCross>();
-            var pinnedCrosses = await (from p in _dbContext.PinnedCrosses.Include( p => p.Cross )
+            var pinnedCrosses = await (from p in _dbContext.PinnedCrosses.AsNoTrackingWithIdentityResolution().Include( p => p.Cross )
                                        where p.UserId == userIdForStatuses
                                        join day in _dbContext.CrossDays on p.CrossId equals day.CrossId into days
                                        from day in days.DefaultIfEmpty()
@@ -453,7 +453,7 @@ namespace WarriorsGuild.Crosses
 
         private bool PinnedCrossExists( Guid userId, Guid crossId )
         {
-            return _dbContext.PinnedCrosses.Count( e => e.UserId == userId && e.CrossId == crossId ) > 0;
+            return _dbContext.PinnedCrosses.AsNoTracking().Count( e => e.UserId == userId && e.CrossId == crossId ) > 0;
         }
 
         public async Task<IEnumerable<CrossDayViewModel>> SaveDaysAsync( Guid crossId, IEnumerable<CrossDayViewModel> dayVMs )
@@ -508,7 +508,7 @@ namespace WarriorsGuild.Crosses
         public async Task<IEnumerable<CrossDayViewModel>> GetDays( Guid crossId, Guid userId )
         {
             var templateCrossId = TEMPLATE_CROSSES.FirstOrDefault( t => t.Item1.ToLower() == "dayquestions" )?.Item2;
-            var query = from day in _dbContext.CrossDays
+            var query = from day in _dbContext.CrossDays.AsNoTrackingWithIdentityResolution()
                         where day.CrossId == crossId
                         join ans in _dbContext.CrossDayAnswers.Where( a => a.UserId == userId ) on day.DayId equals ans.DayId into answers
                         from ans in answers.DefaultIfEmpty()
@@ -522,7 +522,7 @@ namespace WarriorsGuild.Crosses
                 Answers = answers.Where( a => a != null )
             } );
             var approvalDictionary = queryResult.Select( r => new { r.Day, r.Approval } ).Distinct().ToDictionary( r => r.Day, r => r.Approval );
-            var qs = await _dbContext.CrossQuestions.Where( q => q.CrossId.ToString() == templateCrossId ).OrderBy( q => q.Index ).ToArrayAsync();
+            var qs = await _dbContext.CrossQuestions.AsNoTracking().Where( q => q.CrossId.ToString() == templateCrossId ).OrderBy( q => q.Index ).ToArrayAsync();
             //return new List<CrossDayViewModel>();
             return groupByResult.Select( c =>
             {
@@ -550,13 +550,13 @@ namespace WarriorsGuild.Crosses
         public async Task<IEnumerable<CrossQuestionViewModel>> GetTemplateQuestions( string templateName )
         {
             var id = TEMPLATE_CROSSES.FirstOrDefault( t => t.Item1.ToLower() == templateName.ToLower() )?.Item2;
-            var questions = await _dbContext.CrossQuestions.Where( q => q.CrossId.ToString() == id ).OrderBy( q => q.Index ).ToArrayAsync();
+            var questions = await _dbContext.CrossQuestions.AsNoTracking().Where( q => q.CrossId.ToString() == id ).OrderBy( q => q.Index ).ToArrayAsync();
             return questions.Select( q => new CrossQuestionViewModel { Id = q.Id, Text = q.Text, Index = q.Index } );
         }
 
         public async Task SaveDayStatusIfNotExists( Guid crossId, Guid dayId, Guid userId )
         {
-            var dayStatus = await _dbContext.CrossDayStatuses.Where( s => s.DayId == dayId && s.UserId == userId ).SingleOrDefaultAsync();
+            var dayStatus = await _dbContext.CrossDayStatuses.AsNoTracking().Where( s => s.DayId == dayId && s.UserId == userId ).SingleOrDefaultAsync();
             if ( dayStatus == null )
             {
                 _dbContext.CrossDayStatuses.Add( new CrossDayStatus() { UserId = userId, DayId = dayId, CompletedAt = DateTime.UtcNow } );
@@ -566,13 +566,13 @@ namespace WarriorsGuild.Crosses
 
         public async Task<CrossDay> GetDay( Guid dayId )
         {
-            return await _dbContext.CrossDays.Where( d => d.DayId == dayId ).SingleOrDefaultAsync();
+            return await _dbContext.CrossDays.AsNoTracking().Where( d => d.DayId == dayId ).SingleOrDefaultAsync();
         }
 
         public async Task<int> GetTotalCompletedPercent( Guid crossId, Guid userId )
         {
             var result = 0;
-            var pinnedCrossList = await (from p in _dbContext.PinnedCrosses.Include( p => p.Cross ).Where( c => c.CrossId == crossId )
+            var pinnedCrossList = await (from p in _dbContext.PinnedCrosses.AsNoTrackingWithIdentityResolution().Include( p => p.Cross ).Where( c => c.CrossId == crossId )
                                          join day in _dbContext.CrossDays on p.CrossId equals day.CrossId into days
                                          from day in days.DefaultIfEmpty()
                                          join dayApproval in _dbContext.CrossDayStatuses.Where( a => a.UserId == userId ) on day.DayId equals dayApproval.DayId into dayApprovals

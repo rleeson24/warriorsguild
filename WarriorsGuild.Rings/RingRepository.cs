@@ -65,14 +65,14 @@ namespace WarriorsGuild.Rings
         public async Task<IEnumerable<Ring>> GetListAsync()
         {
             //OrderBy must come after DefaultIfEmpty() or Linq does not respect it
-            var rings = await _dbContext.Rings.OrderBy( r => r.Index ).ToArrayAsync();
+            var rings = await _dbContext.Rings.AsNoTracking().OrderBy( r => r.Index ).ToArrayAsync();
 
             return rings;
         }
 
         public async Task<int> GetMaxIndexAsync()
         {
-            var ringIndexes = from ring in _dbContext.Rings
+            var ringIndexes = from ring in _dbContext.Rings.AsNoTracking()
                               orderby ring.Index
                               select ring.Index;
 
@@ -88,24 +88,24 @@ namespace WarriorsGuild.Rings
 
         public async Task<Ring> GetPublicAsync()
         {
-            return await _dbContext.Rings.OrderBy( r => r.Index ).FirstOrDefaultAsync();
+            return await _dbContext.Rings.AsNoTracking().OrderBy( r => r.Index ).FirstOrDefaultAsync();
         }
 
         public async Task<IEnumerable<RingRequirement>> GetRequirementsAsync( Guid id )
         {
-            var result = await _dbContext.RingRequirements.Where( rr => rr.RingId == id ).OrderBy( rr => rr.Index ).ToArrayAsync();
+            var result = await _dbContext.RingRequirements.AsNoTracking().Where( rr => rr.RingId == id ).OrderBy( rr => rr.Index ).ToArrayAsync();
             return result;
         }
 
         public async Task<IEnumerable<RingStatus>> GetStatusesAsync( Guid id, Guid userIdForStatuses )
         {
-            var result = await _dbContext.RingStatuses.Where( rs => rs.RingId == id && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ).ToArrayAsync();
+            var result = await _dbContext.RingStatuses.AsNoTracking().Where( rs => rs.RingId == id && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ).ToArrayAsync();
             return result;
         }
 
         public async Task<IEnumerable<Ring>> GetCompletedAsync( Guid userIdForStatuses )
         {
-            return await _dbContext.RingApprovals.Include( ra => ra.Ring ).Where( ra => ra.ApprovedAt.HasValue && ra.UserId == userIdForStatuses ).Select( ra => ra.Ring ).ToArrayAsync();
+            return await _dbContext.RingApprovals.AsNoTracking().Include( ra => ra.Ring ).Where( ra => ra.ApprovedAt.HasValue && ra.UserId == userIdForStatuses ).Select( ra => ra.Ring ).ToArrayAsync();
         }
 
         public async Task<Ring> GetAsync( Guid id, bool includeRequirements = false )
@@ -119,7 +119,7 @@ namespace WarriorsGuild.Rings
         {
             //var ringsQuery = Database.PinnedRings.Include( p => p.Ring ).Where( p => p.UserId == userIdForStatuses
             //                                        && !Database.RingApprovals.Any( a => a.RingId == p.Ring.Id && a.UserId == userIdForStatuses && a.ApprovedAt.HasValue ) );
-            var pinnedRings = await (from p in _dbContext.PinnedRings.Include( p => p.Ring )
+            var pinnedRings = await (from p in _dbContext.PinnedRings.AsNoTrackingWithIdentityResolution().Include( p => p.Ring )
                                      join ringReq in _dbContext.RingRequirements on p.RingId equals ringReq.RingId into reqs
                                      from ringReq in reqs.DefaultIfEmpty()
                                      join status in _dbContext.RingStatuses.Where( a => a.UserId == userIdForStatuses && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) on ringReq.Id equals status.RingRequirementId into reqStatuses
@@ -148,7 +148,7 @@ namespace WarriorsGuild.Rings
 
         public async Task<IEnumerable<PinnedRing>> GetPinnedRings( Guid userIdForStatuses )
         {
-            var pinnedRings = await (from p in _dbContext.PinnedRings.Include( p => p.Ring )
+            var pinnedRings = await (from p in _dbContext.PinnedRings.AsNoTracking().Include( p => p.Ring )
                                      where p.UserId == userIdForStatuses
                                      select p
                         ).ToArrayAsync();
@@ -170,8 +170,14 @@ namespace WarriorsGuild.Rings
 
         public async Task UpdateRequirementsAsync( Guid id, IEnumerable<RingRequirement> requirements, IEnumerable<RingRequirement> existingRequirements )
         {
+            var trackedRequirements = existingRequirements.ToList();
+            if ( trackedRequirements.Any( r => _dbContext.Entry( r ).State == EntityState.Detached ) )
+            {
+                trackedRequirements = await _dbContext.RingRequirements.Where( rr => rr.RingId == id ).ToListAsync();
+            }
+
             // Delete children
-            foreach ( var existingChild in existingRequirements.ToList() )
+            foreach ( var existingChild in trackedRequirements )
             {
                 if ( !requirements.Any( c => c.Id == existingChild.Id ) )
                 {
@@ -182,7 +188,7 @@ namespace WarriorsGuild.Rings
             // Update and Insert children
             foreach ( var childModel in requirements )
             {
-                var existingChild = existingRequirements
+                var existingChild = trackedRequirements
                     .Where( c => c.Id == childModel.Id )
                     .SingleOrDefault();
 
@@ -255,14 +261,14 @@ namespace WarriorsGuild.Rings
 
         private bool PinnedRingExists( Guid userId, Guid ringId )
         {
-            return _dbContext.PinnedRings.Count( e => e.UserId == userId && e.RingId == ringId ) > 0;
+            return _dbContext.PinnedRings.AsNoTracking().Count( e => e.UserId == userId && e.RingId == ringId ) > 0;
         }
         #endregion
 
         #region Status
         public IQueryable<RingStatus> RingStatuses()
         {
-            return _dbContext.RingStatuses;
+            return _dbContext.RingStatuses.AsNoTracking();
         }
 
         public async Task<RingStatus> GetRingStatusAsync( int id )
@@ -316,14 +322,14 @@ namespace WarriorsGuild.Rings
 
         private bool RingStatusExists( int id )
         {
-            return _dbContext.RingStatuses.Count( e => e.Id == id ) > 0;
+            return _dbContext.RingStatuses.AsNoTracking().Count( e => e.Id == id ) > 0;
         }
 
         #endregion
 
         public async Task<RingStatus> GetRequirementStatusAsync( Guid ringId, Guid ringRequirementId, Guid userIdForStatuses )
         {
-            return await _dbContext.RingStatuses.FirstOrDefaultAsync( rs => rs.RingId == ringId
+            return await _dbContext.RingStatuses.AsNoTracking().FirstOrDefaultAsync( rs => rs.RingId == ringId
                                                              && rs.RingRequirementId == ringRequirementId
                                                              && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue );
         }
@@ -337,37 +343,37 @@ namespace WarriorsGuild.Rings
                 _dbContext.Entry( ringToShift ).Entity.Index = ring.Index;
             }
             await _dbContext.SaveChangesAsync();
-            return _dbContext.Rings;
+            return _dbContext.Rings.AsNoTracking();
         }
 
         public async Task<IEnumerable<MinimalGoalDetail>> GetAttachmentsForRingStatus( Guid requirementId, Guid userIdForStatuses )
         {
-            return await _dbContext.ProofOfCompletionAttachments.Where( r => r.RequirementId == requirementId && r.UserId == userIdForStatuses )
+            return await _dbContext.ProofOfCompletionAttachments.AsNoTracking().Where( r => r.RequirementId == requirementId && r.UserId == userIdForStatuses )
                                                 .Select( r => new MinimalAttachmentDetail() { Id = r.Id } ).ToArrayAsync();
         }
 
         public async Task<RingApproval> GetLatestPendingOrApprovedApprovalForRingAsync( Guid ringId, Guid userId )
         {
-            return await _dbContext.RingApprovals.Where( ra => ra.UserId == userId && ra.RingId == ringId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue )
+            return await _dbContext.RingApprovals.AsNoTracking().Where( ra => ra.UserId == userId && ra.RingId == ringId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue )
                 .OrderByDescending( r => r.ApprovedAt )
                 .FirstOrDefaultAsync();
         }
 
         public async Task<RingRequirement> GetRequirementAsync( Guid ringId, Guid requirementId )
         {
-            return await _dbContext.RingRequirements.SingleOrDefaultAsync( rr => rr.RingId == ringId && rr.Id == requirementId );
+            return await _dbContext.RingRequirements.AsNoTracking().SingleOrDefaultAsync( rr => rr.RingId == ringId && rr.Id == requirementId );
         }
 
         public async Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalDetailsAsync( Guid userId )
         {
-            var approvalRecords = await _dbContext.RingApprovals.Include( ra => ra.Ring )
+            var approvalRecords = await _dbContext.RingApprovals.AsNoTracking().Include( ra => ra.Ring )
                 .Where( ra => ra.UserId == userId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue && !ra.ApprovedAt.HasValue )
                 .ToArrayAsync();
             var response = new List<PendingApprovalDetail>();
             foreach ( var ar in approvalRecords )
             {
-                var requirements = _dbContext.RingRequirements.Where( r => r.RingId == ar.RingId );
-                var statusEntries = _dbContext.RingStatuses.Where( rs => rs.RingId == ar.RingId && rs.UserId == userId && !rs.GuardianCompleted.HasValue && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue );
+                var requirements = _dbContext.RingRequirements.AsNoTracking().Where( r => r.RingId == ar.RingId );
+                var statusEntries = _dbContext.RingStatuses.AsNoTracking().Where( rs => rs.RingId == ar.RingId && rs.UserId == userId && !rs.GuardianCompleted.HasValue && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue );
                 var pendingRequirements = await requirements.Where( rr => statusEntries.Any( se => se.RingRequirementId == rr.Id ) ).ToArrayAsync();
                 response.Add( new PendingApprovalDetail()
                 {
@@ -386,7 +392,7 @@ namespace WarriorsGuild.Rings
 
         public async Task<PendingApprovalDetail> GetPendingApprovalDetailByRingAsync( Guid userId, Guid ringId )
         {
-            var approval = await _dbContext.RingApprovals.Include( ra => ra.Ring )
+            var approval = await _dbContext.RingApprovals.AsNoTracking().Include( ra => ra.Ring )
                 .Where( ra => ra.UserId == userId && ra.RingId == ringId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue )
                 .FirstOrDefaultAsync();
             if ( approval == null ) return null;

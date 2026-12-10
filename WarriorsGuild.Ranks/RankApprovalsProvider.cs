@@ -132,7 +132,7 @@ namespace WarriorsGuild.Ranks
                     var approvalEntry = _rankMapper.CreateRankApproval( rankId: rankId, userIdForStatuses, totalCompleted, _dateTimeProvider.GetCurrentDateTime() );
                     _repo.AddApprovalEntry( approvalEntry );
                     await _uow.SaveChangesAsync();
-                    var rank = _repo.Get( rankId );
+                    var rank = await _repo.List().AsNoTracking().SingleOrDefaultAsync( r => r.Id == rankId );
                     await NotifyGuardiansOfRequestForPromotion( rank, totalCompleted, userIdForStatuses );
                     response.Success = true;
                     response.ApprovalRecordId = approvalEntry.Id;

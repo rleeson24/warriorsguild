@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
 using WarriorsGuild.DataAccess;
 using WarriorsGuild.DataAccess.Models;
@@ -48,7 +49,7 @@ namespace WarriorsGuild.Areas.Products.Controllers
             {
                 return BadRequest( "Email address is not in a valid format" );
             }
-            if ( entries.Any( e => e.EmailAddress.ToLower() == emailAddress.ToLower() ) )
+            if ( entries.AsNoTracking().Any( e => e.EmailAddress.ToLower() == emailAddress.ToLower() ) )
             {
                 return Conflict();
             }
