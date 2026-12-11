@@ -101,7 +101,7 @@ void ConfigureServices( IServiceCollection services, IWebHostEnvironment env )
 {
     // Database
     services.AddDbContext<ApplicationDbContext>( options =>
-        options.UseSqlServer( builder.Configuration.GetConnectionString( "DefaultConnection" ) ) );
+        options.UseSqlServer( SqlConnectionStrings.GetDefaultConnection( builder.Configuration, env ) ) );
 
     // Configuration
     var emailConfig = builder.Configuration.GetSection( "EmailConfiguration" ).Get<EmailConfiguration>();
@@ -383,7 +383,7 @@ file static class ServiceExtensions
             options.SaveTokens = true;
         } );
 
-        var connectionString = configuration.GetConnectionString( "DefaultConnection" );
+        var connectionString = SqlConnectionStrings.GetDefaultConnection( configuration, env );
         services.AddIdentityServer()
             .AddDeveloperSigningCredential()
             .AddInMemoryIdentityResources( Config.IdentityResources )
