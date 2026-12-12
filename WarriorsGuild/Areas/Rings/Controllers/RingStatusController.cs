@@ -271,13 +271,13 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
             var pendingApproval = await RingsProvider.SubmitForApprovalAsync( userIdForStatuses, ringId );
-            if ( pendingApproval != null )
+            if ( pendingApproval.Success )
             {
-                return Ok( pendingApproval );
+                return Ok( pendingApproval.Approval );
             }
             else
             {
-                return BadRequest( "A pending approval record already exists" );
+                return BadRequest( pendingApproval.Error );
             }
         }
 

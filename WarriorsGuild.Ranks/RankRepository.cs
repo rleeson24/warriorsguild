@@ -338,19 +338,33 @@ namespace WarriorsGuild.Ranks
             {
                 if ( req.RequireRing )
                 {
-                    int approvedAssociatedRingsCount = await _dbContext.RankStatusRings.AsNoTracking().CountAsync( r => r.RankId == req.RankId
-                                                       && r.RankRequirementId == req.Id
-                                                       && r.UserId == approvalRecordUserId
-                                                       && _dbContext.RingApprovals.Any( ra => ra.RingId == r.RingId && ra.ApprovedAt.HasValue ) );
-                    selectedRingsAreApproved = approvedAssociatedRingsCount == req.RequiredRingCount.Value;
+                    if ( !req.RequiredRingCount.HasValue )
+                    {
+                        selectedRingsAreApproved = false;
+                    }
+                    else
+                    {
+                        int approvedAssociatedRingsCount = await _dbContext.RankStatusRings.AsNoTracking().CountAsync( r => r.RankId == req.RankId
+                                                           && r.RankRequirementId == req.Id
+                                                           && r.UserId == approvalRecordUserId
+                                                           && _dbContext.RingApprovals.Any( ra => ra.RingId == r.RingId && ra.UserId == approvalRecordUserId && ra.ApprovedAt.HasValue && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue ) );
+                        selectedRingsAreApproved = approvedAssociatedRingsCount == req.RequiredRingCount.Value;
+                    }
                 }
                 if ( req.RequireCross )
                 {
-                    var approvedAssociatedCrossesCount = await _dbContext.RankStatusCrosses.AsNoTracking().CountAsync( r => r.RankId == req.RankId
-                                                                && r.RankRequirementId == req.Id
-                                                                && r.UserId == approvalRecordUserId
-                                                                && _dbContext.CrossApprovals.Any( ra => ra.CrossId == r.CrossId && ra.ApprovedAt.HasValue ) );
-                    selectedCrossesAreApproved = approvedAssociatedCrossesCount == req.RequiredCrossCount.Value;
+                    if ( !req.RequiredCrossCount.HasValue )
+                    {
+                        selectedCrossesAreApproved = false;
+                    }
+                    else
+                    {
+                        var approvedAssociatedCrossesCount = await _dbContext.RankStatusCrosses.AsNoTracking().CountAsync( r => r.RankId == req.RankId
+                                                                    && r.RankRequirementId == req.Id
+                                                                    && r.UserId == approvalRecordUserId
+                                                                    && _dbContext.CrossApprovals.Any( ra => ra.CrossId == r.CrossId && ra.UserId == approvalRecordUserId && !ra.DayId.HasValue && ra.ApprovedAt.HasValue && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue ) );
+                        selectedCrossesAreApproved = approvedAssociatedCrossesCount == req.RequiredCrossCount.Value;
+                    }
                 }
                 if ( !selectedCrossesAreApproved || !selectedRingsAreApproved )
                 {
@@ -484,7 +498,7 @@ namespace WarriorsGuild.Ranks
         public async Task<RankApproval> GetRankApprovalByIdWithRankAsync( Guid approvalRecordId )
         {
             return await _dbContext.RankApprovals.Include( s => s.Rank )
-                .FirstOrDefaultAsync( c => c.Id == approvalRecordId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue && !c.ApprovedAt.HasValue );
+                .FirstOrDefaultAsync( c => c.Id == approvalRecordId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue );
         }
 
         public async Task<RankStatus[]> GetUnapprovedRankStatusesAsync( Guid rankId, Guid userId )

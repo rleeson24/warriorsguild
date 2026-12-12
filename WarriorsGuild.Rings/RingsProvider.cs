@@ -53,7 +53,7 @@ namespace WarriorsGuild.Rings
         Task<RecordRingCompletionResponse> RecordCompletionAsync( RingStatusUpdateModel ringToUpdate, Guid userIdForStatuses );
         Task<ApproveProgressResponse> ApproveProgressAsync( Guid approvalRecordId, Guid currentUserId );
         Task ReturnAsync( Guid approvalRecordId, Guid userId, string userReason );
-        Task<RingApproval> SubmitForApprovalAsync( Guid guid, Guid ringId );
+        Task<RingSubmissionResult> SubmitForApprovalAsync( Guid guid, Guid ringId );
         Task<IEnumerable<UnassignedRingViewModel>> GetUnassignedPendingOrApproved( Guid userIdForStatuses );
         Task UploadGuideAsync( Guid crossId, string fileExtension, byte[] file, string mediaType );
         Task<FileDetail> GetGuideAsync( Guid id );
@@ -317,24 +317,37 @@ namespace WarriorsGuild.Rings
             return await Repo.GetPendingApprovalDetailByRingAsync( userId, ringId );
         }
 
-        public async Task<RingApproval> SubmitForApprovalAsync( Guid userId, Guid ringId )
+        public async Task<RingSubmissionResult> SubmitForApprovalAsync( Guid userId, Guid ringId )
         {
+            var result = new RingSubmissionResult();
             var status = await _dbContext.RingApprovals.Where( c => c.RingId == ringId && c.UserId == userId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue && !c.ApprovedAt.HasValue ).FirstOrDefaultAsync();
-            if ( status == null )
+            if ( status != null )
             {
-                var newRingApproval = new RingApproval();
-                newRingApproval.RingId = ringId;
-                newRingApproval.UserId = userId;
-                newRingApproval.CompletedAt = DateTime.UtcNow;
-                _dbContext.RingApprovals.Add( newRingApproval );
-                await _dbContext.SaveChangesAsync();
-                await NotifyGuardiansOfRequestForPromotion( ringId, userId );
-                return newRingApproval;
+                result.Error = "A pending approval record already exists";
+                return result;
             }
-            else
+
+            var requirements = await _dbContext.RingRequirements.AsNoTracking().Where( r => r.RingId == ringId ).ToListAsync();
+            var totalWeight = requirements.Sum( r => r.Weight );
+            var completedRequirementIds = await _dbContext.RingStatuses.AsNoTracking().Where( s => s.RingId == ringId && s.UserId == userId && !s.RecalledByWarriorTs.HasValue && !s.ReturnedTs.HasValue ).Select( s => s.RingRequirementId ).ToListAsync();
+            var completedWeight = requirements.Where( r => completedRequirementIds.Contains( r.Id ) ).Sum( r => r.Weight );
+            var percentComplete = totalWeight == 0 ? 0 : completedWeight * 100 / totalWeight;
+            if ( percentComplete < 100 )
             {
-                return null;
+                result.Error = "Every requirement must be complete before this ring can be submitted.";
+                return result;
             }
+
+            var newRingApproval = new RingApproval();
+            newRingApproval.RingId = ringId;
+            newRingApproval.UserId = userId;
+            newRingApproval.CompletedAt = DateTime.UtcNow;
+            _dbContext.RingApprovals.Add( newRingApproval );
+            await _dbContext.SaveChangesAsync();
+            await NotifyGuardiansOfRequestForPromotion( ringId, userId );
+            result.Success = true;
+            result.Approval = newRingApproval;
+            return result;
         }
 
         public async Task ReturnAsync( Guid approvalRecordId, Guid userId, string userReason )

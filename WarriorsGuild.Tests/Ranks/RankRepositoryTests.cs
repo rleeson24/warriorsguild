@@ -19,9 +19,8 @@ namespace WarriorsGuild.Tests.Ranks
     public class RankRepositoryTests
     {
         [Test]
-        public async Task AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync_AnotherUsersApproval_CurrentlyCountsAsApproved()
+        public async Task AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync_RequiresThisUsersApproval()
         {
-            // RingApprovals and CrossApprovals are matched by catalog id and ApprovedAt only, so another warrior's approval satisfies the check.
             using ( var database = new SqliteGuildDatabase() )
             {
                 var repository = new RankRepository( database.Context );
@@ -64,12 +63,25 @@ namespace WarriorsGuild.Tests.Ranks
 
                 var result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, warriorId );
 
+                Assert.IsFalse( result );
+
+                database.Context.RingApprovals.Add( new RingApproval
+                {
+                    UserId = warriorId,
+                    RingId = ring.Id,
+                    CompletedAt = DateTime.UtcNow,
+                    ApprovedAt = DateTime.UtcNow
+                } );
+                await database.Context.SaveChangesAsync();
+
+                result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, warriorId );
+
                 Assert.IsTrue( result );
             }
         }
 
         [Test]
-        public void AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync_NullRequiredRingCount_Throws()
+        public async Task AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync_NullRequiredRingCount_ReturnsFalse()
         {
             using ( var database = new SqliteGuildDatabase() )
             {
@@ -89,7 +101,9 @@ namespace WarriorsGuild.Tests.Ranks
                 database.Context.RankRequirements.Add( requirement );
                 database.Context.SaveChanges();
 
-                Assert.ThrowsAsync<InvalidOperationException>( () => repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, Guid.NewGuid() ) );
+                var result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, Guid.NewGuid() );
+
+                Assert.IsFalse( result );
             }
         }
 

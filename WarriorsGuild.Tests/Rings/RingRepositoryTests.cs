@@ -12,7 +12,7 @@ namespace WarriorsGuild.Tests.Rings
     public class RingRepositoryTests
     {
         [Test]
-        public void GetActivePinnedRings_WhenWeightsSumToZero_Throws()
+        public async Task GetActivePinnedRings_WhenWeightsSumToZero_ReturnsZeroPercent()
         {
             using ( var database = new SqliteGuildDatabase() )
             {
@@ -23,7 +23,9 @@ namespace WarriorsGuild.Tests.Rings
                 database.Context.PinnedRings.Add( new PinnedRing { UserId = userId, Ring = ring } );
                 database.Context.SaveChanges();
 
-                Assert.ThrowsAsync<DivideByZeroException>( () => repository.GetActivePinnedRings( userId ) );
+                var result = await repository.GetActivePinnedRings( userId );
+
+                Assert.AreEqual( 0, result.Single().PercentComplete );
             }
         }
 

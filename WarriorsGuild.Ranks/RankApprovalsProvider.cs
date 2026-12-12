@@ -137,6 +137,11 @@ namespace WarriorsGuild.Ranks
                     response.Success = true;
                     response.ApprovalRecordId = approvalEntry.Id;
                 }
+                else
+                {
+                    response.Success = false;
+                    response.Error = "You must complete at least 33% more of this rank before requesting approval.";
+                }
             }
             else
             {
@@ -146,17 +151,20 @@ namespace WarriorsGuild.Ranks
             return response;
         }
 
-        public async Task ReturnAsync( Guid approvalRecordId, Guid userId, string userReason )
+        public async Task<bool> ReturnAsync( Guid approvalRecordId, Guid userId, string userReason )
         {
             var status = await _repo.GetRankApprovalByIdWithRankAsync( approvalRecordId );
-            if ( status != null )
+            if ( status == null || !status.ApprovedAt.HasValue || !await _userProvider.UserIsRelatedToWarrior( userId, status.UserId ) )
             {
-                status.ReturnedTs = DateTime.UtcNow;
-                status.ReturnedReason = userReason;
-                status.ReturnedBy = userId;
-                await _uow.SaveChangesAsync();
-                await NotifyWarriorOfReturnedRequest( status, userId );
+                return false;
             }
+
+            status.ReturnedTs = DateTime.UtcNow;
+            status.ReturnedReason = userReason;
+            status.ReturnedBy = userId;
+            await _uow.SaveChangesAsync();
+            await NotifyWarriorOfReturnedRequest( status, userId );
+            return true;
         }
 
         public async Task RecallAsync( Guid approvalRecordId, Guid userId )

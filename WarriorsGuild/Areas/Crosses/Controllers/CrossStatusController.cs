@@ -54,6 +54,10 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
             }
 
             var result = await CrossProvider.CompleteAsync( id, userIdForStatuses, answers );
+            if ( result == null )
+            {
+                return BadRequest( "The cross cannot be completed until its days are approved." );
+            }
 
             return Created( String.Empty, result );
         }
@@ -78,50 +82,81 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
             return NoContent();
         }
 
-        // POST: api/Rings/5
+        [Authorize( Policy = "MustBeSubscriber" )]
+        [Authorize( Roles = "Guardian" )]
         [HttpPost( "{id}/return" )]
         public async Task<ActionResult> PostReturn( Guid id, string? userReason )
         {
+            var myUserId = _userProvider.GetMyUserId( User );
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
             }
+            if ( !await _userProvider.UserIsRelatedToWarrior( myUserId, userIdForStatuses ) )
+            {
+                return BadRequest( "Invalid user id." );
+            }
 
-            await CrossProvider.ReturnAsync( id, userIdForStatuses, userReason );
+            var returned = await CrossProvider.ReturnAsync( id, userIdForStatuses, userReason );
+            if ( !returned )
+            {
+                return BadRequest( "There is no approved cross to return." );
+            }
 
             return NoContent();
         }
 
-        // POST: api/Rings/5
+        [Authorize( Policy = "MustBeSubscriber" )]
+        [Authorize( Roles = "Guardian" )]
         [HttpPost( "{crossId}/day/{dayId}/return" )]
         public async Task<ActionResult> PostReturn( Guid crossId, Guid dayId, string? userReason )
         {
+            var myUserId = _userProvider.GetMyUserId( User );
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
             }
+            if ( !await _userProvider.UserIsRelatedToWarrior( myUserId, userIdForStatuses ) )
+            {
+                return BadRequest( "Invalid user id." );
+            }
 
-            await CrossProvider.ReturnDay( crossId, dayId, userIdForStatuses, userReason );
+            var returned = await CrossProvider.ReturnDay( crossId, dayId, userIdForStatuses, userReason );
+            if ( !returned )
+            {
+                return BadRequest( "There is no approved day to return." );
+            }
 
             return NoContent();
         }
 
-        // POST: api/Rings/5
+        [Authorize( Policy = "MustBeSubscriber" )]
+        [Authorize( Roles = "Guardian" )]
         [HttpPost( "{approvalRecordId}/confirmComplete" )]
         public async Task<ActionResult> PostConfirm( Int32 approvalRecordId )
         {
-            var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
+            var myUserId = _userProvider.GetMyUserId( User );
 
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
             }
 
-            await CrossProvider.ConfirmCompleteAsync( approvalRecordId, userIdForStatuses );
+            var approval = await CrossProvider.GetApprovalByIdAsync( approvalRecordId );
+            if ( approval == null )
+            {
+                return NotFound();
+            }
+            if ( !await _userProvider.UserIsRelatedToWarrior( myUserId, approval.UserId ) )
+            {
+                return BadRequest( "Invalid user id." );
+            }
+
+            await CrossProvider.ConfirmCompleteAsync( approvalRecordId, approval.UserId );
 
             return NoContent();
         }

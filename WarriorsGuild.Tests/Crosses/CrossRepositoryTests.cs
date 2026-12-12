@@ -16,8 +16,6 @@ namespace WarriorsGuild.Tests.Crosses
         [Test]
         public async Task SaveAnswersAsync_FiltersAnswersByUser()
         {
-            // SaveAnswersAsync loads every answer for the cross and matches on question id only.
-            // A second user hits the first user's key, so the save throws and does not store a separate answer.
             using ( var database = new SqliteGuildDatabase() )
             {
                 var repository = new CrossRepository( database.Context );
@@ -35,16 +33,15 @@ namespace WarriorsGuild.Tests.Crosses
                 {
                     new CrossAnswer { CrossId = crossId, CrossQuestionId = questionId, UserId = firstUserId, Answer = "first" }
                 } );
-
-                Assert.ThrowsAsync<InvalidOperationException>( () => repository.SaveAnswersAsync( crossId, new[]
+                await repository.SaveAnswersAsync( crossId, new[]
                 {
                     new CrossAnswer { CrossId = crossId, CrossQuestionId = questionId, UserId = secondUserId, Answer = "second" }
-                } ) );
+                } );
 
                 var answers = await database.Context.CrossAnswers.AsNoTracking().Where( a => a.CrossId == crossId ).ToListAsync();
-                Assert.AreEqual( 1, answers.Count );
-                Assert.AreEqual( firstUserId, answers.Single().UserId );
-                Assert.AreEqual( "first", answers.Single().Answer );
+                Assert.AreEqual( 2, answers.Count );
+                Assert.AreEqual( "first", answers.Single( a => a.UserId == firstUserId ).Answer );
+                Assert.AreEqual( "second", answers.Single( a => a.UserId == secondUserId ).Answer );
             }
         }
 

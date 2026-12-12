@@ -295,10 +295,13 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             if ( User.IsInRole( "Warrior" ) )
             {
                 await _rankApprovalsProvider.RecallAsync( approvalRecordId, userIdForStatuses );
+                return NoContent();
             }
-            else
+
+            var returned = await _rankApprovalsProvider.ReturnAsync( approvalRecordId, userIdForStatuses, reason );
+            if ( !returned )
             {
-                await _rankApprovalsProvider.ReturnAsync( approvalRecordId, userIdForStatuses, reason );
+                return BadRequest( "Invalid user id." );
             }
 
             return NoContent();
@@ -368,6 +371,8 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
                 return BadRequest( ModelState );
             }
 
+            rankStatus.UserId = _userProvider.GetUserIdForStatuses( User );
+            rankStatus.GuardianCompleted = null;
             var updatedStatus = await _rankStatusProvider.PostRankStatusAsync( rankStatus );
 
             return CreatedAtRoute( "DefaultApi", new { id = updatedStatus.Id }, updatedStatus );

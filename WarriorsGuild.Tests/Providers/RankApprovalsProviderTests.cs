@@ -92,6 +92,54 @@ namespace WarriorsGuild.Tests.Providers
         }
 
         [Test]
+        public async Task ReturnAsync_WhenTheApprovalIsApproved_SetsReturned()
+        {
+            var unitUnderTest = this.CreateProvider();
+            var guardianId = Guid.NewGuid();
+            var warriorId = Guid.NewGuid();
+            var approval = new RankApproval
+            {
+                Id = Guid.NewGuid(),
+                UserId = warriorId,
+                ApprovedAt = DateTime.UtcNow,
+                Rank = new Rank { Name = "Squire" }
+            };
+            mockRankRepository.Setup( m => m.GetRankApprovalByIdWithRankAsync( approval.Id ) ).ReturnsAsync( approval );
+            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( guardianId, warriorId ) ).ReturnsAsync( true );
+            mockUnitOfWork.Setup( m => m.SaveChangesAsync() ).ReturnsAsync( 1 );
+            mockAccountRepository.Setup( m => m.GetUserByIdAsync( warriorId ) ).ReturnsAsync( new ApplicationUser { Email = "warrior@example.com", FirstName = "Ada", LastName = "Lovelace" } );
+            mockAccountRepository.Setup( m => m.GetUserByIdAsync( guardianId ) ).ReturnsAsync( new ApplicationUser { FirstName = "Grace", LastName = "Hopper" } );
+            mockEmailProvider.Setup( m => m.SendAsync( It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), EmailView.Generic ) ).Returns( Task.CompletedTask );
+
+            var result = await unitUnderTest.ReturnAsync( approval.Id, guardianId, "needs work" );
+
+            Assert.IsTrue( result );
+            Assert.IsNotNull( approval.ReturnedTs );
+            Assert.AreEqual( "needs work", approval.ReturnedReason );
+            Assert.AreEqual( guardianId, approval.ReturnedBy );
+        }
+
+        [Test]
+        public async Task ReturnAsync_WhenTheApprovalIsNotApproved_ReturnsFalse()
+        {
+            var unitUnderTest = this.CreateProvider();
+            var guardianId = Guid.NewGuid();
+            var warriorId = Guid.NewGuid();
+            var approval = new RankApproval
+            {
+                Id = Guid.NewGuid(),
+                UserId = warriorId,
+                Rank = new Rank { Name = "Squire" }
+            };
+            mockRankRepository.Setup( m => m.GetRankApprovalByIdWithRankAsync( approval.Id ) ).ReturnsAsync( approval );
+
+            var result = await unitUnderTest.ReturnAsync( approval.Id, guardianId, "needs work" );
+
+            Assert.IsFalse( result );
+            Assert.IsNull( approval.ReturnedTs );
+        }
+
+        [Test]
         public async Task GetPendingApprovalsAsync_Given_no_approval_records_Returns_an_empty_list()
         {
             

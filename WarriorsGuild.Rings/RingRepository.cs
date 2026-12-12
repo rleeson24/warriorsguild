@@ -135,9 +135,10 @@ namespace WarriorsGuild.Rings
             foreach ( var c in rings.ToArray() )
             {
                 var pinnedRingList = pinnedRings.Where( pc => pc.Ring.RingId == c.PinnedRing.Ring.Id );
-                var completedReqs = pinnedRingList.Where( pc => pc.Status != null ).Select( r => r.Req ).ToArray();
+                var completedReqs = pinnedRingList.Where( pc => pc.Status != null && pc.Req != null ).Select( r => r.Req ).ToArray();
                 var approval = pinnedRingList.FirstOrDefault( pr => pr.Approval != null );
-                c.PinnedRing.PercentComplete = completedReqs.Sum( r => r.Weight ) * 100 / c.Reqs.Sum( r => r.Weight );
+                var totalWeight = c.Reqs.Where( r => r != null ).Sum( r => r.Weight );
+                c.PinnedRing.PercentComplete = totalWeight == 0 ? 0 : completedReqs.Sum( r => r.Weight ) * 100 / totalWeight;
                 if ( c.PinnedRing.PercentComplete < 100 || approval == null )
                 {
                     result.Add( c.PinnedRing );

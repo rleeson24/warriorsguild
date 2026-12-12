@@ -20,9 +20,8 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
         private const string WebhookSecret = "test_secret";
 
         [Test]
-        public async Task InvoicePaymentSucceeded_ExtendsNextPaymentDue_AndAReplayExtendsItAgain()
+        public async Task InvoicePaymentSucceeded_ExtendsNextPaymentDue_AndAReplayDoesNotExtendItAgain()
         {
-            // The due date is updated before the event id is recorded, so the same event moves it twice.
             using ( var database = new SqliteGuildDatabase() )
             {
                 var due = new DateTime( 2026, 1, 15, 0, 0, 0, DateTimeKind.Utc );
@@ -35,7 +34,7 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
 
                 await Post( database, json );
                 await database.Context.Entry( agreement ).ReloadAsync();
-                Assert.AreEqual( due.AddMonths( 2 ), agreement.NextPaymentDue );
+                Assert.AreEqual( due.AddMonths( 1 ), agreement.NextPaymentDue );
                 Assert.AreEqual( 1, await database.Context.StripeWebhookMessages.CountAsync() );
             }
         }

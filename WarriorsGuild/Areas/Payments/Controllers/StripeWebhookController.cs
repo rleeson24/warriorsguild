@@ -38,6 +38,11 @@ namespace WarriorsGuild.Areas.Payments.Controllers
                     signingSecret
                 );
 
+                if ( StripeWebhookMessageExists( stripeEvent.Id ) )
+                {
+                    return Results.Ok();
+                }
+
                 // Handle the event
                 if ( stripeEvent.Type == Events.PaymentIntentSucceeded )
                 {
@@ -52,27 +57,30 @@ namespace WarriorsGuild.Areas.Payments.Controllers
                 else if ( stripeEvent.Type == Stripe.Events.CustomerSubscriptionDeleted )
                 {
                     var sub = stripeEvent.Data.Object as Stripe.Subscription;
-                    var subscription = _dbContext.BillingAgreements.FirstOrDefault( ba => ba.StripeSubscriptionId == sub.Id );
-                    if ( subscription != null && subscription.NextPaymentDue > DateTime.UtcNow )
+                    if ( sub != null )
                     {
-                        subscription.NextPaymentDue = DateTime.UtcNow;
-                        await _dbContext.SaveChangesAsync();
+                        var subscription = _dbContext.BillingAgreements.FirstOrDefault( ba => ba.StripeSubscriptionId == sub.Id );
+                        if ( subscription != null && subscription.NextPaymentDue > DateTime.UtcNow )
+                        {
+                            subscription.NextPaymentDue = DateTime.UtcNow;
+                            await _dbContext.SaveChangesAsync();
+                        }
                     }
                 }
                 else if ( stripeEvent.Type == Stripe.Events.InvoicePaymentSucceeded )
                 {
                     var invoice = stripeEvent.Data.Object as Stripe.Invoice;
-                    //var customer = CustomerService.Get( invoice.CustomerId );
-                    //var user = await UserManager.FindByEmailAsync( customer.Email );
-                    //var subscription = invoice.Stripe.InvoiceLineItems.Data.FirstOrDefault( li => !String.IsNullOrEmpty( li.SubscriptionId ) );
-                    var subscription = _dbContext.BillingAgreements.Include( ba => ba.PriceOption ).FirstOrDefault( ba => ba.StripeSubscriptionId == invoice.SubscriptionId );
-                    if ( subscription != null )
+                    if ( invoice != null )
                     {
-                        subscription.LastPaid = DateTime.UtcNow;
-                        subscription.NextPaymentDue = subscription.PriceOption.Frequency == Data.Models.Payments.Frequency.Monthly
-                                                            ? subscription.NextPaymentDue.AddMonths( 1 )
-                                                            : subscription.NextPaymentDue.AddYears( 1 );
-                        await _dbContext.SaveChangesAsync();
+                        var subscription = _dbContext.BillingAgreements.Include( ba => ba.PriceOption ).FirstOrDefault( ba => ba.StripeSubscriptionId == invoice.SubscriptionId );
+                        if ( subscription?.PriceOption != null )
+                        {
+                            subscription.LastPaid = DateTime.UtcNow;
+                            subscription.NextPaymentDue = subscription.PriceOption.Frequency == Data.Models.Payments.Frequency.Monthly
+                                                                ? subscription.NextPaymentDue.AddMonths( 1 )
+                                                                : subscription.NextPaymentDue.AddYears( 1 );
+                            await _dbContext.SaveChangesAsync();
+                        }
                     }
                 }
                 else
@@ -86,11 +94,6 @@ namespace WarriorsGuild.Areas.Payments.Controllers
                 stripeWebhookMessage.EventType = stripeEvent.Type;
                 stripeWebhookMessage.Received = DateTime.UtcNow;
                 stripeWebhookMessage.LiveMode = stripeEvent.Livemode;
-
-                if ( StripeWebhookMessageExists( stripeWebhookMessage.Id ) )
-                {
-                    return Results.Ok();
-                }
 
                 _dbContext.StripeWebhookMessages.Add( stripeWebhookMessage );
 
@@ -115,9 +118,9 @@ namespace WarriorsGuild.Areas.Payments.Controllers
             {
                 return Results.BadRequest( new { Error = e.Message } );
             }
-            catch ( Exception e )
+            catch ( Exception )
             {
-                return Results.BadRequest( new { Error = $"{e}" } );
+                return Results.BadRequest( new { Error = "The webhook could not be processed." } );
             }
         }
 

@@ -63,15 +63,29 @@ namespace WarriorsGuild.Tests.Crosses
         }
 
         [Test]
-        public async Task CompleteAsync_WithNoApprovalRows_MarksCompleteAndNotifiesGuardians()
+        public async Task CompleteAsync_WithNoApprovalRows_DoesNotMarkComplete()
         {
-            // An empty approval list satisfies All, so a cross with no finished days is marked complete.
             var provider = this.CreateProvider();
             var crossId = Guid.NewGuid();
             var userId = Guid.NewGuid();
-            var marked = new CrossApproval { CrossId = crossId, UserId = userId, PercentComplete = 100, CompletedAt = DateTime.UtcNow };
             this.mockCrossRepository.Setup( m => m.SaveAnswersAsync( crossId, It.IsAny<IEnumerable<CrossAnswer>>() ) ).Returns( Task.CompletedTask );
             this.mockCrossRepository.Setup( m => m.GetApprovalRecords( crossId, userId ) ).ReturnsAsync( Array.Empty<CrossApproval>() );
+
+            var result = await provider.CompleteAsync( crossId, userId, Array.Empty<CrossAnswerViewModel>() );
+
+            Assert.IsNull( result );
+        }
+
+        [Test]
+        public async Task CompleteAsync_WhenEveryApprovalIsApproved_MarksCompleteAndNotifiesGuardians()
+        {
+            var provider = this.CreateProvider();
+            var crossId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var approved = new CrossApproval { CrossId = crossId, UserId = userId, DayId = Guid.NewGuid(), ApprovedAt = DateTime.UtcNow, CompletedAt = DateTime.UtcNow };
+            var marked = new CrossApproval { CrossId = crossId, UserId = userId, PercentComplete = 100, CompletedAt = DateTime.UtcNow };
+            this.mockCrossRepository.Setup( m => m.SaveAnswersAsync( crossId, It.IsAny<IEnumerable<CrossAnswer>>() ) ).Returns( Task.CompletedTask );
+            this.mockCrossRepository.Setup( m => m.GetApprovalRecords( crossId, userId ) ).ReturnsAsync( new[] { approved } );
             this.mockCrossRepository.Setup( m => m.MarkCompleteAsync( crossId, userId ) ).ReturnsAsync( marked );
             this.PrepareGuardianNotification( crossId, userId );
 
@@ -153,6 +167,49 @@ namespace WarriorsGuild.Tests.Crosses
 
             var afterWarrior = await this.database.Context.CrossApprovals.AsNoTracking().SingleAsync( a => a.Id == approval.Id );
             Assert.IsNotNull( afterWarrior.ApprovedAt );
+        }
+
+        [Test]
+        public async Task ReturnAsync_ReturnsTheMostRecentApprovedCrossRecord()
+        {
+            var provider = this.CreateProvider();
+            var crossId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            this.database.Context.Crosses.Add( new Cross { Id = crossId, Name = "Faith", Description = "A cross", Index = 1 } );
+            var older = new CrossApproval
+            {
+                CrossId = crossId,
+                UserId = userId,
+                PercentComplete = 100,
+                CompletedAt = DateTime.UtcNow.AddDays( -3 ),
+                ApprovedAt = DateTime.UtcNow.AddDays( -2 )
+            };
+            var newest = new CrossApproval
+            {
+                CrossId = crossId,
+                UserId = userId,
+                PercentComplete = 100,
+                CompletedAt = DateTime.UtcNow.AddDays( -2 ),
+                ApprovedAt = DateTime.UtcNow.AddDays( -1 )
+            };
+            var pending = new CrossApproval
+            {
+                CrossId = crossId,
+                UserId = userId,
+                PercentComplete = 100,
+                CompletedAt = DateTime.UtcNow
+            };
+            this.database.Context.CrossApprovals.AddRange( older, newest, pending );
+            await this.database.Context.SaveChangesAsync();
+
+            var returned = await provider.ReturnAsync( crossId, userId, "needs work" );
+
+            Assert.IsTrue( returned );
+            var rows = await this.database.Context.CrossApprovals.AsNoTracking().ToListAsync();
+            Assert.IsNotNull( rows.Single( a => a.Id == newest.Id ).ReturnedTs );
+            Assert.AreEqual( "needs work", rows.Single( a => a.Id == newest.Id ).ReturnedReason );
+            Assert.IsNull( rows.Single( a => a.Id == older.Id ).ReturnedTs );
+            Assert.IsNull( rows.Single( a => a.Id == pending.Id ).ReturnedTs );
         }
 
         private void SetupDayCompletion( Guid crossId, Guid dayId, Guid userId, bool isCheckpoint )

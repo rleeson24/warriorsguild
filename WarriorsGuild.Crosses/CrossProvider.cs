@@ -37,7 +37,8 @@ namespace WarriorsGuild.Crosses
         Task<CrossApproval> CompleteAsync( Guid crossId, Guid userId, CrossAnswerViewModel[] answers );
         Task<CrossApproval> CompleteDayAsync( Guid crossId, Guid userId, CrossAnswerViewModel[] answers, Guid dayId );
         Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsAsync( Guid id );
-        Task ReturnAsync( Guid crossId, Guid userId, string userReason );
+        Task<bool> ReturnAsync( Guid crossId, Guid userId, string userReason );
+        Task<CrossApproval> GetApprovalByIdAsync( int approvalRecordId );
         Task ConfirmCompleteAsync( int crossId, Guid userId );
         Task<IEnumerable<UnassignedCrossViewModel>> GetUnassignedPendingOrApproved( Guid userIdForStatuses );
         Task UploadGuideAsync( Guid crossId, string fileExtension, byte[] file, string mediaType );
@@ -49,7 +50,7 @@ namespace WarriorsGuild.Crosses
         Task<IEnumerable<CrossDayViewModel>> SaveDaysAsync( Guid crossId, IEnumerable<CrossDayViewModel> days );
         Task<IEnumerable<CrossDayViewModel>> GetDaysAsync( Guid crossId, Guid userId );
         Task<IEnumerable<CrossQuestionViewModel>> GetTemplateQuestions( string templateName );
-        Task ReturnDay( Guid crossId, Guid dayId, Guid guid, string userReason );
+        Task<bool> ReturnDay( Guid crossId, Guid dayId, Guid guid, string userReason );
         Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsByCrossAsync( Guid crossId, Guid userId );
         Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses );
         Task NotifyGuardiansForFiresideChat( Guid crossId, Guid userId );
@@ -238,7 +239,7 @@ namespace WarriorsGuild.Crosses
             CrossApproval result = null;
             await Repo.SaveAnswersAsync( crossId, answers.Select( a => new CrossAnswer() { CrossId = crossId, CrossQuestionId = a.CrossQuestionId, Answer = a.Answer, UserId = userId } ) );
             var approvalRecords = await Repo.GetApprovalRecords( crossId, userId );
-            if ( approvalRecords.All( a => a.ApprovedAt.HasValue ) )
+            if ( approvalRecords.Any() && approvalRecords.All( a => a.ApprovedAt.HasValue ) )
             {
                 result = await Repo.MarkCompleteAsync( crossId, userId );
                 await NotifyGuardiansForFiresideChat( crossId, userId );
@@ -247,15 +248,23 @@ namespace WarriorsGuild.Crosses
         }
 
 
-        public async Task ReturnAsync( Guid crossId, Guid userId, string userReason )
+        public async Task<bool> ReturnAsync( Guid crossId, Guid userId, string userReason )
         {
-            var status = await _dbContext.CrossApprovals.Where( c => c.CrossId == crossId && c.DayId == null && c.UserId == userId && !c.ReturnedTs.HasValue && !c.RecalledByWarriorTs.HasValue ).FirstOrDefaultAsync();
-            if ( status != null )
+            var status = await _dbContext.CrossApprovals.Where( c => c.CrossId == crossId && c.DayId == null && c.UserId == userId && c.ApprovedAt.HasValue && !c.ReturnedTs.HasValue && !c.RecalledByWarriorTs.HasValue ).OrderByDescending( c => c.ApprovedAt ).FirstOrDefaultAsync();
+            if ( status == null )
             {
-                status.ReturnedTs = DateTime.UtcNow;
-                status.ReturnedReason = userReason;
-                await _dbContext.SaveChangesAsync();
+                return false;
             }
+
+            status.ReturnedTs = DateTime.UtcNow;
+            status.ReturnedReason = userReason;
+            await _dbContext.SaveChangesAsync();
+            return true;
+        }
+
+        public Task<CrossApproval> GetApprovalByIdAsync( int approvalRecordId )
+        {
+            return _dbContext.CrossApprovals.AsNoTracking().FirstOrDefaultAsync( c => c.Id == approvalRecordId );
         }
 
         public async Task ConfirmCompleteAsync( int crossId, Guid userId )
@@ -359,15 +368,18 @@ namespace WarriorsGuild.Crosses
             return await Repo.GetTemplateQuestions( templateName );
         }
 
-        public async Task ReturnDay( Guid crossId, Guid dayId, Guid userId, string userReason )
+        public async Task<bool> ReturnDay( Guid crossId, Guid dayId, Guid userId, string userReason )
         {
-            var status = await _dbContext.CrossApprovals.Where( c => c.CrossId == crossId && c.DayId == dayId && c.UserId == userId && !c.ReturnedTs.HasValue && !c.RecalledByWarriorTs.HasValue ).FirstOrDefaultAsync();
-            if ( status != null )
+            var status = await _dbContext.CrossApprovals.Where( c => c.CrossId == crossId && c.DayId == dayId && c.UserId == userId && c.ApprovedAt.HasValue && !c.ReturnedTs.HasValue && !c.RecalledByWarriorTs.HasValue ).OrderByDescending( c => c.ApprovedAt ).FirstOrDefaultAsync();
+            if ( status == null )
             {
-                status.ReturnedTs = DateTime.UtcNow;
-                status.ReturnedReason = userReason;
-                await _dbContext.SaveChangesAsync();
+                return false;
             }
+
+            status.ReturnedTs = DateTime.UtcNow;
+            status.ReturnedReason = userReason;
+            await _dbContext.SaveChangesAsync();
+            return true;
         }
 
         public Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsByCrossAsync( string userIdForStatuses )

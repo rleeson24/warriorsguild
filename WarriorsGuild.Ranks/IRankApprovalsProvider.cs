@@ -15,7 +15,7 @@ namespace WarriorsGuild.Ranks
         Task MarkGuardianReviewedAsync( RankStatus existingChild );
         Task NotifyGuardiansOfRequestForPromotion( Rank rank, int totalCompleted, Guid userIdForStatuses );
         Task RecallAsync( Guid approvalRecordId, Guid userId );
-        Task ReturnAsync( Guid approvalRecordId, Guid userId, string userReason );
+        Task<bool> ReturnAsync( Guid approvalRecordId, Guid userId, string userReason );
         Task<RecordCompletionResponse> SubmitForApprovalAsync( Guid rankId, Guid userIdForStatuses );
     }
 }

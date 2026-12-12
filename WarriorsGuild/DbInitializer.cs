@@ -169,7 +169,7 @@ namespace WarriorsGuild.Data
             }
             var summaryQuestionsGuid = new Guid( "5893b2f4-6ca5-4eed-9ad1-8d1b512574a3" );
             var existingSummaryQuestions = await crossRepository.GetTemplateCross( summaryQuestionsGuid ).ToArrayAsync();
-            if ( existingSummaryQuestions == null )
+            if ( !existingSummaryQuestions.Any() )
             {
                 await crossRepository.AddAsync( new Cross()
                 {

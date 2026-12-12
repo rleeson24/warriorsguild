@@ -242,25 +242,24 @@ namespace WarriorsGuild.Crosses
 
         public async Task SaveAnswersAsync( Guid id, IEnumerable<CrossAnswer> answers )
         {
-            var existingAnswers = await _dbContext.CrossAnswers.Where( q => q.CrossId == id ).ToListAsync();
-            // Delete
+            var answerList = answers.ToList();
+            var userIds = answerList.Select( a => a.UserId ).Distinct().ToList();
+            var existingAnswers = await _dbContext.CrossAnswers.Where( q => q.CrossId == id && userIds.Contains( q.UserId ) ).ToListAsync();
             foreach ( var existingChild in existingAnswers )
             {
-                if ( !answers.Any( c => c.CrossQuestionId == existingChild.CrossQuestionId ) )
+                if ( !answerList.Any( c => c.CrossQuestionId == existingChild.CrossQuestionId && c.UserId == existingChild.UserId ) )
                 {
                     _dbContext.Entry( existingChild ).State = EntityState.Deleted;
                 }
             }
 
-            // Update and Insert
-            foreach ( var childModel in answers )
+            foreach ( var childModel in answerList )
             {
                 var existingChild = existingAnswers
-                    .Where( c => c.CrossQuestionId == childModel.CrossQuestionId )
+                    .Where( c => c.CrossQuestionId == childModel.CrossQuestionId && c.UserId == childModel.UserId )
                     .SingleOrDefault();
 
                 if ( existingChild != null )
-                    // Update
                     _dbContext.Entry( existingChild ).CurrentValues.SetValues( childModel );
                 else
                 {

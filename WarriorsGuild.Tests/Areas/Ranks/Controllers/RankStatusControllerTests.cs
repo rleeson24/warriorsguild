@@ -569,6 +569,7 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             
             var rankStatus =_fixture.Build<RankStatus>().Create();
             var updatedStatus =_fixture.Build<RankStatus>().Create();
+            mockUserProvider.Setup( m => m.GetUserIdForStatuses( It.IsAny<ClaimsPrincipal>() ) ).Returns( _userIdForStatuses );
             mockRankStatusProvider.Setup( m => m.PostRankStatusAsync( rankStatus ) ).Returns( Task.FromResult( updatedStatus ) );
 
             // Act
@@ -577,6 +578,8 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             var contentResult = result.Result as CreatedAtRouteResult;
             // Assert
             Assert.IsInstanceOf<CreatedAtRouteResult>( contentResult );
+            Assert.AreEqual( _userIdForStatuses, rankStatus.UserId );
+            Assert.IsNull( rankStatus.GuardianCompleted );
             Assert.AreSame( updatedStatus, contentResult.Value );
         }
 

@@ -62,8 +62,7 @@ namespace WarriorsGuild.Tests.Data
             await initializer.SeedTemplateCrosses();
 
             Assert.IsTrue( added.Any( cross => cross.Id == DayQuestionsGuid ) );
-            // existingSummaryQuestions == null is never true for an empty array, so the summary template is skipped.
-            Assert.IsFalse( added.Any( cross => cross.Id == SummaryQuestionsGuid ) );
+            Assert.IsTrue( added.Any( cross => cross.Id == SummaryQuestionsGuid ) );
         }
     }
 }
