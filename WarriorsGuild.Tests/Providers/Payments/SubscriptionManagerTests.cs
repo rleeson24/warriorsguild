@@ -101,6 +101,7 @@ namespace WarriorsGuild.Tests.Providers.Payments
             var userId = USER_ID;
 
             var mySub =_fixture.Build<MySubscription>().Create();
+            mySub.BillingAgreement.Cancelled = DateTime.UtcNow;
             mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId.ToString() ) ).Returns( Task.FromResult( mySub ) );
 
             // Act

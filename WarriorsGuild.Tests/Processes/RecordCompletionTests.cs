@@ -1,21 +1,17 @@
 using AutoFixture;
+using Microsoft.Net.Http.Headers;
 using Moq;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using WarriorsGuild.Crosses;
-using WarriorsGuild.Crosses.Crosses.Status;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks;
-using Microsoft.Net.Http.Headers;
 using WarriorsGuild.Helpers.Utilities.Files;
 using WarriorsGuild.Ranks;
 using WarriorsGuild.Ranks.Models.Status;
 using WarriorsGuild.Storage.Models;
-using WarriorsGuild.Rings;
-using WarriorsGuild.Rings.ViewModels;
 
 namespace WarriorsGuild.Tests.Processes
 {
@@ -28,8 +24,6 @@ namespace WarriorsGuild.Tests.Processes
 
         private Mock<IRanksProvider> mockRanksProvider;
         private Mock<IRanksProviderHelpers> mockRpHelpers;
-        private Mock<IRingsProvider> mockRingsProvider;
-        private Mock<ICrossProvider> mockCrossProvider;
         private Mock<IRankStatusProvider> mockRankStatusProvider;
         private Mock<IRankRequirementProvider> mockRankRequirementProvider;
 
@@ -45,8 +39,6 @@ namespace WarriorsGuild.Tests.Processes
 
             this.mockRanksProvider = this.mockRepository.Create<IRanksProvider>();
             this.mockRpHelpers = this.mockRepository.Create<IRanksProviderHelpers>();
-            this.mockRingsProvider = this.mockRepository.Create<IRingsProvider>();
-            this.mockCrossProvider = this.mockRepository.Create<ICrossProvider>();
             this.mockRankStatusProvider = this.mockRepository.Create<IRankStatusProvider>();
             this.mockRankRequirementProvider = this.mockRepository.Create<IRankRequirementProvider>();
         }
@@ -67,128 +59,23 @@ namespace WarriorsGuild.Tests.Processes
         }
 
         [Test]
-        public async Task RecordCompletionAsync_Given_RequireRing_and_list_of_rings_is_empty_Returns_BadRequest()
+        public async Task RecordCompletionAsync_DelegatesToRankStatusProvider_AndReturnsItsResponse()
         {
             var recordCompletion = this.CreateRecordCompletion();
-            var rankToUpdate = _fixture.Build<RankStatusUpdateModel>().With( r => r.Rings, new Guid[ 0 ] ).Create();
-            var dbRequirement = _fixture.Build<RankRequirement>().With( r => r.RequireCross, false ).With( r => r.RequireRing, true ).With( r => r.RequireAttachment, false ).Create();
-            mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankToUpdate.RankId, rankToUpdate.RankRequirementId ) ).Returns( Task.FromResult( dbRequirement ) );
-            mockRankStatusProvider.Setup( m => m.RecordCompletionAsync( It.IsAny<RankStatusUpdateModel>(), It.IsAny<Guid>() ) ).ReturnsAsync( new RecordCompletionResponse { Success = false, Error = "This Rank requirement requires Rings" } );
-
-            var result = await recordCompletion.RecordCompletionAsync( rankToUpdate, USER_ID );
-
-            Assert.IsFalse( result.Success );
-            Assert.AreEqual( "This Rank requirement requires Rings", result.Error );
-        }
-
-        [Test]
-        public async Task RecordCompletionAsync_Given_RequireRing_and_list_of_rings_do_not_match_pendingOrApproved_Rings_Returns_BadRequest()
-        {
-            var recordCompletion = this.CreateRecordCompletion();
-            var rankToUpdate = _fixture.Build<RankStatusUpdateModel>().With( r => r.Rings, new[] { Guid.NewGuid(), Guid.NewGuid() } ).Create();
-            var dbRequirement = _fixture.Build<RankRequirement>().With( r => r.RequireCross, false ).With( r => r.RequireRing, true ).With( r => r.RequireAttachment, false ).Create();
-            mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankToUpdate.RankId, rankToUpdate.RankRequirementId ) ).Returns( Task.FromResult( dbRequirement ) );
-            mockRankStatusProvider.Setup( m => m.RecordCompletionAsync( It.IsAny<RankStatusUpdateModel>(), It.IsAny<Guid>() ) ).ReturnsAsync( new RecordCompletionResponse { Success = false, Error = "One or more of the selected rings have already been used or are no longer available for assignement. Refresh the page to get fresh lists." } );
-
-            var result = await recordCompletion.RecordCompletionAsync( rankToUpdate, USER_ID );
-
-            Assert.IsFalse( result.Success );
-            Assert.AreEqual( "One or more of the selected rings have already been used or are no longer available for assignement. Refresh the page to get fresh lists.", result.Error );
-        }
-
-        [Test]
-        public async Task RecordCompletionAsync_Given_RequireRing_and_list_of_rings_matches_pendingOrApproved_Rings_Returns_Success()
-        {
-            var recordCompletion = this.CreateRecordCompletion();
-            
-            var rankToUpdate =_fixture.Build<RankStatusUpdateModel>().With( r => r.Rings, new[] { Guid.NewGuid(), Guid.NewGuid() } ).Create();
-
-            var dbRequirement =_fixture.Build<RankRequirement>().With( r => r.RequireCross, false ).With( r => r.RequireRing, true ).With( r => r.RequireAttachment, false ).Create();
-            mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankToUpdate.RankId, rankToUpdate.RankRequirementId ) ).Returns( Task.FromResult( dbRequirement ) );
-
-            var unassignedRings = _fixture.Build<UnassignedRingViewModel>().CreateMany( 3 ).ToList();
-            unassignedRings[ 0 ].RingId = rankToUpdate.Rings.First();
-            unassignedRings[ 1 ].RingId = rankToUpdate.Rings.Skip( 1 ).First();
+            var rankToUpdate = _fixture.Create<RankStatusUpdateModel>();
+            var dbRequirement = _fixture.Create<RankRequirement>();
             var recordCompletionResponse = new RecordCompletionResponse()
             {
                 Error = String.Empty,
                 Success = true
             };
-            mockRankStatusProvider.Setup( m => m.RecordCompletionAsync( It.IsAny<RankStatusUpdateModel>(), It.IsAny<Guid>() ) ).ReturnsAsync( recordCompletionResponse );
-
-            var result = await recordCompletion.RecordCompletionAsync( rankToUpdate, USER_ID );
-
-            Assert.IsTrue( result.Success );
-        }
-
-        [Test]
-        public async Task RecordCompletionAsync_Given_RequireCross_and_list_of_crosses_is_empty_Returns_BadRequest()
-        {
-            var recordCompletion = this.CreateRecordCompletion();
-            var rankToUpdate = _fixture.Build<RankStatusUpdateModel>().With( r => r.Crosses, new Guid[ 0 ] ).Create();
-            var dbRequirement = _fixture.Build<RankRequirement>().With( r => r.RequireCross, true ).With( r => r.RequireRing, false ).With( r => r.RequireAttachment, false ).Create();
             mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankToUpdate.RankId, rankToUpdate.RankRequirementId ) ).Returns( Task.FromResult( dbRequirement ) );
-            mockRankStatusProvider.Setup( m => m.RecordCompletionAsync( It.IsAny<RankStatusUpdateModel>(), It.IsAny<Guid>() ) ).ReturnsAsync( new RecordCompletionResponse { Success = false, Error = "This Rank requirement requires Crosses" } );
+            mockRankStatusProvider.Setup( m => m.RecordCompletionAsync( rankToUpdate, USER_ID ) ).ReturnsAsync( recordCompletionResponse );
 
             var result = await recordCompletion.RecordCompletionAsync( rankToUpdate, USER_ID );
 
-            Assert.IsFalse( result.Success );
-            Assert.AreEqual( "This Rank requirement requires Crosses", result.Error );
+            Assert.AreSame( recordCompletionResponse, result );
         }
-
-        [Test]
-        public async Task RecordCompletionAsync_Given_RequireCross_and_list_of_crosses_do_not_match_pendingOrApproved_Crosses_Returns_BadRequest()
-        {
-            var recordCompletion = this.CreateRecordCompletion();
-            var rankToUpdate = _fixture.Build<RankStatusUpdateModel>().With( r => r.Crosses, new[] { Guid.NewGuid(), Guid.NewGuid() } ).Create();
-            var dbRequirement = _fixture.Build<RankRequirement>().With( r => r.RequireCross, true ).With( r => r.RequireRing, false ).With( r => r.RequireAttachment, false ).Create();
-            mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankToUpdate.RankId, rankToUpdate.RankRequirementId ) ).Returns( Task.FromResult( dbRequirement ) );
-            mockRankStatusProvider.Setup( m => m.RecordCompletionAsync( It.IsAny<RankStatusUpdateModel>(), It.IsAny<Guid>() ) ).ReturnsAsync( new RecordCompletionResponse { Success = false, Error = "One or more of the selected crosses have already been used or are no longer available for assignement. Refresh the page to get fresh lists." } );
-
-            var result = await recordCompletion.RecordCompletionAsync( rankToUpdate, USER_ID );
-
-            Assert.IsFalse( result.Success );
-            Assert.AreEqual( "One or more of the selected crosses have already been used or are no longer available for assignement. Refresh the page to get fresh lists.", result.Error );
-        }
-
-        [Test]
-        public async Task RecordCompletionAsync_Given_RequireCross_and_list_of_crosss_matches_pendingOrApproved_Crosses_Returns_Success()
-        {
-            var recordCompletion = this.CreateRecordCompletion();
-            
-            var rankToUpdate =_fixture.Build<RankStatusUpdateModel>().With( r => r.Crosses, new[] { Guid.NewGuid(), Guid.NewGuid() } ).Create();
-
-            var dbRequirement =_fixture.Build<RankRequirement>().With( r => r.RequireCross, true ).With( r => r.RequireRing, false ).With( r => r.RequireAttachment, false ).Create();
-            mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankToUpdate.RankId, rankToUpdate.RankRequirementId ) ).Returns( Task.FromResult( dbRequirement ) );
-
-            var recordCompletionResponse = new RecordCompletionResponse()
-            {
-                Error = String.Empty,
-                Success = true
-            };
-            mockRankStatusProvider.Setup( m => m.RecordCompletionAsync( It.IsAny<RankStatusUpdateModel>(), It.IsAny<Guid>() ) ).ReturnsAsync( recordCompletionResponse );
-
-            var result = await recordCompletion.RecordCompletionAsync( rankToUpdate, USER_ID );
-
-            Assert.IsTrue( result.Success );
-        }
-
-        //      [Test]
-        //public async Task RecordCompletionAsync_StateUnderTest_ExpectedBehavior1()
-        //{
-        //	// Arrange
-        //	var recordCompletion = this.CreateRecordCompletion();
-        //	RingStatusUpdateModel rankToUpdate = null;
-        //	Guid userIdForStatus = default( global::System.Guid );
-
-        //	// Act
-        //	var result = await recordCompletion.RecordCompletionAsync(
-        //		rankToUpdate,
-        //		userIdForStatus );
-
-        //	// Assert
-        //	Assert.Fail();
-        //}
 
         [Test]
         public async Task UploadAttachments_WhenPreviousRanksAreNotApproved_ShouldReturnAnEmptyResultList()

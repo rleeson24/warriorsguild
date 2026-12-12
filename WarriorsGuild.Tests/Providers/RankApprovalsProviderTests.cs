@@ -91,16 +91,6 @@ namespace WarriorsGuild.Tests.Providers
                 this.mockHttpContextAccessor.Object);
         }
 
-        public async Task NotifyGuardiansOfRequestForPromotion()
-        {
-            var unitUnderTest = this.CreateProvider();
-            var rank =_fixture.Create<Rank>();
-            var totalCompleted = 65;
-            await unitUnderTest.NotifyGuardiansOfRequestForPromotion( rank, totalCompleted, USERID );
-            Assert.Fail();
-            //mockEmailProvider.Verify(m => m.SendAsync()
-        }
-
         [Test]
         public async Task GetPendingApprovalsAsync_Given_no_approval_records_Returns_an_empty_list()
         {
