@@ -14,10 +14,10 @@ using Lamar;
 using Lamar.Microsoft.DependencyInjection;
 
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.AspNetCore.Authentication.OAuth.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -115,7 +115,7 @@ void ConfigureServices( IServiceCollection services, IWebHostEnvironment env )
     services.ConfigureApplicationCookie( config =>
     {
         config.Cookie.Name = "IdentityServer.Cookie";
-        config.LoginPath = "/Home/Login";
+        config.LoginPath = "/Account/Login";
     } );
 
     // Session
@@ -341,7 +341,7 @@ file static class ServiceExtensions
         services.AddAuthentication( options =>
         {
             options.DefaultScheme = IdentityConstants.ApplicationScheme;
-            options.DefaultChallengeScheme = "oidc";
+            options.DefaultChallengeScheme = IdentityConstants.ApplicationScheme;
         } )
         .AddJwtBearer( "Bearer", options =>
         {
@@ -349,6 +349,7 @@ file static class ServiceExtensions
             options.Audience = IdentityServerConstants.LocalApi.ScopeName;
             options.TokenValidationParameters = new TokenValidationParameters { ValidateAudience = false };
         } )
+        .AddCookie( "oidc.cookie" )
         .AddGoogle( options =>
         {
             options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
@@ -365,22 +366,13 @@ file static class ServiceExtensions
         } )
         .AddOpenIdConnect( "oidc", options =>
         {
+            options.SignInScheme = "oidc.cookie";
             options.Authority = host;
             options.ClientId = "warriorsGuildMVC";
             options.ClientSecret = configuration["Authentication:IdentityServer:SecretKey"];
-            options.GetClaimsFromUserInfoEndpoint = true;
-            options.ResponseType = "code id_token";
-            options.Scope.Add( "profile" );
-            options.Scope.Add( "roles" );
-            options.Scope.Add( "offline_access" );
-            options.TokenValidationParameters = new TokenValidationParameters
-            {
-                NameClaimType = "name",
-                RoleClaimType = "role"
-            };
-            options.ClaimActions.Add( new JsonKeyClaimAction( "role", null, "role" ) );
-            options.ClaimActions.MapJsonKey( "role", "role" );
-            options.SaveTokens = true;
+            options.Scope.Add( "role" );
+            options.TokenValidationParameters.NameClaimType = "name";
+            options.TokenValidationParameters.RoleClaimType = "role";
         } );
 
         var connectionString = SqlConnectionStrings.GetDefaultConnection( configuration, env );
