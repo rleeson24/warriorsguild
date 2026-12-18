@@ -12,11 +12,11 @@
 	</h1>
 	<script src="@Url.ContentVersioned("/bundles/oidc.js")"></script>
 	<script type="text/javascript">
-		oidcManager.signoutRedirect().then(function () {
-			debugger;
+		oidcManager.removeUser().then(function () {
 			window.location = "/";
 		}).catch(function (e) {
 			console.error(e);
+			window.location = "/";
 		});
 	</script>
 
