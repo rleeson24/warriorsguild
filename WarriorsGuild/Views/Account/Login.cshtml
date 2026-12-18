@@ -22,9 +22,10 @@
 			{
 				<div class="col-md-8">
 					<section id="loginForm">
-						@using (Html.BeginForm("Login", "Account", new { ReturnUrl = ViewBag.ReturnUrl }, FormMethod.Post, true, new { @class = "form-horizontal", role = "form" }))
+						@using (Html.BeginForm("Login", "Account", null, FormMethod.Post, true, new { @class = "form-horizontal", role = "form" }))
 						{
 							@Html.AntiForgeryToken()
+							@Html.HiddenFor(m => m.ReturnUrl)
 							<h4>Use a local account to log in.</h4>
 							<hr />
 							if (ViewData.ModelState.Values.Any(v => v.Errors.Any()))
@@ -85,7 +86,7 @@
 			{
 				<div class="col-md-4">
 					<section id="socialLoginForm">
-						<partial name="_ExternalLoginsListPartial" model="@new WarriorsGuild.Models.Account.ExternalLoginListViewModel { ReturnUrl = ViewBag.ReturnUrl }" />
+						<partial name="_ExternalLoginsListPartial" model="@new WarriorsGuild.Models.Account.ExternalLoginListViewModel { ReturnUrl = Model.ReturnUrl }" />
 					</section>
 				</div>
 			}

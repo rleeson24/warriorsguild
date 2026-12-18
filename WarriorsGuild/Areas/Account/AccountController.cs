@@ -80,6 +80,11 @@ namespace WarriorsGuild.Areas.Account
             // build a model so we know what to show on the login page
             var vm = await BuildLoginViewModelAsync( returnUrl );
 
+            if ( User.Identity?.IsAuthenticated == true && IsSafeReturnUrl( returnUrl ) )
+            {
+                return Redirect( returnUrl! );
+            }
+
             if ( vm.IsExternalLoginOnly )
             {
                 // we only have one option for logging in and it's an external provider
@@ -154,7 +159,7 @@ namespace WarriorsGuild.Areas.Account
                     }
                     else if ( string.IsNullOrEmpty( model.ReturnUrl ) )
                     {
-                        return Redirect( "~/" );
+                        return RedirectToAction( "Index", "Dashboard" );
                     }
                     else
                     {
@@ -527,6 +532,12 @@ namespace WarriorsGuild.Areas.Account
         /*****************************************/
         /* helper APIs for the AccountController */
         /*****************************************/
+        private bool IsSafeReturnUrl( string? returnUrl )
+        {
+            return !string.IsNullOrEmpty( returnUrl )
+                && ( Url.IsLocalUrl( returnUrl ) || _interaction.IsValidReturnUrl( returnUrl ) );
+        }
+
         private async Task<LoginViewModel> BuildLoginViewModelAsync( string? returnUrl )
         {
             var context = await _interaction.GetAuthorizationContextAsync( returnUrl );
