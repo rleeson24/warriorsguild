@@ -19,6 +19,13 @@ namespace WarriorsGuild
             {
                 host = "https://localhost:5000";
             }
+            var browserOrigins = BrowserOrigins( host );
+            var jsRedirectUris = new List<string>();
+            foreach ( var origin in browserOrigins )
+            {
+                jsRedirectUris.Add( origin + "/callback.html" );
+                jsRedirectUris.Add( origin + "/silent-callback.html" );
+            }
             return new List<Client>
             {
                 new Client
@@ -106,9 +113,9 @@ namespace WarriorsGuild
                     AlwaysIncludeUserClaimsInIdToken = true,
                     RefreshTokenUsage = TokenUsage.ReUse,
 
-                    RedirectUris = { $"{host}/callback.html" },
-                    PostLogoutRedirectUris = { $"{host}" },
-                    AllowedCorsOrigins =     { $"{host}" },
+                    RedirectUris = jsRedirectUris,
+                    PostLogoutRedirectUris = browserOrigins.ToList(),
+                    AllowedCorsOrigins = browserOrigins.ToList(),
                     // Explicitly enable this public client
                     Enabled = true,
                     AllowOfflineAccess = true,
@@ -138,6 +145,39 @@ namespace WarriorsGuild
                 new IdentityResource("position", "Your position", new List<string> { "position" }),
                 new IdentityResource("country", "Your country", new List<string> { "country" })
             };
+
+        /// <summary>
+        /// Origins the browser actually uses. Loopback also includes the IIS Express HTTPS port
+        /// and the HTTP binding, which differ from Authentication:IdentityServer:Host.
+        /// </summary>
+        private static List<string> BrowserOrigins( string host )
+        {
+            var origins = new List<string>();
+            AddOrigin( origins, host );
+
+            if ( Uri.TryCreate( host, UriKind.Absolute, out var configured ) && configured.IsLoopback )
+            {
+                AddOrigin( origins, "https://localhost:5000" );
+                AddOrigin( origins, "https://localhost:5001" );
+                AddOrigin( origins, "http://localhost:5000" );
+            }
+
+            return origins;
+        }
+
+        private static void AddOrigin( List<string> origins, string candidate )
+        {
+            if ( string.IsNullOrWhiteSpace( candidate ) )
+            {
+                return;
+            }
+
+            var origin = candidate.TrimEnd( '/' );
+            if ( !origins.Contains( origin, StringComparer.OrdinalIgnoreCase ) )
+            {
+                origins.Add( origin );
+            }
+        }
 
         public static IEnumerable<ApiResource> Apis = new List<ApiResource>
             {

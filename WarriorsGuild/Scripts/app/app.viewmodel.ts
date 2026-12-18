@@ -90,7 +90,7 @@ namespace WarriorsGuild {
 		}
 
 		login() {
-			this.userManager.signinRedirect({ state: { user_callback_page: window.location } });
+			this.userManager.signinRedirect({ state: { user_callback_page: window.location.href } });
 		};
 
 		api() {

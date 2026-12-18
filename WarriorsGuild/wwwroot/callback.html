@@ -7,14 +7,28 @@
 <body>
     <script src="/bundles/oidc.js"></script>
     <script>
-        console.log('callback');
-        oidcManager.signinRedirectCallback().then(function (user) {
-            if (user.state?.user_callback_page) {
-                window.location.assign(user.state.user_callback_page.href);
+        function returnHref(state) {
+            var page = state && state.user_callback_page;
+            var href = typeof page === "string" ? page : (page && page.href);
+            if (!href) {
+                return "/";
             }
+            try {
+                var url = new URL(href, window.location.origin);
+                if (url.origin !== window.location.origin) {
+                    return "/";
+                }
+                return url.href;
+            } catch (e) {
+                return "/";
+            }
+        }
+
+        oidcManager.signinRedirectCallback().then(function (user) {
+            window.location.assign(returnHref(user && user.state));
         }).catch(function (e) {
-			console.error(e);
-			window.location = "/";
+            console.error(e);
+            window.location.assign("/");
         });
     </script>
 </body>
