@@ -307,7 +307,6 @@ void Configure( WebApplication app, IDbInitializer dbInitializer )
 
     app.MapControllerRoute( "default", "{controller=Home}/{action=Index}/{id?}" );
     app.MapControllerRoute( "DefaultApi", "api/{controller=Home}/{action=Index}/{id?}" );
-    app.MapRazorPages();
 }
 
 // -----------------------------------------------------------------------------
@@ -331,10 +330,16 @@ file static class ServiceExtensions
             opt.SignIn.RequireConfirmedEmail = true;
             opt.Tokens.EmailConfirmationTokenProvider = "emailconfirmation";
         } )
-        .AddDefaultUI()
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddDefaultTokenProviders()
         .AddTokenProvider<EmailConfirmationTokenProvider<ApplicationUser>>( "emailconfirmation" );
+
+        services.PostConfigure<CookieAuthenticationOptions>( IdentityConstants.ApplicationScheme, options =>
+        {
+            options.LoginPath = "/Account/Login";
+            options.LogoutPath = "/Account/Logout";
+            options.AccessDeniedPath = "/Account/AccessDenied";
+        } );
 
         JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
@@ -376,7 +381,11 @@ file static class ServiceExtensions
         } );
 
         var connectionString = SqlConnectionStrings.GetDefaultConnection( configuration, env );
-        services.AddIdentityServer()
+        services.AddIdentityServer( options =>
+        {
+            options.UserInteraction.LoginUrl = "/Account/Login";
+            options.UserInteraction.LogoutUrl = "/Account/Logout";
+        } )
             .AddDeveloperSigningCredential()
             .AddInMemoryIdentityResources( Config.IdentityResources )
             .AddInMemoryApiScopes( Config.ApiScopes )
