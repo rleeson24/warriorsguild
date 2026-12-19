@@ -13,6 +13,7 @@ namespace WarriorsGuild {
 		showDeleteFailure: KnockoutObservable<boolean>;
 		actionFailureMessage: KnockoutObservable<string>;
 		actionSuccessMessage: KnockoutObservable<string>;
+		actionInProgress: KnockoutObservable<boolean>;
 		dataModel: {
 			PriceOptionsUrl: string;
 			PriceOptions: KnockoutObservableArray<ObservablePriceOption>;
@@ -58,6 +59,7 @@ namespace WarriorsGuild {
 			this.showSaveFailure = ko.observable(false);
 			this.actionFailureMessage = ko.observable('');
 			this.actionSuccessMessage = ko.observable('');
+			this.actionInProgress = ko.observable(false);
 			app.prepareAjax();
 
 			Sammy(function () {
@@ -174,9 +176,14 @@ namespace WarriorsGuild {
 			// Make a call to the protected Web API by passing in a Bearer Authorization Header
 			this.HideAlerts();
 
+			if (self.actionInProgress()) {
+				return;
+			}
+
 			if (data.id() > '') {
 				var url = saveUrl + '/' + data.id() + "/Activate";
 				var method = 'put';
+				self.actionInProgress(true);
 				$.ajax({
 					method: method,
 					url: url,
@@ -192,6 +199,9 @@ namespace WarriorsGuild {
 					success: function (returnData: WarriorsGuild.Payments.ManageablePriceOption) {
 						data.stripeStatus(WarriorsGuild.WgStripeStatuses.STATUS_OPTION_ACTIVE);
 						self.showSaveSuccess(true);
+					},
+					complete: function () {
+						self.actionInProgress(false);
 					}
 				});
 			}
@@ -206,9 +216,14 @@ namespace WarriorsGuild {
 			// Make a call to the protected Web API by passing in a Bearer Authorization Header
 			this.HideAlerts();
 
+			if (self.actionInProgress()) {
+				return;
+			}
+
 			if (data.id() > '') {
 				var url = saveUrl + '/' + data.id() + "/Deactivate";
 				var method = 'put';
+				self.actionInProgress(true);
 				$.ajax({
 					method: method,
 					url: url,
@@ -224,6 +239,9 @@ namespace WarriorsGuild {
 					success: function (returnData: WarriorsGuild.Payments.ManageablePriceOption) {
 						data.stripeStatus(WarriorsGuild.WgStripeStatuses.STATUS_OPTION_INACTIVE);
 						self.showSaveSuccess(true);
+					},
+					complete: function () {
+						self.actionInProgress(false);
 					}
 				});
 			}

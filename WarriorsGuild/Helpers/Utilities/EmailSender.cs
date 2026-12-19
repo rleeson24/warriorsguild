@@ -13,13 +13,17 @@ namespace WarriorsGuild.Helpers.Utilities
 
     public class EmailSender : Microsoft.AspNetCore.Identity.UI.Services.IEmailSender, IEmailSender
     {
+        private const int SmtpTimeoutMilliseconds = 15000;
+
         private readonly EmailConfiguration _emailConfig;
         private readonly IWebHostEnvironment _environment;
+        private readonly ILogger<EmailSender> _logger;
 
-        public EmailSender( EmailConfiguration emailConfig, IWebHostEnvironment environment )
+        public EmailSender( EmailConfiguration emailConfig, IWebHostEnvironment environment, ILogger<EmailSender> logger )
         {
             _emailConfig = emailConfig;
             _environment = environment;
+            _logger = logger;
         }
 
         public void SendEmail( Message message )
@@ -68,23 +72,22 @@ namespace WarriorsGuild.Helpers.Utilities
         {
             using ( var client = new SmtpClient() )
             {
+                client.Timeout = SmtpTimeoutMilliseconds;
                 try
                 {
                     client.Connect( _emailConfig.SmtpServer, _emailConfig.Port, SecureSocketOptions.StartTls );
-                    client.AuthenticationMechanisms.Remove( "XOAUTH2" );
-                    client.Authenticate( _emailConfig.UserName, _emailConfig.Password );
+                    AuthenticateClient( client );
 
                     client.Send( mailMessage );
                 }
-                catch
+                catch ( Exception ex )
                 {
-                    //log an error message or throw an exception or both.
+                    _logger.LogError( ex, "Failed to send email via SMTP" );
                     throw;
                 }
                 finally
                 {
-                    client.Disconnect( true );
-                    client.Dispose();
+                    DisconnectQuietly( client );
                 }
             }
         }
@@ -92,6 +95,7 @@ namespace WarriorsGuild.Helpers.Utilities
         {
             using ( var client = new SmtpClient() )
             {
+                client.Timeout = SmtpTimeoutMilliseconds;
                 try
                 {
                     var sslOptions = SecureSocketOptions.StartTls;
@@ -103,21 +107,89 @@ namespace WarriorsGuild.Helpers.Utilities
                     }
 
                     await client.ConnectAsync( _emailConfig.SmtpServer, _emailConfig.Port, sslOptions );
-                    client.AuthenticationMechanisms.Remove( "XOAUTH2" );
-                    await client.AuthenticateAsync( _emailConfig.UserName, _emailConfig.Password );
+                    await AuthenticateClientAsync( client );
 
                     await client.SendAsync( mailMessage );
                 }
-                catch ( Exception )
+                catch ( Exception ex )
                 {
-                    //log an error message or throw an exception, or both.
+                    _logger.LogError( ex, "Failed to send email via SMTP" );
                     throw;
                 }
                 finally
                 {
-                    await client.DisconnectAsync( true );
-                    client.Dispose();
+                    await DisconnectQuietlyAsync( client );
                 }
+            }
+        }
+
+        private void AuthenticateClient( SmtpClient client )
+        {
+            RestrictAuthenticationMechanisms( client );
+            if ( client.AuthenticationMechanisms.Contains( "PLAIN" ) )
+            {
+                client.Authenticate( new SaslMechanismPlain( _emailConfig.UserName, _emailConfig.Password ) );
+                return;
+            }
+            if ( client.AuthenticationMechanisms.Contains( "LOGIN" ) )
+            {
+                client.Authenticate( new SaslMechanismLogin( _emailConfig.UserName, _emailConfig.Password ) );
+                return;
+            }
+
+            client.Authenticate( _emailConfig.UserName, _emailConfig.Password );
+        }
+
+        private async Task AuthenticateClientAsync( SmtpClient client )
+        {
+            RestrictAuthenticationMechanisms( client );
+            if ( client.AuthenticationMechanisms.Contains( "PLAIN" ) )
+            {
+                await client.AuthenticateAsync( new SaslMechanismPlain( _emailConfig.UserName, _emailConfig.Password ) );
+                return;
+            }
+            if ( client.AuthenticationMechanisms.Contains( "LOGIN" ) )
+            {
+                await client.AuthenticateAsync( new SaslMechanismLogin( _emailConfig.UserName, _emailConfig.Password ) );
+                return;
+            }
+
+            await client.AuthenticateAsync( _emailConfig.UserName, _emailConfig.Password );
+        }
+
+        private static void RestrictAuthenticationMechanisms( SmtpClient client )
+        {
+            client.AuthenticationMechanisms.Remove( "XOAUTH2" );
+            client.AuthenticationMechanisms.Remove( "NTLM" );
+            client.AuthenticationMechanisms.Remove( "CRAM-MD5" );
+            client.AuthenticationMechanisms.Remove( "DIGEST-MD5" );
+        }
+
+        private static void DisconnectQuietly( SmtpClient client )
+        {
+            try
+            {
+                if ( client.IsConnected )
+                {
+                    client.Disconnect( client.IsAuthenticated );
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static async Task DisconnectQuietlyAsync( SmtpClient client )
+        {
+            try
+            {
+                if ( client.IsConnected )
+                {
+                    await client.DisconnectAsync( client.IsAuthenticated );
+                }
+            }
+            catch
+            {
             }
         }
     }

@@ -8,6 +8,13 @@ namespace WarriorsGuild.Helpers.Handlers.Errors
 {
     public class HttpResponseExceptionFilter : IAsyncExceptionFilter, IOrderedFilter
     {
+        private static readonly HashSet<String> SensitiveHeaders = new HashSet<String>( StringComparer.OrdinalIgnoreCase )
+        {
+            "Authorization",
+            "Cookie",
+            "x-xsrf-token"
+        };
+
         private readonly IEmailProvider emailProvider;
         private readonly ILogger<HttpResponseExceptionFilter> _logger;
         private readonly IWebHostEnvironment env;
@@ -28,24 +35,27 @@ namespace WarriorsGuild.Helpers.Handlers.Errors
             if ( context.Exception != null )
             {
                 Exception ex = context.Exception;
-                var headersRaw = context.HttpContext.Request.Headers;
-                var headers = new List<String>();
-                foreach ( var key in headersRaw.Keys )
+                _logger.LogError( ex, "Unhandled exception processing {Path}", context.HttpContext.Request.Path );
+
+                try
                 {
-                    headers.Add( $"{key}: {String.Join( ",", headersRaw[ key ] )}" );
-                }
-                var message = new EmailMessage();
-                message.Recipients = new[] { "tech@warriorsguild.com" };
-                message.Subject = "Exception Occurred in WarriorsGuild - Application_Error";
-                message.TextBody = $@"Unhandled exception processing: {ex}
+                    var headers = FormatHeaders( context.HttpContext.Request.Headers );
+                    var message = new EmailMessage();
+                    message.Recipients = new[] { "tech@warriorsguild.com" };
+                    message.Subject = "Exception Occurred in WarriorsGuild - Application_Error";
+                    message.TextBody = $@"Unhandled exception processing: {ex}
 
 {Environment.NewLine}{String.Join( Environment.NewLine, headers )}
 
 UserId: {context.HttpContext.User.FindFirstValue( claimType: "sub" )}";
-                message.HtmlBody = await emailProvider.RenderEmailViewToStringAsync( EmailView.Generic, message.TextBody );
+                    message.HtmlBody = await emailProvider.RenderEmailViewToStringAsync( EmailView.Generic, message.TextBody );
 
-                await emailProvider.SendAsync( message );
-                _logger.LogError( message.TextBody );
+                    await emailProvider.SendAsync( message );
+                }
+                catch ( Exception notifyEx )
+                {
+                    _logger.LogError( notifyEx, "Failed to send exception notification email" );
+                }
 
                 var statusCode = 500;
                 if ( context.Exception is HttpResponseException exception )
@@ -68,6 +78,17 @@ UserId: {context.HttpContext.User.FindFirstValue( claimType: "sub" )}";
                 }
                 context.ExceptionHandled = true;
             }
+        }
+
+        private static List<String> FormatHeaders( IHeaderDictionary headersRaw )
+        {
+            var headers = new List<String>();
+            foreach ( var key in headersRaw.Keys )
+            {
+                var value = SensitiveHeaders.Contains( key ) ? "[redacted]" : String.Join( ",", headersRaw[ key ] );
+                headers.Add( $"{key}: {value}" );
+            }
+            return headers;
         }
     }
 }

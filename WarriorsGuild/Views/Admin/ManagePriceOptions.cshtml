@@ -37,8 +37,8 @@
 						<strong class="col-xs-5 text-right">Stripe Status: </strong>
 						<div class="col-xs-7 btn-group-xs">
 							<span data-bind="text: stripeStatusForDisplay()"></span>
-							<button class="btn btn-danger" data-bind="visible: stripeStatus() === WarriorsGuild.WgStripeStatuses.STATUS_OPTION_ACTIVE, click: function(data) { $parent.deactivateOption(data, $parent.dataModel.PriceOptionsUrl); }">Deactivate</button>
-							<button class="btn btn-primary" data-bind="visible: stripeStatus() === WarriorsGuild.WgStripeStatuses.STATUS_OPTION_CREATED || stripeStatus() === WarriorsGuild.WgStripeStatuses.STATUS_OPTION_INACTIVE, click: function(data) { $parent.activateOption(data, $parent.dataModel.PriceOptionsUrl); }">Activate</button>
+							<button class="btn btn-danger" data-bind="visible: stripeStatus() === WarriorsGuild.WgStripeStatuses.STATUS_OPTION_ACTIVE, enable: !$parent.actionInProgress(), click: function(data) { $parent.deactivateOption(data, $parent.dataModel.PriceOptionsUrl); }">Deactivate</button>
+							<button class="btn btn-primary" data-bind="visible: stripeStatus() === WarriorsGuild.WgStripeStatuses.STATUS_OPTION_CREATED || stripeStatus() === WarriorsGuild.WgStripeStatuses.STATUS_OPTION_INACTIVE, enable: !$parent.actionInProgress(), click: function(data) { $parent.activateOption(data, $parent.dataModel.PriceOptionsUrl); }">Activate</button>
 						</div>
 					</div>
 					<div class="row">
