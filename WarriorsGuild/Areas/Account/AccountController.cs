@@ -43,6 +43,7 @@ namespace WarriorsGuild.Areas.Account
         private readonly IGuildDbContext _dbContext;
         private readonly IHttpContextAccessor httpContextAccessor;
         private readonly ISessionManager sessionManager;
+        private readonly IEmailSendHelper emailSendHelper;
 
         public AccountController(
             UserManager<ApplicationUser> userManager, IUserProvider userProvider,
@@ -53,7 +54,8 @@ namespace WarriorsGuild.Areas.Account
             IEventService events,
             IUserRelationshipManager relationshipManager, IEmailProvider emailProvider,
             ISubscriptionManager subscriptionManager, IGuildDbContext dbContext,
-            IHttpContextAccessor httpContextAccessor, ISessionManager sessionManager )
+            IHttpContextAccessor httpContextAccessor, ISessionManager sessionManager,
+            IEmailSendHelper emailSendHelper )
         {
             _userManager = userManager;
             this._userProvider = userProvider;
@@ -68,6 +70,7 @@ namespace WarriorsGuild.Areas.Account
             this._dbContext = dbContext;
             this.httpContextAccessor = httpContextAccessor;
             this.sessionManager = sessionManager;
+            this.emailSendHelper = emailSendHelper;
         }
 
         /// <summary>
@@ -276,7 +279,11 @@ namespace WarriorsGuild.Areas.Account
                         // Send an email with this link
                         var code = await _userManager.GenerateEmailConfirmationTokenAsync( user );
                         var callbackUrl = Url.Action( "ConfirmEmail", "Account", new { userId = user.Id, code = code }, protocol: Request.Scheme );
-                        await emailProvider.SendAsync( "Confirmation email link", "Please confirm your account by clicking <a href=\"" + callbackUrl + "\">here</a>", user.Email, EmailView.Generic );
+                        var confirmationEmailSent = await emailSendHelper.TrySendAsync( "Confirmation email link", "Please confirm your account by clicking <a href=\"" + callbackUrl + "\">here</a>", user.Email, EmailView.Generic, "Failed to send registration confirmation email" );
+                        if ( !confirmationEmailSent )
+                        {
+                            TempData[ "StatusWarning" ] = "Your account was created, but the confirmation email could not be sent.";
+                        }
                     }
                     else
                     {

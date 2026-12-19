@@ -97,6 +97,10 @@
 	</header><!--/header-->
 	<div class="container-fluid" style="margin:auto">
 		<main role="main" class="pb-3" id="content" style="margin:auto">
+			@if ( TempData[ "StatusWarning" ] != null )
+			{
+				<div class="alert alert-warning">@TempData[ "StatusWarning" ]</div>
+			}
 			@RenderBody()
 			@RenderSection("SPAViews", required: false)
 		</main>

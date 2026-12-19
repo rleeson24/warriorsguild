@@ -3,17 +3,16 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
-using System.Security.Claims;
 using System.Text.Json;
-using WarriorsGuild.Email;
 using WarriorsGuild.Helpers;
+using WarriorsGuild.Helpers.Handlers.Errors;
 using WarriorsGuild.Models;
 
 namespace WarriorsGuild.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly IEmailProvider emailProvider;
+        private readonly IExceptionNotifier exceptionNotifier;
 
         public IConfiguration Configuration { get; }
 
@@ -22,9 +21,9 @@ namespace WarriorsGuild.Controllers
         private ILogger<HomeController> _logger;
         private readonly IIdentityServerInteractionService isis;
 
-        public HomeController( IEmailProvider emailProvider, IConfiguration config, IIdentityServerInteractionService interaction, IWebHostEnvironment environment, ILogger<HomeController> logger, IIdentityServerInteractionService isis )
+        public HomeController( IExceptionNotifier exceptionNotifier, IConfiguration config, IIdentityServerInteractionService interaction, IWebHostEnvironment environment, ILogger<HomeController> logger, IIdentityServerInteractionService isis )
         {
-            this.emailProvider = emailProvider;
+            this.exceptionNotifier = exceptionNotifier;
             Configuration = config;
             _interaction = interaction;
             _environment = environment;
@@ -114,28 +113,8 @@ namespace WarriorsGuild.Controllers
             else if ( exceptionHandlerPathFeature?.Error != null )
             {
                 var ex = exceptionHandlerPathFeature.Error;
-                var headersRaw = HttpContext.Request.Headers;
-                var headers = new List<String>();
-                foreach ( var key in headersRaw.Keys )
-                {
-                    headers.Add( $"{key}: {String.Join( ",", headersRaw[ key ] )}" );
-                }
-                var message = new EmailMessage();
-                message.Recipients = new[] { "rleeson_2000@yahoo.com" };
-                message.Subject = "Exception Occurred in WarriorsGuild - Application_Error";
-                message.TextBody = String.Format( "Unhandled exception processing: {0}", ex + $@"
-
-{String.Join( Environment.NewLine, String.Join( Environment.NewLine, headers ) )}
-
-UserId: {User.FindFirstValue( claimType: "sub" )}
-RequestId: {Activity.Current?.Id ?? HttpContext.TraceIdentifier}"
-                );
-                message.HtmlBody = await emailProvider.RenderEmailViewToStringAsync( EmailView.Generic, message.TextBody );
-
-                await emailProvider.SendAsync( message );
-
-                model.Error = message.TextBody;
-
+                model.Error = ex.ToString();
+                await exceptionNotifier.NotifyAsync( HttpContext, ex, exceptionHandlerPathFeature.Path, "rleeson_2000@yahoo.com", model.RequestId );
             }
             return View( model );
         }

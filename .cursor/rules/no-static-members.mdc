@@ -1,0 +1,37 @@
+---
+description: New code uses instance types with interfaces instead of static classes or methods
+alwaysApply: true
+---
+
+# No new static classes or methods
+
+Do not add static classes or static methods. Put behavior on an instance class with an interface so callers can be tested with mocks. Lamar registers `Foo` as `IFoo` when the names match.
+
+Existing static code stays until that member is rewritten. When editing a file, do not add new static members to it.
+
+BCL statics such as `DateTime.UtcNow`, `DateTime.Now`, `Guid.NewGuid()`, and `File.ReadAllText` must be wrapped in an instance class with an interface. Reuse `IDateTimeProvider` for the current time.
+
+```csharp
+// BAD
+public static class EmailSendHelper
+{
+    public static Task<bool> TrySendAsync( ... ) { ... }
+}
+
+var now = DateTime.UtcNow;
+
+// GOOD
+public interface IEmailSendHelper
+{
+    Task<bool> TrySendAsync( ... );
+}
+
+public class EmailSendHelper : IEmailSendHelper
+{
+    public Task<bool> TrySendAsync( ... ) { ... }
+}
+
+var now = _dateTimeProvider.GetCurrentDateTime();
+```
+
+Private static helpers on an otherwise instance class are also forbidden. Use private instance methods.

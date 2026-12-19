@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Email;
 using WarriorsGuild.Helpers.Filters;
+using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Models;
 using WarriorsGuild.Models.Account;
 using WarriorsGuild.Providers;
@@ -21,8 +22,9 @@ namespace WarriorsGuild.Controllers
         private readonly IConfiguration _configuration;
         private UserManager<ApplicationUser> userManager;
         private IUserProvider _userProvider;
+        private readonly IEmailSendHelper emailSendHelper;
 
-        public ManageController( UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, ICustomerManager customerMgr, IEmailProvider emailProvider, IConfiguration configuration, IUserProvider userProvider )
+        public ManageController( UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, ICustomerManager customerMgr, IEmailProvider emailProvider, IConfiguration configuration, IUserProvider userProvider, IEmailSendHelper emailSendHelper )
         {
             this.userManager = userManager;
             this.signInManager = signInManager;
@@ -30,6 +32,7 @@ namespace WarriorsGuild.Controllers
             this.emailProvider = emailProvider;
             this._configuration = configuration;
             _userProvider = userProvider;
+            this.emailSendHelper = emailSendHelper;
         }
 
         //
@@ -273,7 +276,11 @@ namespace WarriorsGuild.Controllers
                 {
                     await signInManager.SignInAsync( user, isPersistent: false );
                 }
-                await emailProvider.SendAsync( "Warrior's Guild - Password Changed", null, user.Email, EmailView.PasswordResetConfirmation );
+                var passwordChangedEmailSent = await emailSendHelper.TrySendAsync( "Warrior's Guild - Password Changed", null, user.Email, EmailView.PasswordResetConfirmation, "Failed to send password changed email" );
+                if ( !passwordChangedEmailSent )
+                {
+                    TempData[ "StatusWarning" ] = "Your password has been changed, but the confirmation email could not be sent.";
+                }
                 return RedirectToAction( "Index", "Manage", new { Message = ManageMessageId.ChangePasswordSuccess } );
             }
             AddErrors( result );

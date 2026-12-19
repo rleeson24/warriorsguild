@@ -4,13 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using WarriorsGuild.Email;
 using WarriorsGuild.Helpers.Handlers.Errors;
 
 namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
@@ -19,16 +17,14 @@ namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
     public class HttpResponseExceptionFilterTests
     {
         private MockRepository mockRepository;
-        private Mock<IEmailProvider> mockEmailProvider;
-        private Mock<ILogger<HttpResponseExceptionFilter>> mockLogger;
+        private Mock<IExceptionNotifier> mockExceptionNotifier;
         private Mock<IWebHostEnvironment> mockEnvironment;
 
         [SetUp]
         public void SetUp()
         {
             this.mockRepository = new MockRepository( MockBehavior.Strict );
-            this.mockEmailProvider = this.mockRepository.Create<IEmailProvider>();
-            this.mockLogger = new Mock<ILogger<HttpResponseExceptionFilter>>( MockBehavior.Loose );
+            this.mockExceptionNotifier = this.mockRepository.Create<IExceptionNotifier>();
             this.mockEnvironment = this.mockRepository.Create<IWebHostEnvironment>();
         }
 
@@ -40,15 +36,13 @@ namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
 
         private HttpResponseExceptionFilter CreateFilter()
         {
-            return new HttpResponseExceptionFilter( this.mockEmailProvider.Object, this.mockLogger.Object, this.mockEnvironment.Object );
+            return new HttpResponseExceptionFilter( this.mockExceptionNotifier.Object, this.mockEnvironment.Object );
         }
 
-        private static ExceptionContext CreateExceptionContext( Exception exception )
+        private ExceptionContext CreateExceptionContext( Exception exception )
         {
             var httpContext = new DefaultHttpContext();
             httpContext.Request.Path = "/api/PriceOptions/1/Activate";
-            httpContext.Request.Headers[ "Authorization" ] = "Bearer secret-token";
-            httpContext.Request.Headers[ "Cookie" ] = "session=secret";
             var actionContext = new ActionContext( httpContext, new RouteData(), new ActionDescriptor() );
             return new ExceptionContext( actionContext, new List<IFilterMetadata>() )
             {
@@ -57,16 +51,14 @@ namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
         }
 
         [Test]
-        public async Task OnExceptionAsync_NotificationEmailFails_StillHandlesOriginalException()
+        public async Task OnExceptionAsync_Development_ReturnsOriginalException()
         {
             var unitUnderTest = CreateFilter();
             var originalException = new InvalidOperationException( "Stripe update failed" );
             var context = CreateExceptionContext( originalException );
             mockEnvironment.Setup( e => e.EnvironmentName ).Returns( "Development" );
-            mockEmailProvider.Setup( m => m.RenderEmailViewToStringAsync( EmailView.Generic, It.IsAny<string>() ) )
-                .ReturnsAsync( "<html></html>" );
-            mockEmailProvider.Setup( m => m.SendAsync( It.IsAny<EmailMessage>() ) )
-                .ThrowsAsync( new InvalidOperationException( "535: Authentication failed" ) );
+            mockExceptionNotifier.Setup( n => n.NotifyAsync( context.HttpContext, originalException, "/api/PriceOptions/1/Activate", "tech@warriorsguild.com", It.IsAny<string>() ) )
+                .Returns( Task.CompletedTask );
 
             await unitUnderTest.OnExceptionAsync( context );
 
@@ -78,15 +70,13 @@ namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
         }
 
         [Test]
-        public async Task OnExceptionAsync_NotificationEmailSucceeds_HandlesOriginalException()
+        public async Task OnExceptionAsync_Production_ReturnsEmptyErrorResult()
         {
             var unitUnderTest = CreateFilter();
             var originalException = new InvalidOperationException( "Stripe update failed" );
             var context = CreateExceptionContext( originalException );
             mockEnvironment.Setup( e => e.EnvironmentName ).Returns( "Production" );
-            mockEmailProvider.Setup( m => m.RenderEmailViewToStringAsync( EmailView.Generic, It.Is<string>( body => body.Contains( "Stripe update failed" ) && !body.Contains( "secret-token" ) && !body.Contains( "session=secret" ) ) ) )
-                .ReturnsAsync( "<html></html>" );
-            mockEmailProvider.Setup( m => m.SendAsync( It.IsAny<EmailMessage>() ) )
+            mockExceptionNotifier.Setup( n => n.NotifyAsync( context.HttpContext, originalException, "/api/PriceOptions/1/Activate", "tech@warriorsguild.com", It.IsAny<string>() ) )
                 .Returns( Task.CompletedTask );
 
             await unitUnderTest.OnExceptionAsync( context );

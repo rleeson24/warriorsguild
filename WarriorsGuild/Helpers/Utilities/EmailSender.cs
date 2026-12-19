@@ -157,7 +157,7 @@ namespace WarriorsGuild.Helpers.Utilities
             await client.AuthenticateAsync( _emailConfig.UserName, _emailConfig.Password );
         }
 
-        private static void RestrictAuthenticationMechanisms( SmtpClient client )
+        private void RestrictAuthenticationMechanisms( SmtpClient client )
         {
             client.AuthenticationMechanisms.Remove( "XOAUTH2" );
             client.AuthenticationMechanisms.Remove( "NTLM" );
@@ -165,7 +165,7 @@ namespace WarriorsGuild.Helpers.Utilities
             client.AuthenticationMechanisms.Remove( "DIGEST-MD5" );
         }
 
-        private static void DisconnectQuietly( SmtpClient client )
+        private void DisconnectQuietly( SmtpClient client )
         {
             try
             {
@@ -179,7 +179,7 @@ namespace WarriorsGuild.Helpers.Utilities
             }
         }
 
-        private static async Task DisconnectQuietlyAsync( SmtpClient client )
+        private async Task DisconnectQuietlyAsync( SmtpClient client )
         {
             try
             {
