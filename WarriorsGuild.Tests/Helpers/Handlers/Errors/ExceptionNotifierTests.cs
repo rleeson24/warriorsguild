@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using WarriorsGuild.Email;
 using WarriorsGuild.Helpers.Handlers.Errors;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
 {
@@ -50,12 +51,12 @@ namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
         {
             var unitUnderTest = CreateNotifier();
             var originalException = new InvalidOperationException( "Stripe update failed" );
-            mockEmailProvider.Setup( m => m.RenderEmailViewToStringAsync( EmailView.Generic, It.IsAny<string>() ) )
+            mockEmailProvider.Setup( m => m.RenderEmailViewToStringAsync( EmailView.Generic, It.IsAny<string>(), It.IsAny<CancellationToken>() ) )
                 .ReturnsAsync( "<html></html>" );
-            mockEmailProvider.Setup( m => m.SendAsync( It.IsAny<EmailMessage>() ) )
+            mockEmailProvider.Setup( m => m.SendAsync( It.IsAny<EmailMessage>(), It.IsAny<CancellationToken>() ) )
                 .ThrowsAsync( new InvalidOperationException( "535: Authentication failed" ) );
 
-            await unitUnderTest.NotifyAsync( CreateHttpContext(), originalException, "/api/PriceOptions/1/Activate", "tech@warriorsguild.com", "request-1" );
+            await unitUnderTest.NotifyAsync( CreateHttpContext(), originalException, "/api/PriceOptions/1/Activate", "tech@warriorsguild.com", "request-1", CancellationToken.None );
         }
 
         [Test]
@@ -63,12 +64,12 @@ namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
         {
             var unitUnderTest = CreateNotifier();
             var originalException = new InvalidOperationException( "Stripe update failed" );
-            mockEmailProvider.Setup( m => m.RenderEmailViewToStringAsync( EmailView.Generic, It.Is<string>( body => body.Contains( "Stripe update failed" ) && !body.Contains( "secret-token" ) && !body.Contains( "session=secret" ) && !body.Contains( "csrf-secret" ) ) ) )
+            mockEmailProvider.Setup( m => m.RenderEmailViewToStringAsync( EmailView.Generic, It.Is<string>( body => body.Contains( "Stripe update failed" ) && !body.Contains( "secret-token" ) && !body.Contains( "session=secret" ) && !body.Contains( "csrf-secret" ) ), It.IsAny<CancellationToken>() ) )
                 .ReturnsAsync( "<html></html>" );
-            mockEmailProvider.Setup( m => m.SendAsync( It.Is<EmailMessage>( message => message.Recipients.Contains( "tech@warriorsguild.com" ) ) ) )
+            mockEmailProvider.Setup( m => m.SendAsync( It.Is<EmailMessage>( message => message.Recipients.Contains( "tech@warriorsguild.com" ) ), It.IsAny<CancellationToken>() ) )
                 .Returns( Task.CompletedTask );
 
-            await unitUnderTest.NotifyAsync( CreateHttpContext(), originalException, "/api/PriceOptions/1/Activate", "tech@warriorsguild.com", "request-1" );
+            await unitUnderTest.NotifyAsync( CreateHttpContext(), originalException, "/api/PriceOptions/1/Activate", "tech@warriorsguild.com", "request-1", CancellationToken.None );
         }
     }
 }

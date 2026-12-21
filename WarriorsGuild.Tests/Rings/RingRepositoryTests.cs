@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using WarriorsGuild.Data.Models.Rings;
 using WarriorsGuild.Data.Models.Rings.Status;
 using WarriorsGuild.Rings;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Rings
 {
@@ -23,7 +24,7 @@ namespace WarriorsGuild.Tests.Rings
                 database.Context.PinnedRings.Add( new PinnedRing { UserId = userId, Ring = ring } );
                 database.Context.SaveChanges();
 
-                var result = await repository.GetActivePinnedRings( userId );
+                var result = await repository.GetActivePinnedRings( userId, CancellationToken.None );
 
                 Assert.AreEqual( 0, result.Single().PercentComplete );
             }
@@ -53,7 +54,7 @@ namespace WarriorsGuild.Tests.Rings
                 } );
                 await database.Context.SaveChangesAsync();
 
-                var result = await repository.GetActivePinnedRings( userId );
+                var result = await repository.GetActivePinnedRings( userId, CancellationToken.None );
 
                 Assert.AreEqual( 40, result.Single().PercentComplete );
             }

@@ -11,6 +11,7 @@ using WarriorsGuild.Data.Models.Payments;
 using WarriorsGuild.Models.Payments;
 using WarriorsGuild.Providers.Payments;
 using WarriorsGuild.Providers.Payments.Mappers;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Providers.Payments
 {
@@ -61,11 +62,11 @@ namespace WarriorsGuild.Tests.Providers.Payments
             var userId = USER_ID;
 
             MySubscription mySub = null;
-            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId.ToString() ) ).Returns( Task.FromResult( mySub ) );
+            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId.ToString(), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( mySub ) );
 
             // Act
             var result = await unitUnderTest.GetMySubscriptionAsync(
-                userId.ToString() );
+                userId.ToString(), CancellationToken.None );
 
             // Assert
             Assert.AreSame( mySub, result );
@@ -81,11 +82,11 @@ namespace WarriorsGuild.Tests.Providers.Payments
 
             var mySub =_fixture.Build<MySubscription>().Create();
             mySub.BillingAgreement.Cancelled = null;
-            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId.ToString() ) ).Returns( Task.FromResult( mySub ) );
+            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId.ToString(), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( mySub ) );
 
             // Act
             var result = await unitUnderTest.GetMySubscriptionAsync(
-                userId.ToString() );
+                userId.ToString(), CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<MySubscription>( result );
@@ -102,11 +103,11 @@ namespace WarriorsGuild.Tests.Providers.Payments
 
             var mySub =_fixture.Build<MySubscription>().Create();
             mySub.BillingAgreement.Cancelled = DateTime.UtcNow;
-            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId.ToString() ) ).Returns( Task.FromResult( mySub ) );
+            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId.ToString(), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( mySub ) );
 
             // Act
             var result = await unitUnderTest.GetMySubscriptionAsync(
-                userId.ToString() );
+                userId.ToString(), CancellationToken.None );
 
             // Assert
             Assert.IsNull( result );
@@ -173,7 +174,7 @@ namespace WarriorsGuild.Tests.Providers.Payments
             var po =_fixture.Build<PriceOption>().With( p => p.StripePlanId, Guid.NewGuid().ToString() )
                                                             .With( p => p.AdditionalGuardianPlan,_fixture.Build<AddOnPriceOption>().With( p => p.StripePlanId, Guid.NewGuid().ToString() ).Create() )
                                                             .With( p => p.AdditionalWarriorPlan,_fixture.Build<AddOnPriceOption>().With( p => p.StripePlanId, Guid.NewGuid().ToString() ).Create() ).Create();
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( It.Is<Guid>( g => g.ToString() == request.BasePlanId ) ) ).Returns( Task.FromResult( po ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( It.Is<Guid>( g => g.ToString() == request.BasePlanId ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( po ) );
 
             var pricePlanListDefinition = new Dictionary<string, int>();
             mockDatabaseObjectMapper.Setup( m => m.BuildPlanList( po.StripePlanId,
@@ -181,30 +182,30 @@ namespace WarriorsGuild.Tests.Providers.Payments
                                                                     po.AdditionalWarriorPlan.StripePlanId,
                                                                     request.NumberOfAdditionalGuardians,
                                                                     request.NumberOfAdditionalWarriors ) ).Returns( pricePlanListDefinition );
-            mockStripeSubscriptionProvider.Setup( m => m.Create( user, request.StripePaymentToken, pricePlanListDefinition, po.SetupFee ) ).Returns( Task.FromResult( subscriptionId ) );
+            mockStripeSubscriptionProvider.Setup( m => m.Create( user, request.StripePaymentToken, pricePlanListDefinition, It.IsAny<CancellationToken>(), po.SetupFee ) ).Returns( Task.FromResult( subscriptionId ) );
 
 
             var ba =_fixture.Build<BillingAgreement>().Create();
             mockDatabaseObjectMapper.Setup( m => m.CreateBillingAgreement( po.Frequency, po, request.NumberOfAdditionalGuardians, request.NumberOfAdditionalWarriors, PaymentMethod.Stripe, subscriptionId ) ).Returns( ba );
 
             var mySub =_fixture.Build<MySubscription>().With( m => m.BillingAgreement,_fixture.Build<BillingAgreement>().With( b => b.Cancelled, (DateTime?)null ).Create() ).Create();
-            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId ) ).Returns( Task.FromResult( mySub ) );
-            mockStripeSubscriptionProvider.Setup( m => m.Unsubscribe( mySub.BillingAgreement.StripeSubscriptionId ) ).Returns( Task.CompletedTask );
-            mockSubscriptionRepo.Setup( m => m.Unsubscribe( mySub.BillingAgreement, userId ) ).Returns( Task.CompletedTask );
+            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( mySub ) );
+            mockStripeSubscriptionProvider.Setup( m => m.Unsubscribe( mySub.BillingAgreement.StripeSubscriptionId, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
+            mockSubscriptionRepo.Setup( m => m.Unsubscribe( mySub.BillingAgreement, userId, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
             var associatedSubscriptions =_fixture.Build<UserSubscription>().With( s => s.Revised, (DateTime?)null ).CreateMany( 8 );
-            mockSubscriptionRepo.Setup( m => m.GetUsersOnSubscriptionAsync( mySub.BillingAgreement.Id ) ).Returns( Task.FromResult( associatedSubscriptions ) );
+            mockSubscriptionRepo.Setup( m => m.GetUsersOnSubscriptionAsync( mySub.BillingAgreement.Id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( associatedSubscriptions ) );
             var newSubscriptions =_fixture.Build<UserSubscription>().CreateMany( 5 );
             newSubscriptions.Skip( 2 ).First().UserId = USER_ID;
             mockDatabaseObjectMapper.Setup( m => m.UpdateBillingAgreementId( ba.Id, associatedSubscriptions ) ).Returns( newSubscriptions );
-            mockSubscriptionRepo.Setup( m => m.CreateSubscription( ba, newSubscriptions ) ).Returns( Task.CompletedTask );
+            mockSubscriptionRepo.Setup( m => m.CreateSubscription( ba, newSubscriptions, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
             // Act
             var result = await unitUnderTest.CreateSubscription(
                 request,
-                user );
+                user, It.IsAny<CancellationToken>() );
 
             // Asse
-            mockStripeSubscriptionProvider.Verify( m => m.Unsubscribe( mySub.BillingAgreement.StripeSubscriptionId ), Times.Once() );
+            mockStripeSubscriptionProvider.Verify( m => m.Unsubscribe( mySub.BillingAgreement.StripeSubscriptionId, It.IsAny<CancellationToken>() ), Times.Once() );
             Assert.AreSame( ba, result.BillingAgreement );
             Assert.AreSame( newSubscriptions.Skip( 2 ).First(), result.UserSubscription );
         }
@@ -224,7 +225,7 @@ namespace WarriorsGuild.Tests.Providers.Payments
             var po =_fixture.Build<PriceOption>().With( p => p.StripePlanId, Guid.NewGuid().ToString() )
                                                             .With( p => p.AdditionalGuardianPlan,_fixture.Build<AddOnPriceOption>().With( p => p.StripePlanId, Guid.NewGuid().ToString() ).Create() )
                                                             .With( p => p.AdditionalWarriorPlan,_fixture.Build<AddOnPriceOption>().With( p => p.StripePlanId, Guid.NewGuid().ToString() ).Create() ).Create();
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( It.Is<Guid>( g => g.ToString() == request.BasePlanId ) ) ).Returns( Task.FromResult( po ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( It.Is<Guid>( g => g.ToString() == request.BasePlanId ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( po ) );
 
             var pricePlanListDefinition = new Dictionary<string, int>();
             mockDatabaseObjectMapper.Setup( m => m.BuildPlanList( po.StripePlanId,
@@ -232,28 +233,28 @@ namespace WarriorsGuild.Tests.Providers.Payments
                                                                     po.AdditionalWarriorPlan.StripePlanId,
                                                                     request.NumberOfAdditionalGuardians,
                                                                     request.NumberOfAdditionalWarriors ) ).Returns( pricePlanListDefinition );
-            mockStripeSubscriptionProvider.Setup( m => m.Create( user, request.StripePaymentToken, pricePlanListDefinition, po.SetupFee ) ).Returns( Task.FromResult( subscriptionId ) );
+            mockStripeSubscriptionProvider.Setup( m => m.Create( user, request.StripePaymentToken, pricePlanListDefinition, It.IsAny<CancellationToken>(), po.SetupFee ) ).Returns( Task.FromResult( subscriptionId ) );
 
 
             var ba =_fixture.Build<BillingAgreement>().Create();
             mockDatabaseObjectMapper.Setup( m => m.CreateBillingAgreement( po.Frequency, po, request.NumberOfAdditionalGuardians, request.NumberOfAdditionalWarriors, PaymentMethod.Stripe, subscriptionId ) ).Returns( ba );
 
             var mySub =_fixture.Build<MySubscription>().Create();
-            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId ) ).Returns( Task.FromResult( mySub ) );
+            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( mySub ) );
             var associatedSubscriptions =_fixture.Build<UserSubscription>().With( s => s.Revised, (DateTime?)null ).CreateMany( 8 );
-            mockSubscriptionRepo.Setup( m => m.GetUsersOnSubscriptionAsync( mySub.BillingAgreement.Id ) ).Returns( Task.FromResult( associatedSubscriptions ) );
+            mockSubscriptionRepo.Setup( m => m.GetUsersOnSubscriptionAsync( mySub.BillingAgreement.Id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( associatedSubscriptions ) );
             var newSubscriptions =_fixture.Build<UserSubscription>().CreateMany( 5 );
             newSubscriptions.Skip( 2 ).First().UserId = USER_ID;
             mockDatabaseObjectMapper.Setup( m => m.UpdateBillingAgreementId( ba.Id, associatedSubscriptions ) ).Returns( newSubscriptions );
-            mockSubscriptionRepo.Setup( m => m.CreateSubscription( ba, newSubscriptions ) ).Returns( Task.CompletedTask );
+            mockSubscriptionRepo.Setup( m => m.CreateSubscription( ba, newSubscriptions, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
             // Act
             var result = await unitUnderTest.CreateSubscription(
                 request,
-                user );
+                user, It.IsAny<CancellationToken>() );
 
             // Asse
-            mockStripeSubscriptionProvider.Verify( m => m.Unsubscribe( It.IsAny<String>() ), Times.Never() );
+            mockStripeSubscriptionProvider.Verify( m => m.Unsubscribe( It.IsAny<String>(), It.IsAny<CancellationToken>() ), Times.Never() );
             Assert.AreSame( ba, result.BillingAgreement );
             Assert.AreSame( newSubscriptions.Skip( 2 ).First(), result.UserSubscription );
         }
@@ -277,7 +278,7 @@ namespace WarriorsGuild.Tests.Providers.Payments
             var po =_fixture.Build<PriceOption>().With( p => p.StripePlanId, Guid.NewGuid().ToString() )
                                                             .With( p => p.AdditionalGuardianPlan,_fixture.Build<AddOnPriceOption>().With( p => p.StripePlanId, Guid.NewGuid().ToString() ).Create() )
                                                             .With( p => p.AdditionalWarriorPlan,_fixture.Build<AddOnPriceOption>().With( p => p.StripePlanId, Guid.NewGuid().ToString() ).Create() ).Create();
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( It.Is<Guid>( g => g.ToString() == request.BasePlanId ) ) ).Returns( Task.FromResult( po ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( It.Is<Guid>( g => g.ToString() == request.BasePlanId ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( po ) );
 
             var pricePlanListDefinition = new Dictionary<string, int>();
             mockDatabaseObjectMapper.Setup( m => m.BuildPlanList( po.StripePlanId,
@@ -285,14 +286,14 @@ namespace WarriorsGuild.Tests.Providers.Payments
                                                                     po.AdditionalWarriorPlan.StripePlanId,
                                                                     request.NumberOfAdditionalGuardians,
                                                                     request.NumberOfAdditionalWarriors ) ).Returns( pricePlanListDefinition );
-            mockStripeSubscriptionProvider.Setup( m => m.Create( user, request.StripePaymentToken, pricePlanListDefinition, po.SetupFee ) ).Returns( Task.FromResult( subscriptionId ) );
+            mockStripeSubscriptionProvider.Setup( m => m.Create( user, request.StripePaymentToken, pricePlanListDefinition, It.IsAny<CancellationToken>(), po.SetupFee ) ).Returns( Task.FromResult( subscriptionId ) );
 
 
             var ba =_fixture.Build<BillingAgreement>().Create();
             mockDatabaseObjectMapper.Setup( m => m.CreateBillingAgreement( po.Frequency, po, request.NumberOfAdditionalGuardians, request.NumberOfAdditionalWarriors, PaymentMethod.Stripe, subscriptionId ) ).Returns( ba );
 
             MySubscription mySub = null;
-            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId ) ).Returns( Task.FromResult( mySub ) );
+            mockSubscriptionRepo.Setup( m => m.GetMySubscriptionAsync( userId, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( mySub ) );
 
             var myNewSub =_fixture.Build<UserSubscription>().With( us => us.UserId, USER_ID ).Create();
             mockDatabaseObjectMapper.Setup( m => m.CreateUserSubscription( USER_ID.ToString(), ba.Id, true, UserRole.Guardian ) ).Returns( myNewSub );
@@ -306,18 +307,18 @@ namespace WarriorsGuild.Tests.Providers.Payments
                 mockDatabaseObjectMapper.Setup( m => m.CreateUserSubscription( u.Id, ba.Id, false, UserRole.Warrior ) ).Returns( uSub );
                 expectedSubs.Add( uSub );
             }
-            mockSubscriptionRepo.Setup( m => m.CreateSubscription( ba, It.Is<IEnumerable<UserSubscription>>( us => us.SequenceEqual( expectedSubs ) ) ) ).Returns( Task.CompletedTask );
+            mockSubscriptionRepo.Setup( m => m.CreateSubscription( ba, It.Is<IEnumerable<UserSubscription>>( us => us.SequenceEqual( expectedSubs ) ), It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
             // Act
             var result = await unitUnderTest.CreateSubscription(
                 request,
-                user );
+                user, It.IsAny<CancellationToken>() );
 
             // Asse
-            mockStripeSubscriptionProvider.Verify( m => m.Unsubscribe( It.IsAny<String>() ), Times.Never() );
-            mockSubscriptionRepo.Verify( m => m.GetUsersOnSubscriptionAsync( It.IsAny<Guid>() ), Times.Never() );
+            mockStripeSubscriptionProvider.Verify( m => m.Unsubscribe( It.IsAny<String>(), It.IsAny<CancellationToken>() ), Times.Never() );
+            mockSubscriptionRepo.Verify( m => m.GetUsersOnSubscriptionAsync( It.IsAny<Guid>(), It.IsAny<CancellationToken>() ), Times.Never() );
             mockDatabaseObjectMapper.Verify( m => m.UpdateBillingAgreementId( It.IsAny<Guid>(), It.IsAny<IEnumerable<UserSubscription>>() ), Times.Never() );
-            mockSubscriptionRepo.Verify( m => m.CreateSubscription( ba, It.Is<IEnumerable<UserSubscription>>( us => us.SequenceEqual( expectedSubs ) ) ), Times.Once() );
+            mockSubscriptionRepo.Verify( m => m.CreateSubscription( ba, It.Is<IEnumerable<UserSubscription>>( us => us.SequenceEqual( expectedSubs ) ), It.IsAny<CancellationToken>() ), Times.Once() );
             Assert.AreSame( ba, result.BillingAgreement );
             Assert.AreSame( myNewSub, result.UserSubscription );
         }

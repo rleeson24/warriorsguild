@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace WarriorsGuild.DataAccess
@@ -12,6 +13,6 @@ namespace WarriorsGuild.DataAccess
         /// Persists all changes made in this scope to the database.
         /// Call once after all repository operations for a cross-repository transaction.
         /// </summary>
-        Task<int> SaveChangesAsync();
+        Task<int> SaveChangesAsync( CancellationToken cancellationToken );
     }
 }

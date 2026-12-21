@@ -21,11 +21,11 @@ namespace WarriorsGuild.Areas.Warriors.Controllers
         }
 
         [HttpPost( "signcovenant" )]
-        public async Task<IActionResult> SignCovenant( [FromBody] string name )
+        public async Task<IActionResult> SignCovenant( [FromBody] string name, CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
 
-            await covenantProvider.SignCovenant( myUserId, name );
+            await covenantProvider.SignCovenant( myUserId, name, cancellationToken );
             return Ok();
         }
     }

@@ -5,10 +5,10 @@ namespace WarriorsGuild.Providers.Payments
 {
     public interface IPriceOptionManager
     {
-        Task<IEnumerable<PriceOption>> ListPriceOptions();
-        Task<PriceOption?> GetPriceOption( Guid id );
-        Task Delete( PriceOption priceOption );
-        Task<PriceOption> Create( SavePriceOptionRequest request, CreateBillingPlanResponse createPlanResponse );
-        Task Update( SavePriceOptionRequest request );
+        Task<IEnumerable<PriceOption>> ListPriceOptions( CancellationToken cancellationToken );
+        Task<PriceOption?> GetPriceOption( Guid id, CancellationToken cancellationToken );
+        Task Delete( PriceOption priceOption, CancellationToken cancellationToken );
+        Task<PriceOption> Create( SavePriceOptionRequest request, CreateBillingPlanResponse createPlanResponse, CancellationToken cancellationToken );
+        Task Update( SavePriceOptionRequest request, CancellationToken cancellationToken );
     }
 }

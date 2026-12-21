@@ -14,6 +14,7 @@ using WarriorsGuild.DataAccess.Models;
 using WarriorsGuild.Ranks;
 using WarriorsGuild.Ranks.Models.Status;
 using static WarriorsGuild.Tests.TestHelpers;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Providers
 {
@@ -59,12 +60,12 @@ namespace WarriorsGuild.Tests.Providers
             
             var ranksProviderHelpers = this.CreateRanksProviderHelpers();
             var rankId = Guid.NewGuid();
-            mockRankRepository.Setup( m => m.GetTotalCompletedPercentAsync( rankId, userIdForStatuses ) ).ReturnsAsync( requirementsCompleted * 10 );
+            mockRankRepository.Setup( m => m.GetTotalCompletedPercentAsync( rankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( requirementsCompleted * 10 );
 
             // Act
             var result = await ranksProviderHelpers.GetTotalCompletedPercent(
                 rankId,
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( requirementsCompleted * 10, result );
@@ -185,13 +186,13 @@ namespace WarriorsGuild.Tests.Providers
             var requirementIds =_fixture.CreateMany<Guid>( numberOfRings.Count() ).ToArray();
             var approvalRecordUserId = Guid.NewGuid();
 
-            mockRankRepository.Setup( m => m.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rankId, requirementIds, approvalRecordUserId ) ).ReturnsAsync( true );
+            mockRankRepository.Setup( m => m.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rankId, requirementIds, approvalRecordUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( true );
 
             // Act
             var result = await ranksProviderHelpers.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync(
                 rankId,
                 requirementIds,
-                approvalRecordUserId );
+                approvalRecordUserId, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result );
@@ -212,13 +213,13 @@ namespace WarriorsGuild.Tests.Providers
             var requirementIds =_fixture.CreateMany<Guid>( numberOfRings.Count() ).ToArray();
             var approvalRecordUserId = Guid.NewGuid();
 
-            mockRankRepository.Setup( m => m.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rankId, requirementIds, approvalRecordUserId ) ).ReturnsAsync( false );
+            mockRankRepository.Setup( m => m.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rankId, requirementIds, approvalRecordUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( false );
 
             // Act
             var result = await ranksProviderHelpers.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync(
                 rankId,
                 requirementIds,
-                approvalRecordUserId );
+                approvalRecordUserId, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result );
@@ -238,10 +239,10 @@ namespace WarriorsGuild.Tests.Providers
             var rankId = ranks[ rankIndex ].Id;
             for ( var i = 0; i < ranks.Count(); i++ ) ranks[ i ].Index = i;
 
-            mockRankRepository.Setup( m => m.AllPreviousRanksCompleteAsync( rankId, userId ) ).ReturnsAsync( false );
+            mockRankRepository.Setup( m => m.AllPreviousRanksCompleteAsync( rankId, userId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( false );
 
             // Act
-            var result = await ranksProviderHelpers.AllPreviousRanksComplete( rankId, userId );
+            var result = await ranksProviderHelpers.AllPreviousRanksComplete( rankId, userId, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result );
@@ -262,10 +263,10 @@ namespace WarriorsGuild.Tests.Providers
             var rankId = ranks[ rankIdIndex ].Id;
             for ( var i = 0; i < ranks.Count(); i++ ) ranks[ i ].Index = i;
 
-            mockRankRepository.Setup( m => m.AllPreviousRanksCompleteAsync( rankId, userIdForStatuses ) ).ReturnsAsync( true );
+            mockRankRepository.Setup( m => m.AllPreviousRanksCompleteAsync( rankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( true );
 
             // Act
-            var result = await ranksProviderHelpers.AllPreviousRanksComplete( rankId, userIdForStatuses );
+            var result = await ranksProviderHelpers.AllPreviousRanksComplete( rankId, userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result );

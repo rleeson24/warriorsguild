@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks;
@@ -52,13 +53,13 @@ namespace WarriorsGuild.Ranks
             _accountRepo = accountRepo;
         }
 
-        public async Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsAsync( Guid userId )
+        public async Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsAsync( Guid userId, CancellationToken cancellationToken )
         {
             var response = new List<PendingApprovalDetail>();
-            var approvalRecords = await _repo.GetPendingRankApprovalsWithRankAsync( userId );
+            var approvalRecords = await _repo.GetPendingRankApprovalsWithRankAsync( userId, cancellationToken );
             foreach ( var ar in approvalRecords )
             {
-                var (pendingRequirements, statusEntries) = await _repo.GetPendingRequirementsWithStatusForApprovalAsync( ar.RankId, userId );
+                var (pendingRequirements, statusEntries) = await _repo.GetPendingRequirementsWithStatusForApprovalAsync( ar.RankId, userId, cancellationToken );
 
                 var unconfirmedRequirements = new List<RankRequirementViewModel>();
                 foreach ( var requirement in pendingRequirements )
@@ -69,15 +70,15 @@ namespace WarriorsGuild.Ranks
                     IEnumerable<MinimalGoalDetail> attachments = new MinimalGoalDetail[ 0 ];
                     if ( requirement.RequireRing )
                     {
-                        rings = await rankStatusProvider.GetRingsForRankStatus( ar.RankId, requirement.Id, userId );
+                        rings = await rankStatusProvider.GetRingsForRankStatus( ar.RankId, requirement.Id, userId, cancellationToken );
                     }
                     if ( requirement.RequireCross )
                     {
-                        crosses = await rankStatusProvider.GetCrossesForRankStatus( ar.RankId, requirement.Id, userId );
+                        crosses = await rankStatusProvider.GetCrossesForRankStatus( ar.RankId, requirement.Id, userId, cancellationToken );
                     }
                     if ( requirement.RequireAttachment )
                     {
-                        attachments = await rankStatusProvider.GetAttachmentsForRankStatus( requirement.Id, userId );
+                        attachments = await rankStatusProvider.GetAttachmentsForRankStatus( requirement.Id, userId, cancellationToken );
                     }
                     unconfirmedRequirements.Add( _rankMapper.CreateRequirementViewModel( requirement, relatedStatusEntry.WarriorCompleted, null, rings, crosses, attachments ) );
                 }
@@ -97,9 +98,9 @@ namespace WarriorsGuild.Ranks
             return response;
         }
 
-        public async Task<IEnumerable<PendingApprovalDetail>> AllApprovalsForRank( Guid rankId, Guid userIdForStatuses )
+        public async Task<IEnumerable<PendingApprovalDetail>> AllApprovalsForRank( Guid rankId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            var ar = await _repo.GetApprovalsForRankAsync( rankId, userIdForStatuses );
+            var ar = await _repo.GetApprovalsForRankAsync( rankId, userIdForStatuses, cancellationToken );
             IEnumerable<PendingApprovalDetail> response = null;
             response = ar.Select( a => new PendingApprovalDetail()
             {
@@ -115,14 +116,14 @@ namespace WarriorsGuild.Ranks
             return response;
         }
 
-        public async Task<RecordCompletionResponse> SubmitForApprovalAsync( Guid rankId, Guid userIdForStatuses )
+        public async Task<RecordCompletionResponse> SubmitForApprovalAsync( Guid rankId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             var response = new RecordCompletionResponse();
-            var approvalrecord = await _repo.GetLatestPendingOrApprovedRankApprovalAsync( rankId, userIdForStatuses );
+            var approvalrecord = await _repo.GetLatestPendingOrApprovedRankApprovalAsync( rankId, userIdForStatuses, cancellationToken );
             var percentApproved = approvalrecord?.PercentComplete ?? 0;
             if ( approvalrecord == null || approvalrecord.ApprovedAt.HasValue )
             {
-                var totalCompleted = await RpHelpers.GetTotalCompletedPercent( rankId, userIdForStatuses );
+                var totalCompleted = await RpHelpers.GetTotalCompletedPercent( rankId, userIdForStatuses, cancellationToken );
                 var lastApprovedMilestone = 0;
                 if ( percentApproved == 100 ) lastApprovedMilestone = 100;
                 else if ( percentApproved >= 66 ) lastApprovedMilestone = 66;
@@ -131,9 +132,9 @@ namespace WarriorsGuild.Ranks
                 {
                     var approvalEntry = _rankMapper.CreateRankApproval( rankId: rankId, userIdForStatuses, totalCompleted, _dateTimeProvider.GetCurrentDateTime() );
                     _repo.AddApprovalEntry( approvalEntry );
-                    await _uow.SaveChangesAsync();
-                    var rank = await _repo.List().AsNoTracking().SingleOrDefaultAsync( r => r.Id == rankId );
-                    await NotifyGuardiansOfRequestForPromotion( rank, totalCompleted, userIdForStatuses );
+                    await _uow.SaveChangesAsync( cancellationToken );
+                    var rank = await _repo.List().AsNoTracking().SingleOrDefaultAsync( r => r.Id == rankId, cancellationToken );
+                    await NotifyGuardiansOfRequestForPromotion( rank, totalCompleted, userIdForStatuses, cancellationToken );
                     response.Success = true;
                     response.ApprovalRecordId = approvalEntry.Id;
                 }
@@ -151,10 +152,10 @@ namespace WarriorsGuild.Ranks
             return response;
         }
 
-        public async Task<bool> ReturnAsync( Guid approvalRecordId, Guid userId, string userReason )
+        public async Task<bool> ReturnAsync( Guid approvalRecordId, Guid userId, string userReason, CancellationToken cancellationToken )
         {
-            var status = await _repo.GetRankApprovalByIdWithRankAsync( approvalRecordId );
-            if ( status == null || !status.ApprovedAt.HasValue || !await _userProvider.UserIsRelatedToWarrior( userId, status.UserId ) )
+            var status = await _repo.GetRankApprovalByIdWithRankAsync( approvalRecordId, cancellationToken );
+            if ( status == null || !status.ApprovedAt.HasValue || !await _userProvider.UserIsRelatedToWarrior( userId, status.UserId, cancellationToken ) )
             {
                 return false;
             }
@@ -162,37 +163,37 @@ namespace WarriorsGuild.Ranks
             status.ReturnedTs = DateTime.UtcNow;
             status.ReturnedReason = userReason;
             status.ReturnedBy = userId;
-            await _uow.SaveChangesAsync();
-            await NotifyWarriorOfReturnedRequest( status, userId );
+            await _uow.SaveChangesAsync( cancellationToken );
+            await NotifyWarriorOfReturnedRequest( status, userId, cancellationToken );
             return true;
         }
 
-        public async Task RecallAsync( Guid approvalRecordId, Guid userId )
+        public async Task RecallAsync( Guid approvalRecordId, Guid userId, CancellationToken cancellationToken )
         {
-            var status = await _repo.GetRankApprovalByIdAsync( approvalRecordId );
+            var status = await _repo.GetRankApprovalByIdAsync( approvalRecordId, cancellationToken );
             if ( status != null && !status.RecalledByWarriorTs.HasValue && !status.ReturnedTs.HasValue && !status.ApprovedAt.HasValue )
             {
                 status.RecalledByWarriorTs = DateTime.UtcNow;
-                await _uow.SaveChangesAsync();
+                await _uow.SaveChangesAsync( cancellationToken );
             }
         }
 
-        public async Task<RecordCompletionResponse> ApproveProgressAsync( Guid approvalRecordId, Guid currentUserId )
+        public async Task<RecordCompletionResponse> ApproveProgressAsync( Guid approvalRecordId, Guid currentUserId, CancellationToken cancellationToken )
         {
             var response = new RecordCompletionResponse();
 
-            var approvalRecord = await _repo.GetRankApprovalByIdAsync( approvalRecordId );
+            var approvalRecord = await _repo.GetRankApprovalByIdAsync( approvalRecordId, cancellationToken );
             if ( approvalRecord != null )
             {
-                if ( !await _userProvider.UserIsRelatedToWarrior( currentUserId, approvalRecord.UserId ) )
+                if ( !await _userProvider.UserIsRelatedToWarrior( currentUserId, approvalRecord.UserId, cancellationToken ) )
                 {
                     response.Success = false;
                     response.Error = "Invalid user was supplied for status update";
                 }
                 else if ( !approvalRecord.ApprovedAt.HasValue )
                 {
-                    var ss = await _repo.GetUnapprovedRankStatusesAsync( approvalRecord.RankId, approvalRecord.UserId );
-                    var relatedRingsAndCrossesAreApproved = await RpHelpers.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( approvalRecord.RankId, ss.Select( s => s.RankRequirementId ), approvalRecord.UserId );
+                    var ss = await _repo.GetUnapprovedRankStatusesAsync( approvalRecord.RankId, approvalRecord.UserId, cancellationToken );
+                    var relatedRingsAndCrossesAreApproved = await RpHelpers.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( approvalRecord.RankId, ss.Select( s => s.RankRequirementId ), approvalRecord.UserId, cancellationToken );
                     if ( relatedRingsAndCrossesAreApproved )
                     {
                         var currentTime = _dateTimeProvider.GetCurrentDateTime();
@@ -201,7 +202,7 @@ namespace WarriorsGuild.Ranks
                             s.GuardianCompleted = currentTime;
                         }
                         approvalRecord.ApprovedAt = currentTime;
-                        await _uow.SaveChangesAsync();
+                        await _uow.SaveChangesAsync( cancellationToken );
                         response.Success = true;
                     }
                     else
@@ -224,21 +225,21 @@ namespace WarriorsGuild.Ranks
             return response;
         }
 
-        public async Task MarkGuardianReviewedAsync( RankStatus existingChild )
+        public async Task MarkGuardianReviewedAsync( RankStatus existingChild, CancellationToken cancellationToken )
         {
             existingChild.GuardianCompleted = DateTime.UtcNow;
             _repo.Update( existingChild );
-            await _uow.SaveChangesAsync();
+            await _uow.SaveChangesAsync( cancellationToken );
         }
 
 
 
-        public async Task NotifyGuardiansOfRequestForPromotion( Rank rank, int totalCompleted, Guid userIdForStatuses )
+        public async Task NotifyGuardiansOfRequestForPromotion( Rank rank, int totalCompleted, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             try
             {
-                var guardians = await _accountRepo.GetGuardianEmailsForWarriorAsync( userIdForStatuses );
-                var user = await _accountRepo.GetUserByIdAsync( userIdForStatuses );
+                var guardians = await _accountRepo.GetGuardianEmailsForWarriorAsync( userIdForStatuses, cancellationToken );
+                var user = await _accountRepo.GetUserByIdAsync( userIdForStatuses, cancellationToken );
                 if ( guardians.Length == 0 || user == null )
                     return;
                 var requesting = totalCompleted == 100 ? "Round Table" : "Promotion";
@@ -246,7 +247,7 @@ namespace WarriorsGuild.Ranks
                 var displayName = $"{user.FirstName} {user.LastName?.Substring( 0, 1 ) ?? ""}.";
                 var htmlBody = $@"<h1>{displayName} is requesting a {requesting}</h1><br /><br /><p>He has completed <span style='font-weight: bold'>{totalCompleted}%</span> of <span style='font-weight: bold'>{rank.Name}</span> and is requesting a <span style='font-weight: bold'>{requesting}</span></p>
                                 <a style='color:#af111c' href='{string.Format( "{0}://{1}", httpReq.Scheme, httpReq.Host )}'>Click Here</a> to review.";
-                await emailProvider.SendAsync( $"{displayName} requesting {requesting}", htmlBody, guardians, EmailView.Generic );
+                await emailProvider.SendAsync( $"{displayName} requesting {requesting}", htmlBody, guardians, EmailView.Generic, cancellationToken );
             }
             catch ( Exception ex )
             {
@@ -254,17 +255,17 @@ namespace WarriorsGuild.Ranks
             }
         }
 
-        private async Task NotifyWarriorOfReturnedRequest( RankApproval status, Guid guardianUserId )
+        private async Task NotifyWarriorOfReturnedRequest( RankApproval status, Guid guardianUserId, CancellationToken cancellationToken )
         {
             try
             {
-                var warriorUser = await _accountRepo.GetUserByIdAsync( status.UserId );
+                var warriorUser = await _accountRepo.GetUserByIdAsync( status.UserId, cancellationToken );
                 var warriors = warriorUser != null ? new[] { warriorUser.Email } : Array.Empty<string>();
-                var user = await _accountRepo.GetUserByIdAsync( guardianUserId );
+                var user = await _accountRepo.GetUserByIdAsync( guardianUserId, cancellationToken );
                 var htmlBody = user != null
                     ? $"<p><span style='font-weight: bold'>{user.FirstName} {user.LastName.Substring( 0, 1 )}.</span> has returned your <span style='font-weight: bold'>{status.Rank.Name}</span> request for promotion</p><p>{status.ReturnedReason}</p>"
                     : $"<p>Your <span style='font-weight: bold'>{status.Rank.Name}</span> request for promotion has been returned</p><p>{status.ReturnedReason}</p>";
-                await emailProvider.SendAsync( user != null ? $"{user.FirstName} {user.LastName.Substring( 0, 1 )} returned request for promotion" : "Request for promotion returned", htmlBody, warriors, EmailView.Generic );
+                await emailProvider.SendAsync( user != null ? $"{user.FirstName} {user.LastName.Substring( 0, 1 )} returned request for promotion" : "Request for promotion returned", htmlBody, warriors, EmailView.Generic, cancellationToken );
             }
             catch ( Exception ex )
             {

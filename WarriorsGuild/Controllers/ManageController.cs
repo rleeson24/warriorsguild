@@ -276,7 +276,7 @@ namespace WarriorsGuild.Controllers
                 {
                     await signInManager.SignInAsync( user, isPersistent: false );
                 }
-                var passwordChangedEmailSent = await emailSendHelper.TrySendAsync( "Warrior's Guild - Password Changed", null, user.Email, EmailView.PasswordResetConfirmation, "Failed to send password changed email" );
+                var passwordChangedEmailSent = await emailSendHelper.TrySendAsync( "Warrior's Guild - Password Changed", null, user.Email, EmailView.PasswordResetConfirmation, "Failed to send password changed email", HttpContext.RequestAborted );
                 if ( !passwordChangedEmailSent )
                 {
                     TempData[ "StatusWarning" ] = "Your password has been changed, but the confirmation email could not be sent.";

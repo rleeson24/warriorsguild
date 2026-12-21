@@ -24,23 +24,23 @@ namespace WarriorsGuild.Areas.Products
             return _guildDbContext.MailingList.AsNoTracking();
         }
 
-        public async Task<MailingListEntry> GetMailingListEntry( string id )
+        public async Task<MailingListEntry> GetMailingListEntry( string id, CancellationToken cancellationToken )
         {
-            return await _guildDbContext.MailingList.FindAsync( id );
+            return await _guildDbContext.MailingList.FindAsync( new object[] { id }, cancellationToken );
         }
 
-        public async Task<MailingListEntry> GetMailingListEntryByEmail( string emailAddress )
+        public async Task<MailingListEntry> GetMailingListEntryByEmail( string emailAddress, CancellationToken cancellationToken )
         {
-            return await _guildDbContext.MailingList.FirstOrDefaultAsync( m => m.EmailAddress == emailAddress );
+            return await _guildDbContext.MailingList.FirstOrDefaultAsync( m => m.EmailAddress == emailAddress, cancellationToken );
         }
 
-        public async Task<MailingListEntry> PutMailingListEntry( string id, MailingListEntry mailingListEntry )
+        public async Task<MailingListEntry> PutMailingListEntry( string id, MailingListEntry mailingListEntry, CancellationToken cancellationToken )
         {
             _guildDbContext.Entry( mailingListEntry ).State = EntityState.Modified;
 
             try
             {
-                await _guildDbContext.SaveChangesAsync();
+                await _guildDbContext.SaveChangesAsync( cancellationToken );
             }
             catch ( DbUpdateConcurrencyException )
             {
@@ -57,13 +57,13 @@ namespace WarriorsGuild.Areas.Products
             return mailingListEntry;
         }
 
-        public async Task<MailingListEntry> PostMailingListEntry( MailingListEntry mailingListEntry )
+        public async Task<MailingListEntry> PostMailingListEntry( MailingListEntry mailingListEntry, CancellationToken cancellationToken )
         {
             _guildDbContext.MailingList.Add( mailingListEntry );
 
             try
             {
-                await _guildDbContext.SaveChangesAsync();
+                await _guildDbContext.SaveChangesAsync( cancellationToken );
             }
             catch ( DbUpdateException )
             {
@@ -80,14 +80,14 @@ namespace WarriorsGuild.Areas.Products
             return mailingListEntry;
         }
 
-        public async Task DeleteMailingListEntry( MailingListEntry entry )
+        public async Task DeleteMailingListEntry( MailingListEntry entry, CancellationToken cancellationToken )
         {
             _guildDbContext.Entry( entry ).CurrentValues.SetValues( new { Subscribed = false } );
-            await _guildDbContext.SaveChangesAsync();
+            await _guildDbContext.SaveChangesAsync( cancellationToken );
         }
 
 
-        public async Task<PostFreeReportResponse> PostFreeReportRequest( string emailAddress )
+        public async Task<PostFreeReportResponse> PostFreeReportRequest( string emailAddress, CancellationToken cancellationToken )
         {
             var response = new PostFreeReportResponse();
 
@@ -95,39 +95,39 @@ namespace WarriorsGuild.Areas.Products
             _guildDbContext.MailingList.Add( mailingListEntry );
             _guildDbContext.SaveChanges();
 
-            await SendReport( emailAddress, mailingListEntry );
+            await SendReport( emailAddress, mailingListEntry, cancellationToken );
             return response;
         }
 
 
-        public async Task<PostFreeReportResponse> PostFreeReportRequest( MailingListEntry entry )
+        public async Task<PostFreeReportResponse> PostFreeReportRequest( MailingListEntry entry, CancellationToken cancellationToken )
         {
             var response = new PostFreeReportResponse();
-            await SendReport( entry.EmailAddress, entry );
+            await SendReport( entry.EmailAddress, entry, cancellationToken );
             return response;
         }
 
-        private async Task SendReport( string emailAddress, MailingListEntry mailingListEntry )
+        private async Task SendReport( string emailAddress, MailingListEntry mailingListEntry, CancellationToken cancellationToken )
         {
             var message = new EmailMessage();
             message.DisplayName = emailAddress;
             message.Recipients = new[] { emailAddress };
             message.Subject = "Warrior's Guild - Free Report";
             message.TextBody = "You must have an HTML compatible email client to view the report";
-            message.HtmlBody = await EmailProvider.RenderEmailViewToStringAsync( EmailView.FreeReport, null );
-            await EmailProvider.SendAsync( message );
+            message.HtmlBody = await EmailProvider.RenderEmailViewToStringAsync( EmailView.FreeReport, null, cancellationToken );
+            await EmailProvider.SendAsync( message, cancellationToken );
             _guildDbContext.Entry( mailingListEntry ).Entity.FreeReportSent = true;
             _guildDbContext.SaveChanges();
         }
 
 
-        public async Task Unsubscribe( string emailAddress )
+        public async Task Unsubscribe( string emailAddress, CancellationToken cancellationToken )
         {
-            var entry = await _guildDbContext.MailingList.FirstOrDefaultAsync( e => e.EmailAddress.ToLower() == emailAddress.ToLower() );
+            var entry = await _guildDbContext.MailingList.FirstOrDefaultAsync( e => e.EmailAddress.ToLower() == emailAddress.ToLower(), cancellationToken );
             if ( entry != null )
             {
                 _guildDbContext.Entry( entry ).Entity.Subscribed = false;
-                await _guildDbContext.SaveChangesAsync();
+                await _guildDbContext.SaveChangesAsync( cancellationToken );
             }
         }
 

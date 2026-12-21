@@ -45,6 +45,7 @@ namespace WarriorsGuild.Helpers.Filters
 
         public async Task OnResultExecutionAsync( ResultExecutingContext filterContext, ResultExecutionDelegate next )
         {
+            var cancellationToken = filterContext.HttpContext.RequestAborted;
             var controller = filterContext.Controller as Controller;
 
             //Do not load the ViewBag on ApiControllers
@@ -57,8 +58,8 @@ namespace WarriorsGuild.Helpers.Filters
                     if ( filterContext.HttpContext.User?.Identity != null && filterContext.HttpContext.User.Identity.IsAuthenticated )
                     {
                         var myUserId = _userProvider.GetMyUserId( filterContext.HttpContext.User );
-                        await LoadCovenantCookie( filterContext, myUserId.ToString(), actionName );
-                        await LoadGuardianCookies( filterContext, myUserId.ToString(), actionName );
+                        await LoadCovenantCookie( filterContext, myUserId.ToString(), actionName, cancellationToken );
+                        await LoadGuardianCookies( filterContext, myUserId.ToString(), actionName, cancellationToken );
                         if ( filterContext.HttpContext.User.IsInRole( "Guardian" ) )
                         {
                             //var lastRetrievedSons = sessionManager.LastRetrievedWarriors;
@@ -66,15 +67,15 @@ namespace WarriorsGuild.Helpers.Filters
                             //if ( warriorsInSession == null || !lastRetrievedSons.HasValue || lastRetrievedSons.Value <= DateTime.UtcNow.AddMinutes( -30 ) )
                             //{
                             warriorsInSession = new List<WarriorDropDownItem>();
-                            var user = await _dbContext.Users.AsNoTrackingWithIdentityResolution().Where( u => u.Id == myUserId.ToString() ).Include( u => u.ChildUsers ).FirstAsync();
+                            var user = await _dbContext.Users.AsNoTrackingWithIdentityResolution().Where( u => u.Id == myUserId.ToString() ).Include( u => u.ChildUsers ).FirstAsync( cancellationToken );
                             var warriors = user.ChildUsers;
                             if ( warriors != null )
                             {
                                 foreach ( var w in warriors )
                                 {
-                                    var needsRankApproval = await rankApprovalsProvider.GetPendingApprovalsAsync( Guid.Parse( w.Id ) );
-                                    var needsRingApproval = await ringsProvider.GetPendingApprovalsAsync( Guid.Parse( w.Id ) );
-                                    var needsCrossApproval = await crossProvider.GetPendingApprovalsAsync( Guid.Parse( w.Id ) );
+                                    var needsRankApproval = await rankApprovalsProvider.GetPendingApprovalsAsync( Guid.Parse( w.Id ), cancellationToken );
+                                    var needsRingApproval = await ringsProvider.GetPendingApprovalsAsync( Guid.Parse( w.Id ), cancellationToken );
+                                    var needsCrossApproval = await crossProvider.GetPendingApprovalsAsync( Guid.Parse( w.Id ), cancellationToken );
                                     var warriorVM = new WarriorDropDownItem
                                     {
                                         Id = w.Id,
@@ -93,7 +94,7 @@ namespace WarriorsGuild.Helpers.Filters
                             //        sessionManager.UserIdForStatuses = warriorsInSession.FirstOrDefault()?.Id;
                             //    }
                         }
-                        var userSub = await _subscriptionRepository.GetMySubscriptionAsync( myUserId.ToString() );
+                        var userSub = await _subscriptionRepository.GetMySubscriptionAsync( myUserId.ToString(), cancellationToken );
                         var hasActiveSubscription = false;
                         var isPayingParty = false;
                         //if ( userSub != null )
@@ -118,14 +119,14 @@ namespace WarriorsGuild.Helpers.Filters
             await next();
         }
 
-        private async Task LoadCovenantCookie( ResultExecutingContext filterContext, string myUserId, string actionName )
+        private async Task LoadCovenantCookie( ResultExecutingContext filterContext, string myUserId, string actionName, CancellationToken cancellationToken )
         {
             if ( actionName != "introandcovenant" )
             {
                 var covenantCookie = filterContext.HttpContext.Request.Cookies[ "Covenant" ];
                 if ( covenantCookie == null && filterContext.HttpContext.User.IsInRole( "Warrior" ) )
                 {
-                    var hasBeenSigned = await covenantProvider.ContractHasBeenSigned( new Guid( myUserId ) );
+                    var hasBeenSigned = await covenantProvider.ContractHasBeenSigned( new Guid( myUserId ), cancellationToken );
                     if ( !hasBeenSigned )
                     {
                         filterContext.HttpContext.Response.Redirect( @"/Dashboard/IntroAndCovenant" );
@@ -138,7 +139,7 @@ namespace WarriorsGuild.Helpers.Filters
             }
         }
 
-        private async Task LoadGuardianCookies( ResultExecutingContext filterContext, string myUserId, string actionName )
+        private async Task LoadGuardianCookies( ResultExecutingContext filterContext, string myUserId, string actionName, CancellationToken cancellationToken )
         {
             var isGuardian = filterContext.HttpContext.User.IsInRole( "Guardian" );
             if ( isGuardian )
@@ -148,7 +149,7 @@ namespace WarriorsGuild.Helpers.Filters
                     var covenantCookie = filterContext.HttpContext.Request.Cookies[ "GuardianIntroVideo" ];
                     if ( covenantCookie == null )
                     {
-                        var hasBeenSigned = await _guardianIntroProvider.GuardianHasWatchedIntroVideo( new Guid( myUserId ) );
+                        var hasBeenSigned = await _guardianIntroProvider.GuardianHasWatchedIntroVideo( new Guid( myUserId ), cancellationToken );
                         if ( !hasBeenSigned )
                         {
                             filterContext.HttpContext.Response.Redirect( @"/Dashboard/GuardianIntro" );

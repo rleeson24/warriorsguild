@@ -16,45 +16,46 @@ using WarriorsGuild.Email;
 using WarriorsGuild.Models;
 using WarriorsGuild.Storage;
 using WarriorsGuild.Storage.Models;
+using System.Threading;
 
 namespace WarriorsGuild.Crosses
 {
     public interface ICrossProvider
     {
-        Task<CrossViewModel> GetAsync( Guid id, Guid userIdForStatuses );
-        Task<IEnumerable<Cross>> ListAsync( Guid userIdForStatuses );
-        Task<IEnumerable<CrossQuestionViewModel>> GetQuestionsAsync( Guid crossId, Guid userIdForStatuses );
-        Task<CrossViewModel> GetPublicAsync();
-        Task<IEnumerable<Cross>> GetCompletedAsync( Guid userIdForStatuses );
-        Task<Cross> AddAsync( CreateCrossModel input );
-        Task UpdateAsync( Guid crossId, Cross cross );
+        Task<CrossViewModel> GetAsync( Guid id, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<IEnumerable<Cross>> ListAsync( Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<IEnumerable<CrossQuestionViewModel>> GetQuestionsAsync( Guid crossId, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<CrossViewModel> GetPublicAsync( CancellationToken cancellationToken );
+        Task<IEnumerable<Cross>> GetCompletedAsync( Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<Cross> AddAsync( CreateCrossModel input, CancellationToken cancellationToken );
+        Task UpdateAsync( Guid crossId, Cross cross, CancellationToken cancellationToken );
         //Task SaveQuestionsAsync( Guid id, IEnumerable<CrossQuestion> questions );
-        Task SaveAnswersAsync( Guid crossId, Guid userId, IEnumerable<CrossAnswerViewModel> answer );
-        Task<Cross> DeleteAsync( Guid crossId );
-        Task<IEnumerable<Cross>> UpdateOrderAsync( IEnumerable<GoalIndexEntry> request );
-        Task<FileDetail> GetImageAsync( Guid crossId );
-        Task UploadImageAsync( Guid crossId, string fileExtension, string localFileName, string mediaType );
-        Task<CrossApproval> CompleteAsync( Guid crossId, Guid userId, CrossAnswerViewModel[] answers );
-        Task<CrossApproval> CompleteDayAsync( Guid crossId, Guid userId, CrossAnswerViewModel[] answers, Guid dayId );
-        Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsAsync( Guid id );
-        Task<bool> ReturnAsync( Guid crossId, Guid userId, string userReason );
-        Task<CrossApproval> GetApprovalByIdAsync( int approvalRecordId );
-        Task ConfirmCompleteAsync( int crossId, Guid userId );
-        Task<IEnumerable<UnassignedCrossViewModel>> GetUnassignedPendingOrApproved( Guid userIdForStatuses );
-        Task UploadGuideAsync( Guid crossId, string fileExtension, byte[] file, string mediaType );
-        Task<FileDetail> GetGuideAsync( Guid crossId );
-        Task<IEnumerable<PinnedCross>> GetActivePinnedCrosses( Guid userIdForStatuses );
-        Task PinAsync( Guid crossId, Guid userIdForStatuses );
-        Task UnpinAsync( Guid crossId, Guid userIdForStatuses );
-        Task SaveAnswersAsync( Guid crossId, Guid dayId, Guid guid, CrossAnswerViewModel[] answers );
-        Task<IEnumerable<CrossDayViewModel>> SaveDaysAsync( Guid crossId, IEnumerable<CrossDayViewModel> days );
-        Task<IEnumerable<CrossDayViewModel>> GetDaysAsync( Guid crossId, Guid userId );
-        Task<IEnumerable<CrossQuestionViewModel>> GetTemplateQuestions( string templateName );
-        Task<bool> ReturnDay( Guid crossId, Guid dayId, Guid guid, string userReason );
-        Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsByCrossAsync( Guid crossId, Guid userId );
-        Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses );
-        Task NotifyGuardiansForFiresideChat( Guid crossId, Guid userId );
-        Task<IEnumerable<UnassignedCrossViewModel>> GetUnassigned();
+        Task SaveAnswersAsync( Guid crossId, Guid userId, IEnumerable<CrossAnswerViewModel> answer, CancellationToken cancellationToken );
+        Task<Cross> DeleteAsync( Guid crossId, CancellationToken cancellationToken );
+        Task<IEnumerable<Cross>> UpdateOrderAsync( IEnumerable<GoalIndexEntry> request, CancellationToken cancellationToken );
+        Task<FileDetail> GetImageAsync( Guid crossId, CancellationToken cancellationToken );
+        Task UploadImageAsync( Guid crossId, string fileExtension, string localFileName, string mediaType, CancellationToken cancellationToken );
+        Task<CrossApproval> CompleteAsync( Guid crossId, Guid userId, CrossAnswerViewModel[] answers, CancellationToken cancellationToken );
+        Task<CrossApproval> CompleteDayAsync( Guid crossId, Guid userId, CrossAnswerViewModel[] answers, Guid dayId, CancellationToken cancellationToken );
+        Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsAsync( Guid id, CancellationToken cancellationToken );
+        Task<bool> ReturnAsync( Guid crossId, Guid userId, string userReason, CancellationToken cancellationToken );
+        Task<CrossApproval> GetApprovalByIdAsync( int approvalRecordId, CancellationToken cancellationToken );
+        Task ConfirmCompleteAsync( int crossId, Guid userId, CancellationToken cancellationToken );
+        Task<IEnumerable<UnassignedCrossViewModel>> GetUnassignedPendingOrApproved( Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task UploadGuideAsync( Guid crossId, string fileExtension, byte[] file, string mediaType, CancellationToken cancellationToken );
+        Task<FileDetail> GetGuideAsync( Guid crossId, CancellationToken cancellationToken );
+        Task<IEnumerable<PinnedCross>> GetActivePinnedCrosses( Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task PinAsync( Guid crossId, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task UnpinAsync( Guid crossId, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task SaveAnswersAsync( Guid crossId, Guid dayId, Guid guid, CrossAnswerViewModel[] answers, CancellationToken cancellationToken );
+        Task<IEnumerable<CrossDayViewModel>> SaveDaysAsync( Guid crossId, IEnumerable<CrossDayViewModel> days, CancellationToken cancellationToken );
+        Task<IEnumerable<CrossDayViewModel>> GetDaysAsync( Guid crossId, Guid userId, CancellationToken cancellationToken );
+        Task<IEnumerable<CrossQuestionViewModel>> GetTemplateQuestions( string templateName, CancellationToken cancellationToken );
+        Task<bool> ReturnDay( Guid crossId, Guid dayId, Guid guid, string userReason, CancellationToken cancellationToken );
+        Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsByCrossAsync( Guid crossId, Guid userId, CancellationToken cancellationToken );
+        Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task NotifyGuardiansForFiresideChat( Guid crossId, Guid userId, CancellationToken cancellationToken );
+        Task<IEnumerable<UnassignedCrossViewModel>> GetUnassigned( CancellationToken cancellationToken );
     }
 
     public class CrossProvider : ICrossProvider
@@ -79,23 +80,23 @@ namespace WarriorsGuild.Crosses
             Logger = logger;
         }
 
-        public async Task<IEnumerable<Cross>> ListAsync( Guid userIdForStatuses )
+        public async Task<IEnumerable<Cross>> ListAsync( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Repo.GetListAsync( userIdForStatuses );
+            return await Repo.GetListAsync( userIdForStatuses, cancellationToken );
         }
 
-        public async Task<CrossViewModel> GetPublicAsync()
+        public async Task<CrossViewModel> GetPublicAsync( CancellationToken cancellationToken )
         {
-            return CrossMapper.MapToViewModel( await Repo.GetPublicAsync() );
+            return CrossMapper.MapToViewModel( await Repo.GetPublicAsync( cancellationToken ) );
         }
 
-        public async Task<IEnumerable<UnassignedCrossViewModel>> GetUnassigned()
+        public async Task<IEnumerable<UnassignedCrossViewModel>> GetUnassigned( CancellationToken cancellationToken )
         {
             var crosses = await Repo.Crosses.AsNoTracking().GroupJoin( _dbContext.RankCrosses, c => c.Id, rc => rc.CrossId, ( c, rc ) => new
             {
                 Cross = c,
                 R = rc
-            } ).SelectMany( c => c.R.DefaultIfEmpty(), ( x, y ) => new { x.Cross, IsUsed = y != null } ).Where( c => !c.IsUsed ).Select( c => c.Cross ).ToArrayAsync();
+            } ).SelectMany( c => c.R.DefaultIfEmpty(), ( x, y ) => new { x.Cross, IsUsed = y != null } ).Where( c => !c.IsUsed ).Select( c => c.Cross ).ToArrayAsync( cancellationToken );
             return crosses.Select( ra => new UnassignedCrossViewModel()
             {
                 Name = ra.Name,
@@ -105,9 +106,9 @@ namespace WarriorsGuild.Crosses
             } ).ToArray();
         }
 
-        public async Task<IEnumerable<UnassignedCrossViewModel>> GetUnassignedPendingOrApproved( Guid userIdForStatuses )
+        public async Task<IEnumerable<UnassignedCrossViewModel>> GetUnassignedPendingOrApproved( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            var rings = await _dbContext.CrossApprovals.AsNoTracking().Include( ra => ra.Cross ).Where( ra => ra.UserId == userIdForStatuses && !ra.DayId.HasValue && ra.ApprovedAt.HasValue ).ToArrayAsync();
+            var rings = await _dbContext.CrossApprovals.AsNoTracking().Include( ra => ra.Cross ).Where( ra => ra.UserId == userIdForStatuses && !ra.DayId.HasValue && ra.ApprovedAt.HasValue ).ToArrayAsync( cancellationToken );
             return rings.Select( ra => new UnassignedCrossViewModel()
             {
                 Name = ra.Cross.Name,
@@ -117,24 +118,24 @@ namespace WarriorsGuild.Crosses
             } ).ToArray();
         }
 
-        public async Task<IEnumerable<Cross>> GetCompletedAsync( Guid userIdForStatuses )
+        public async Task<IEnumerable<Cross>> GetCompletedAsync( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Repo.GetCompletedAsync( userIdForStatuses );
+            return await Repo.GetCompletedAsync( userIdForStatuses, cancellationToken );
         }
 
-        public async Task<CrossViewModel> GetAsync( Guid crossId, Guid userIdForStatuses )
+        public async Task<CrossViewModel> GetAsync( Guid crossId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Repo.GetAsync( crossId, userIdForStatuses );
+            return await Repo.GetAsync( crossId, userIdForStatuses, cancellationToken );
         }
 
-        public async Task<IEnumerable<CrossQuestionViewModel>> GetQuestionsAsync( Guid crossId, Guid userIdForStatuses )
+        public async Task<IEnumerable<CrossQuestionViewModel>> GetQuestionsAsync( Guid crossId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Repo.GetQuestionsAsync( crossId, userIdForStatuses );
+            return await Repo.GetQuestionsAsync( crossId, userIdForStatuses, cancellationToken );
         }
 
-        public async Task UpdateAsync( Guid crossId, Cross cross )
+        public async Task UpdateAsync( Guid crossId, Cross cross, CancellationToken cancellationToken )
         {
-            await Repo.UpdateCrossAsync( crossId, cross );
+            await Repo.UpdateCrossAsync( crossId, cross, cancellationToken );
         }
 
         //public async Task SaveQuestionsAsync( Guid id, IEnumerable<CrossQuestion> questions )
@@ -142,21 +143,21 @@ namespace WarriorsGuild.Crosses
         //    await Repo.UpdateQuestionsAsync( id, questions );
         //}
 
-        public async Task SaveAnswersAsync( Guid crossId, Guid userId, IEnumerable<CrossAnswerViewModel> answers )
+        public async Task SaveAnswersAsync( Guid crossId, Guid userId, IEnumerable<CrossAnswerViewModel> answers, CancellationToken cancellationToken )
         {
-            await Repo.SaveAnswersAsync( crossId, answers.Select( a => new CrossAnswer() { CrossId = crossId, CrossQuestionId = a.CrossQuestionId, Answer = a.Answer, UserId = userId } ) );
+            await Repo.SaveAnswersAsync( crossId, answers.Select( a => new CrossAnswer() { CrossId = crossId, CrossQuestionId = a.CrossQuestionId, Answer = a.Answer, UserId = userId } ), cancellationToken );
         }
 
-        public async Task SaveAnswersAsync( Guid crossId, Guid dayId, Guid userId, CrossAnswerViewModel[] answers )
+        public async Task SaveAnswersAsync( Guid crossId, Guid dayId, Guid userId, CrossAnswerViewModel[] answers, CancellationToken cancellationToken )
         {
-            await Repo.SaveDayAnswersAsync( crossId, dayId, userId, answers.Select( a => new CrossDayAnswer() { CrossId = crossId, DayId = dayId, QuestionId = a.CrossQuestionId, Answer = a.Answer, UserId = userId } ) );
-            await Repo.SaveDayStatusIfNotExists( crossId, dayId, userId );
+            await Repo.SaveDayAnswersAsync( crossId, dayId, userId, answers.Select( a => new CrossDayAnswer() { CrossId = crossId, DayId = dayId, QuestionId = a.CrossQuestionId, Answer = a.Answer, UserId = userId } ), cancellationToken );
+            await Repo.SaveDayStatusIfNotExists( crossId, dayId, userId, cancellationToken );
 
         }
 
-        public async Task<Cross> AddAsync( CreateCrossModel input )
+        public async Task<Cross> AddAsync( CreateCrossModel input, CancellationToken cancellationToken )
         {
-            var crossCount = await Repo.GetCountAsync();
+            var crossCount = await Repo.GetCountAsync( cancellationToken );
             var cross = new Cross()
             {
                 Id = Guid.NewGuid(),
@@ -178,79 +179,79 @@ namespace WarriorsGuild.Crosses
                 //new CrossQuestion() { CrossId = cross.Id, Text = "What is one thing that I am grateful for today?" },
                 //new CrossQuestion() { CrossId = cross.Id, Text = "Who is one person I can pray for and how can I pray for them?" }
             };
-            return await Repo.AddAsync( cross );
+            return await Repo.AddAsync( cross, cancellationToken );
         }
 
-        public async Task<Cross> DeleteAsync( Guid crossId )
+        public async Task<Cross> DeleteAsync( Guid crossId, CancellationToken cancellationToken )
         {
-            return await Repo.DeleteAsync( crossId );
+            return await Repo.DeleteAsync( crossId, cancellationToken );
         }
 
-        public async Task<IEnumerable<Cross>> UpdateOrderAsync( IEnumerable<GoalIndexEntry> request )
+        public async Task<IEnumerable<Cross>> UpdateOrderAsync( IEnumerable<GoalIndexEntry> request, CancellationToken cancellationToken )
         {
-            return await Repo.UpdateOrderAsync( request );
+            return await Repo.UpdateOrderAsync( request, cancellationToken );
         }
 
-        public async Task UploadImageAsync( Guid crossId, string fileExtension, string f, string mediaType )
+        public async Task UploadImageAsync( Guid crossId, string fileExtension, string f, string mediaType, CancellationToken cancellationToken )
         {
-            //var uploadedFileResult = await FileProvider.UploadFileAsync( WarriorsGuildFileType.CrossImage, file, crossId.ToString(), mediaType );
-            await Repo.SetHasImageAsync( crossId, fileExtension );
+            //var uploadedFileResult = await FileProvider.UploadFileAsync( WarriorsGuildFileType.CrossImage, file, crossId.ToString(), mediaType, cancellationToken );
+            await Repo.SetHasImageAsync( crossId, fileExtension, cancellationToken );
         }
 
-        public async Task<FileDetail> GetImageAsync( Guid crossId )
+        public async Task<FileDetail> GetImageAsync( Guid crossId, CancellationToken cancellationToken )
         {
-            var fileResult = await FileProvider.DownloadFile( WarriorsGuildFileType.CrossImage, crossId.ToString() );
+            var fileResult = await FileProvider.DownloadFile( WarriorsGuildFileType.CrossImage, crossId.ToString(), cancellationToken );
             return new FileDetail( fileResult.FilePathToServe, null, fileResult.ContentType );
         }
 
-        public async Task UploadGuideAsync( Guid crossId, string fileExtension, byte[] file, string mediaType )
+        public async Task UploadGuideAsync( Guid crossId, string fileExtension, byte[] file, string mediaType, CancellationToken cancellationToken )
         {
-            var uploadedFileResult = await FileProvider.UploadFileAsync( WarriorsGuildFileType.Guide, file, crossId.ToString(), mediaType );
-            await Repo.SetHasGuideAsync( crossId, fileExtension );
+            var uploadedFileResult = await FileProvider.UploadFileAsync( WarriorsGuildFileType.Guide, file, crossId.ToString(), mediaType, cancellationToken );
+            await Repo.SetHasGuideAsync( crossId, fileExtension, cancellationToken );
         }
 
-        public async Task<FileDetail> GetGuideAsync( Guid crossId )
+        public async Task<FileDetail> GetGuideAsync( Guid crossId, CancellationToken cancellationToken )
         {
-            var fileResult = await FileProvider.DownloadFile( WarriorsGuildFileType.Guide, crossId.ToString() );
-            var cross = await _dbContext.Crosses.AsNoTracking().SingleOrDefaultAsync( r => r.Id == crossId && r.GuideUploaded.HasValue );
+            var fileResult = await FileProvider.DownloadFile( WarriorsGuildFileType.Guide, crossId.ToString(), cancellationToken );
+            var cross = await _dbContext.Crosses.AsNoTracking().SingleOrDefaultAsync( r => r.Id == crossId && r.GuideUploaded.HasValue, cancellationToken );
             return new FileDetail( fileResult.FilePathToServe, cross?.Name + cross?.GuideFileExtension, fileResult.ContentType );
         }
 
-        public async Task<CrossApproval> CompleteDayAsync( Guid crossId, Guid userId, CrossAnswerViewModel[] answers, Guid dayId )
+        public async Task<CrossApproval> CompleteDayAsync( Guid crossId, Guid userId, CrossAnswerViewModel[] answers, Guid dayId, CancellationToken cancellationToken )
         {
             CrossApproval result = null;
-            var status = (await Repo.GetApprovalRecords( crossId, userId )).SingleOrDefault( s => s.DayId == dayId );
+            var status = (await Repo.GetApprovalRecords( crossId, userId, cancellationToken )).SingleOrDefault( s => s.DayId == dayId );
             if ( status == null )
             {
-                await SaveAnswersAsync( crossId, dayId, userId, answers );
-                await Repo.SaveDayStatusIfNotExists( crossId, dayId, userId );
-                if ( (await Repo.GetDay( dayId )).IsCheckpoint )
+                await SaveAnswersAsync( crossId, dayId, userId, answers, cancellationToken );
+                await Repo.SaveDayStatusIfNotExists( crossId, dayId, userId, cancellationToken );
+                if ( (await Repo.GetDay( dayId, cancellationToken )).IsCheckpoint )
                 {
-                    result = await Repo.MarkDayCompleteAsync( crossId, userId, dayId );
-                    await NotifyGuardiansForFiresideChat( crossId, userId );
+                    result = await Repo.MarkDayCompleteAsync( crossId, userId, dayId, cancellationToken );
+                    await NotifyGuardiansForFiresideChat( crossId, userId, cancellationToken );
                 }
             }
             return result;
         }
 
 
-        public async Task<CrossApproval> CompleteAsync( Guid crossId, Guid userId, CrossAnswerViewModel[] answers )
+        public async Task<CrossApproval> CompleteAsync( Guid crossId, Guid userId, CrossAnswerViewModel[] answers, CancellationToken cancellationToken )
         {
             CrossApproval result = null;
-            await Repo.SaveAnswersAsync( crossId, answers.Select( a => new CrossAnswer() { CrossId = crossId, CrossQuestionId = a.CrossQuestionId, Answer = a.Answer, UserId = userId } ) );
-            var approvalRecords = await Repo.GetApprovalRecords( crossId, userId );
+            await Repo.SaveAnswersAsync( crossId, answers.Select( a => new CrossAnswer() { CrossId = crossId, CrossQuestionId = a.CrossQuestionId, Answer = a.Answer, UserId = userId } ), cancellationToken );
+            var approvalRecords = await Repo.GetApprovalRecords( crossId, userId, cancellationToken );
             if ( approvalRecords.Any() && approvalRecords.All( a => a.ApprovedAt.HasValue ) )
             {
-                result = await Repo.MarkCompleteAsync( crossId, userId );
-                await NotifyGuardiansForFiresideChat( crossId, userId );
+                result = await Repo.MarkCompleteAsync( crossId, userId, cancellationToken );
+                await NotifyGuardiansForFiresideChat( crossId, userId, cancellationToken );
             }
             return result;
         }
 
 
-        public async Task<bool> ReturnAsync( Guid crossId, Guid userId, string userReason )
+        public async Task<bool> ReturnAsync( Guid crossId, Guid userId, string userReason, CancellationToken cancellationToken )
         {
-            var status = await _dbContext.CrossApprovals.Where( c => c.CrossId == crossId && c.DayId == null && c.UserId == userId && c.ApprovedAt.HasValue && !c.ReturnedTs.HasValue && !c.RecalledByWarriorTs.HasValue ).OrderByDescending( c => c.ApprovedAt ).FirstOrDefaultAsync();
+            var status = await _dbContext.CrossApprovals.Where( c => c.CrossId == crossId && c.DayId == null && c.UserId == userId && c.ApprovedAt.HasValue && !c.ReturnedTs.HasValue && !c.RecalledByWarriorTs.HasValue ).OrderByDescending( c => c.ApprovedAt ).FirstOrDefaultAsync( cancellationToken );
             if ( status == null )
             {
                 return false;
@@ -258,29 +259,29 @@ namespace WarriorsGuild.Crosses
 
             status.ReturnedTs = DateTime.UtcNow;
             status.ReturnedReason = userReason;
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             return true;
         }
 
-        public Task<CrossApproval> GetApprovalByIdAsync( int approvalRecordId )
+        public Task<CrossApproval> GetApprovalByIdAsync( int approvalRecordId, CancellationToken cancellationToken )
         {
-            return _dbContext.CrossApprovals.AsNoTracking().FirstOrDefaultAsync( c => c.Id == approvalRecordId );
+            return _dbContext.CrossApprovals.AsNoTracking().FirstOrDefaultAsync( c => c.Id == approvalRecordId, cancellationToken );
         }
 
-        public async Task ConfirmCompleteAsync( int crossId, Guid userId )
+        public async Task ConfirmCompleteAsync( int crossId, Guid userId, CancellationToken cancellationToken )
         {
-            var status = await _dbContext.CrossApprovals.Where( c => c.Id == crossId && c.UserId == userId && !c.ReturnedTs.HasValue && !c.RecalledByWarriorTs.HasValue ).FirstOrDefaultAsync();
+            var status = await _dbContext.CrossApprovals.Where( c => c.Id == crossId && c.UserId == userId && !c.ReturnedTs.HasValue && !c.RecalledByWarriorTs.HasValue ).FirstOrDefaultAsync( cancellationToken );
             if ( status != null )
             {
                 status.ApprovedAt = DateTime.UtcNow;
-                await _dbContext.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync( cancellationToken );
             }
         }
 
-        public async Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsAsync( Guid id )
+        public async Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsAsync( Guid id, CancellationToken cancellationToken )
         {
             var response = new List<PendingApprovalDetail>();
-            var approvalRecords = await _dbContext.CrossApprovals.AsNoTracking().Include( "Cross" ).Where( ra => ra.UserId == id && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue && !ra.ApprovedAt.HasValue ).ToArrayAsync();
+            var approvalRecords = await _dbContext.CrossApprovals.AsNoTracking().Include( "Cross" ).Where( ra => ra.UserId == id && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue && !ra.ApprovedAt.HasValue ).ToArrayAsync( cancellationToken );
             foreach ( var ar in approvalRecords )
             {
                 response.Add( new PendingApprovalDetail()
@@ -298,10 +299,10 @@ namespace WarriorsGuild.Crosses
             return response;
         }
 
-        public async Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsByCrossAsync( Guid crossId, Guid userId )
+        public async Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsByCrossAsync( Guid crossId, Guid userId, CancellationToken cancellationToken )
         {
             var response = new List<PendingApprovalDetail>();
-            var approvalRecords = await _dbContext.CrossApprovals.AsNoTracking().Include( "Cross" ).Where( ra => ra.CrossId == crossId && ra.UserId == userId && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue && !ra.ApprovedAt.HasValue ).ToArrayAsync();
+            var approvalRecords = await _dbContext.CrossApprovals.AsNoTracking().Include( "Cross" ).Where( ra => ra.CrossId == crossId && ra.UserId == userId && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue && !ra.ApprovedAt.HasValue ).ToArrayAsync( cancellationToken );
             foreach ( var ar in approvalRecords )
             {
                 response.Add( new PendingApprovalDetail()
@@ -320,40 +321,40 @@ namespace WarriorsGuild.Crosses
             return response;
         }
 
-        public async Task<IEnumerable<PinnedCross>> GetActivePinnedCrosses( Guid userIdForStatuses )
+        public async Task<IEnumerable<PinnedCross>> GetActivePinnedCrosses( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Repo.GetActivePinnedCrossesAsync( userIdForStatuses );
+            return await Repo.GetActivePinnedCrossesAsync( userIdForStatuses, cancellationToken );
         }
 
-        public async Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses )
+        public async Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Repo.GetPinnedCrosses( userIdForStatuses );
+            return await Repo.GetPinnedCrosses( userIdForStatuses, cancellationToken );
         }
 
-        public async Task PinAsync( Guid id, Guid userIdForStatuses )
+        public async Task PinAsync( Guid id, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            var ring = await Repo.GetAsync( id );
-            await Repo.PinAsync( new PinnedCross() { Cross = ring, UserId = userIdForStatuses } );
+            var ring = await Repo.GetAsync( id, cancellationToken );
+            await Repo.PinAsync( new PinnedCross() { Cross = ring, UserId = userIdForStatuses }, cancellationToken );
         }
 
-        public async Task UnpinAsync( Guid crossId, Guid userIdForStatuses )
+        public async Task UnpinAsync( Guid crossId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            var pinnedCross = await Repo.GetPinnedCross( userIdForStatuses, crossId );
+            var pinnedCross = await Repo.GetPinnedCross( userIdForStatuses, crossId, cancellationToken );
             if ( pinnedCross != null )
             {
-                await Repo.UnpinAsync( pinnedCross );
+                await Repo.UnpinAsync( pinnedCross, cancellationToken );
             }
         }
 
-        public async Task<IEnumerable<CrossDayViewModel>> SaveDaysAsync( Guid crossId, IEnumerable<CrossDayViewModel> dayVMs )
+        public async Task<IEnumerable<CrossDayViewModel>> SaveDaysAsync( Guid crossId, IEnumerable<CrossDayViewModel> dayVMs, CancellationToken cancellationToken )
         {
-            return await Repo.SaveDaysAsync( crossId, dayVMs );
+            return await Repo.SaveDaysAsync( crossId, dayVMs, cancellationToken );
         }
 
-        public async Task<IEnumerable<CrossDayViewModel>> GetDaysAsync( Guid crossId, Guid userId )
+        public async Task<IEnumerable<CrossDayViewModel>> GetDaysAsync( Guid crossId, Guid userId, CancellationToken cancellationToken )
         {
-            var days = await Repo.GetDays( crossId, userId );
-            //var statuses = await Repo.GetStatuses( crossId, userId );
+            var days = await Repo.GetDays( crossId, userId, cancellationToken );
+            //var statuses = await Repo.GetStatuses( crossId, userId, cancellationToken );
             //var result = new List<CrossDayViewModel>();
             //foreach ( var d in days )
             //{
@@ -363,14 +364,14 @@ namespace WarriorsGuild.Crosses
             return days;
         }
 
-        public async Task<IEnumerable<CrossQuestionViewModel>> GetTemplateQuestions( string templateName )
+        public async Task<IEnumerable<CrossQuestionViewModel>> GetTemplateQuestions( string templateName, CancellationToken cancellationToken )
         {
-            return await Repo.GetTemplateQuestions( templateName );
+            return await Repo.GetTemplateQuestions( templateName, cancellationToken );
         }
 
-        public async Task<bool> ReturnDay( Guid crossId, Guid dayId, Guid userId, string userReason )
+        public async Task<bool> ReturnDay( Guid crossId, Guid dayId, Guid userId, string userReason, CancellationToken cancellationToken )
         {
-            var status = await _dbContext.CrossApprovals.Where( c => c.CrossId == crossId && c.DayId == dayId && c.UserId == userId && c.ApprovedAt.HasValue && !c.ReturnedTs.HasValue && !c.RecalledByWarriorTs.HasValue ).OrderByDescending( c => c.ApprovedAt ).FirstOrDefaultAsync();
+            var status = await _dbContext.CrossApprovals.Where( c => c.CrossId == crossId && c.DayId == dayId && c.UserId == userId && c.ApprovedAt.HasValue && !c.ReturnedTs.HasValue && !c.RecalledByWarriorTs.HasValue ).OrderByDescending( c => c.ApprovedAt ).FirstOrDefaultAsync( cancellationToken );
             if ( status == null )
             {
                 return false;
@@ -378,21 +379,21 @@ namespace WarriorsGuild.Crosses
 
             status.ReturnedTs = DateTime.UtcNow;
             status.ReturnedReason = userReason;
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             return true;
         }
 
-        public Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsByCrossAsync( string userIdForStatuses )
+        public Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsByCrossAsync( string userIdForStatuses, CancellationToken cancellationToken )
         {
             throw new NotImplementedException();
         }
 
-        public async Task NotifyGuardiansForFiresideChat( Guid crossId, Guid userId )
+        public async Task NotifyGuardiansForFiresideChat( Guid crossId, Guid userId, CancellationToken cancellationToken )
         {
             try
             {
                 var cross = _dbContext.Set<Cross>().Find( crossId );
-                var totalCompleted = await Repo.GetTotalCompletedPercent( crossId, userId );
+                var totalCompleted = await Repo.GetTotalCompletedPercent( crossId, userId, cancellationToken );
 
                 var guardians = _dbContext.Set<ApplicationUser>().AsNoTracking().Where( u => u.ChildUsers.Any( cu => cu.Id == userId.ToString() ) ).Select( g => g.Email ).ToArray();
                 var user = _dbContext.Set<ApplicationUser>().Find( userId.ToString() );
@@ -400,7 +401,7 @@ namespace WarriorsGuild.Crosses
                 var httpReq = _httpContextAccessor.HttpContext.Request;
                 var htmlBody = $@"<h1>{user.FirstName} {user.LastName.Substring( 0, 1 )} is ready for a fireside chat!</h1><br /><br /><p>He has completed <span style='font-weight: bold'>{totalCompleted}%</span> of <span style='font-weight: bold'>{cross.Name}</span> Cross and is awaiting your confirmation.</p>
                                 <a style='color:#af111c' href='{string.Format( "{0}://{1}", httpReq.Scheme, httpReq.Host )}'>Click Here</a> to review.";
-                await emailProvider.SendAsync( $"{user.FirstName} {user.LastName.Substring( 0, 1 )} requesting Cross review", htmlBody, guardians, EmailView.Generic );
+                await emailProvider.SendAsync( $"{user.FirstName} {user.LastName.Substring( 0, 1 )} requesting Cross review", htmlBody, guardians, EmailView.Generic, cancellationToken );
             }
             catch ( Exception ex )
             {

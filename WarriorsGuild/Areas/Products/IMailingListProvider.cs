@@ -5,14 +5,14 @@ namespace WarriorsGuild.Areas.Products
 {
     public interface IMailingListProvider
     {
-        Task DeleteMailingListEntry( MailingListEntry entry );
+        Task DeleteMailingListEntry( MailingListEntry entry, CancellationToken cancellationToken );
         IQueryable<MailingListEntry> GetMailingList();
-        Task<MailingListEntry> GetMailingListEntry( string id );
-        Task<PostFreeReportResponse> PostFreeReportRequest( string emailAddress );
-        Task<PostFreeReportResponse> PostFreeReportRequest( MailingListEntry entry );
-        Task<MailingListEntry> PostMailingListEntry( MailingListEntry mailingListEntry );
-        Task<MailingListEntry> PutMailingListEntry( string id, MailingListEntry mailingListEntry );
-        Task Unsubscribe( string emailAddress );
-        Task<MailingListEntry> GetMailingListEntryByEmail( string emailAddress );
+        Task<MailingListEntry> GetMailingListEntry( string id, CancellationToken cancellationToken );
+        Task<PostFreeReportResponse> PostFreeReportRequest( string emailAddress, CancellationToken cancellationToken );
+        Task<PostFreeReportResponse> PostFreeReportRequest( MailingListEntry entry, CancellationToken cancellationToken );
+        Task<MailingListEntry> PostMailingListEntry( MailingListEntry mailingListEntry, CancellationToken cancellationToken );
+        Task<MailingListEntry> PutMailingListEntry( string id, MailingListEntry mailingListEntry, CancellationToken cancellationToken );
+        Task Unsubscribe( string emailAddress, CancellationToken cancellationToken );
+        Task<MailingListEntry> GetMailingListEntryByEmail( string emailAddress, CancellationToken cancellationToken );
     }
 }

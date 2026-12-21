@@ -106,10 +106,10 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             // Arrange
             var unitUnderTest = CreateSubscriptionController();
             var id = Guid.NewGuid();
-            mockSubscriptionManager.Setup( m => m.GetBillingAgreement( id ) ).Returns( Task.FromResult( default( BillingAgreement ) ) );
+            mockSubscriptionManager.Setup( m => m.GetBillingAgreement( id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( BillingAgreement ) ) );
 
             // Act
-            var result = await unitUnderTest.GetBillingAgreement( id );
+            var result = await unitUnderTest.GetBillingAgreement( id, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<NotFoundResult>( result.Result );
@@ -123,10 +123,10 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var id = Guid.NewGuid();
             
             var agreement =_fixture.Build<BillingAgreement>().Create();
-            mockSubscriptionManager.Setup( m => m.GetBillingAgreement( id ) ).Returns( Task.FromResult( agreement ) );
+            mockSubscriptionManager.Setup( m => m.GetBillingAgreement( id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( agreement ) );
 
             // Act
-            var result = await unitUnderTest.GetBillingAgreement( id );
+            var result = await unitUnderTest.GetBillingAgreement( id, CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -138,11 +138,11 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
         {
             // Arrange
             var unitUnderTest = AddClaimToContoller( CreateSubscriptionController() );
-            mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( USER_ID.ToString() ) ).Returns( Task.FromResult( default( MySubscription ) ) );
+            mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( USER_ID.ToString(), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( MySubscription ) ) );
             //mockApplicationUserManager.Setup( m => m.Users ).Returns( users );
 
             // Act
-            var result = await unitUnderTest.GetMyBillingAgreement();
+            var result = await unitUnderTest.GetMyBillingAgreement(It.IsAny<CancellationToken>());
 
             // Assert
             Assert.IsInstanceOf<NotFoundResult>( result.Result );
@@ -177,8 +177,8 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var usersList = users.ToList();
             mockUserRoleStore.Setup( x => x.IsInRoleAsync( It.IsAny<ApplicationUser>(), It.Is<string>( s => s == null || s == "Guardian" || s == "Warrior" ), It.IsAny<CancellationToken>() ) )
                 .Returns<ApplicationUser, string, CancellationToken>( ( u, r, c ) => Task.FromResult( r == "Guardian" ? usersList.IndexOf( u ) % 2 == 0 : r == "Warrior" ? usersList.IndexOf( u ) % 2 != 0 : false ) );
-            mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( USER_ID.ToString() ) ).Returns( Task.FromResult( subscription ) );
-            mockSubscriptionManager.Setup( m => m.GetUsersOnSubscriptionAsync( subscription.BillingAgreement.Id ) ).Returns( Task.FromResult( userSubscriptions.AsEnumerable() ) );
+            mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( USER_ID.ToString(), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( subscription ) );
+            mockSubscriptionManager.Setup( m => m.GetUsersOnSubscriptionAsync( subscription.BillingAgreement.Id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( userSubscriptions.AsEnumerable() ) );
             var i = 0;
             foreach ( var us in userSubscriptions )
             {
@@ -198,7 +198,7 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             mockSubscriptionMapper.Setup( m => m.CreateViewModel( subscription, It.IsAny<IEnumerable<SubscriptionUser>>() ) ).Returns( vm );
 
             // Act
-            var result = await unitUnderTest.GetMyBillingAgreement();
+            var result = await unitUnderTest.GetMyBillingAgreement(CancellationToken.None);
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -215,7 +215,7 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var request =_fixture.Build<BillingViewModel>().Create();
             var mySub =_fixture.Build<MySubscription>().Create();
             mySub.UserSubscription.IsPayingParty = true;
-            mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( USER_ID.ToString() ) ).Returns( Task.FromResult( mySub ) );
+            mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( USER_ID.ToString(), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( mySub ) );
 
             var newSub =_fixture.Build<MySubscription>().Create();
 
@@ -224,8 +224,8 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var expectedUsers = new List<SubscriptionUser>();
             mockUserStore.Setup( m => m.FindByIdAsync( It.IsAny<string>(), It.IsAny<CancellationToken>() ) ).ReturnsAsync( ( string id, CancellationToken _ ) => id == USER_ID.ToString() ? user : _fixture.Build<ApplicationUser>().With( u => u.Id, id ).Create() );
             mockUserRoleStore.Setup( x => x.IsInRoleAsync( It.IsAny<ApplicationUser>(), It.Is<string>( s => s == null || s == "Guardian" || s == "Warrior" ), It.IsAny<CancellationToken>() ) ).ReturnsAsync( true );
-            mockSubscriptionManager.Setup( m => m.CreateSubscription( request, user ) ).Returns( Task.FromResult( newSub ) );
-            mockSubscriptionManager.Setup( m => m.GetUsersOnSubscriptionAsync( newSub.BillingAgreement.Id ) ).Returns( Task.FromResult( userSubscriptions.AsEnumerable() ) );
+            mockSubscriptionManager.Setup( m => m.CreateSubscription( request, user, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( newSub ) );
+            mockSubscriptionManager.Setup( m => m.GetUsersOnSubscriptionAsync( newSub.BillingAgreement.Id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( userSubscriptions.AsEnumerable() ) );
             foreach ( var us in userSubscriptions )
             {
                 expectedUsers.Add( new SubscriptionUser { Id = user.Id, FirstName = user.UserName, LastName = "L" } );
@@ -236,7 +236,7 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             mockSubscriptionMapper.Setup( m => m.CreateViewModel( newSub, It.IsAny<IEnumerable<SubscriptionUser>>() ) ).Returns( vm );
 
             // Act
-            var result = await unitUnderTest.PostBillingAgreement( request );
+            var result = await unitUnderTest.PostBillingAgreement( request, CancellationToken.None );
 
             // Assert
 
@@ -245,8 +245,8 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             // Assert
             Assert.IsInstanceOf<OkObjectResult>( contentResult );
             Assert.AreSame( vm, contentResult.Value );
-            mockSubscriptionManager.Verify( m => m.CreateSubscription( request, user ), Times.Once() );
-            mockSubscriptionManager.Verify( m => m.CreateSubscription( It.IsAny<BillingViewModel>(), It.IsAny<ApplicationUser>() ), Times.Once() );
+            mockSubscriptionManager.Verify( m => m.CreateSubscription( request, user, It.IsAny<CancellationToken>() ), Times.Once() );
+            mockSubscriptionManager.Verify( m => m.CreateSubscription( It.IsAny<BillingViewModel>(), It.IsAny<ApplicationUser>(), It.IsAny<CancellationToken>() ), Times.Once() );
         }
 
         [Test]
@@ -256,7 +256,7 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var unitUnderTest = this.AddClaimToContoller( CreateSubscriptionController() );
             
             var request =_fixture.Build<BillingViewModel>().Create();
-            mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( USER_ID.ToString() ) ).Returns( Task.FromResult( (MySubscription)null ) );
+            mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( USER_ID.ToString(), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (MySubscription)null ) );
 
             var newSub =_fixture.Build<MySubscription>().Create();
 
@@ -264,15 +264,15 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var userSubscriptions = _fixture.Build<UserSubscription>().With( u => u.UserId, USER_ID ).CreateMany( 1 ).ToList();
             mockUserStore.Setup( m => m.FindByIdAsync( It.IsAny<string>(), It.IsAny<CancellationToken>() ) ).ReturnsAsync( ( string id, CancellationToken _ ) => id == USER_ID.ToString() ? user : _fixture.Build<ApplicationUser>().With( u => u.Id, id ).Create() );
             mockUserRoleStore.Setup( x => x.IsInRoleAsync( It.IsAny<ApplicationUser>(), It.Is<string>( s => s == null || s == "Guardian" || s == "Warrior" ), It.IsAny<CancellationToken>() ) ).ReturnsAsync( true );
-            mockSubscriptionManager.Setup( m => m.CreateSubscription( request, user ) ).Returns( Task.FromResult( newSub ) );
-            mockSubscriptionManager.Setup( m => m.GetUsersOnSubscriptionAsync( newSub.BillingAgreement.Id ) ).Returns( Task.FromResult( userSubscriptions.AsEnumerable() ) );
+            mockSubscriptionManager.Setup( m => m.CreateSubscription( request, user, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( newSub ) );
+            mockSubscriptionManager.Setup( m => m.GetUsersOnSubscriptionAsync( newSub.BillingAgreement.Id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( userSubscriptions.AsEnumerable() ) );
             var vm = _fixture.Build<BillingAgreementViewModel>().Create();
             mockSubscriptionMapper.Setup( m => m.MapToSubscriptionUser( It.IsAny<ApplicationUser>(), It.IsAny<UserSubscription>(), It.IsAny<bool>(), It.IsAny<bool>() ) )
                 .Returns( ( ApplicationUser u, UserSubscription s, bool g, bool w ) => new SubscriptionUser { Id = u.Id, FirstName = u.UserName, LastName = "L" } );
             mockSubscriptionMapper.Setup( m => m.CreateViewModel( newSub, It.IsAny<IEnumerable<SubscriptionUser>>() ) ).Returns( vm );
 
             // Act
-            var result = await unitUnderTest.PostBillingAgreement( request );
+            var result = await unitUnderTest.PostBillingAgreement( request, CancellationToken.None );
 
             // Assert
 
@@ -281,8 +281,8 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             // Assert
             Assert.IsInstanceOf<OkObjectResult>( contentResult );
             Assert.AreSame( vm, contentResult.Value );
-            mockSubscriptionManager.Verify( m => m.CreateSubscription( request, user ), Times.Once() );
-            mockSubscriptionManager.Verify( m => m.CreateSubscription( It.IsAny<BillingViewModel>(), It.IsAny<ApplicationUser>() ), Times.Once() );
+            mockSubscriptionManager.Verify( m => m.CreateSubscription( request, user, It.IsAny<CancellationToken>() ), Times.Once() );
+            mockSubscriptionManager.Verify( m => m.CreateSubscription( It.IsAny<BillingViewModel>(), It.IsAny<ApplicationUser>(), It.IsAny<CancellationToken>() ), Times.Once() );
         }
 
         [Test]
@@ -295,7 +295,7 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var request =_fixture.Build<BillingViewModel>().Create();
 
             // Act
-            var result = await unitUnderTest.PostBillingAgreement( request );
+            var result = await unitUnderTest.PostBillingAgreement( request, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>( result.Result );
@@ -312,10 +312,10 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             mySub.UserSubscription.IsPayingParty = false;
 
             var userSubscriptions =_fixture.Build<UserSubscription>().CreateMany();
-            mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( USER_ID.ToString() ) ).Returns( Task.FromResult( mySub ) );
+            mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( USER_ID.ToString(), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( mySub ) );
 
             // Act
-            var result = await unitUnderTest.PostBillingAgreement( request );
+            var result = await unitUnderTest.PostBillingAgreement( request, CancellationToken.None );
             var contentResult = result.Result as BadRequestObjectResult;
 
             // Assert
@@ -329,10 +329,10 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             // Arrange
             var unitUnderTest = this.AddClaimToContoller( CreateSubscriptionController() );
             var id = Guid.NewGuid();
-            mockSubscriptionManager.Setup( m => m.GetBillingAgreement( id ) ).Returns( Task.FromResult( default( BillingAgreement ) ) );
+            mockSubscriptionManager.Setup( m => m.GetBillingAgreement( id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( BillingAgreement ) ) );
 
             // Act
-            var result = await unitUnderTest.DeleteBillingAgreement( id );
+            var result = await unitUnderTest.DeleteBillingAgreement( id, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<NotFoundResult>( result.Result );

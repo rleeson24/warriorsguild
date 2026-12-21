@@ -12,6 +12,7 @@ using WarriorsGuild.Data.Models.Rings.Status;
 using WarriorsGuild.DataAccess.Models;
 using WarriorsGuild.Ranks;
 using WarriorsGuild.Ranks.Models.Status;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Ranks
 {
@@ -61,7 +62,7 @@ namespace WarriorsGuild.Tests.Ranks
                 } );
                 await database.Context.SaveChangesAsync();
 
-                var result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, warriorId );
+                var result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, warriorId, CancellationToken.None );
 
                 Assert.IsFalse( result );
 
@@ -74,7 +75,7 @@ namespace WarriorsGuild.Tests.Ranks
                 } );
                 await database.Context.SaveChangesAsync();
 
-                result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, warriorId );
+                result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, warriorId, CancellationToken.None );
 
                 Assert.IsTrue( result );
             }
@@ -101,7 +102,7 @@ namespace WarriorsGuild.Tests.Ranks
                 database.Context.RankRequirements.Add( requirement );
                 database.Context.SaveChanges();
 
-                var result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, Guid.NewGuid() );
+                var result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, Guid.NewGuid(), CancellationToken.None );
 
                 Assert.IsFalse( result );
             }
@@ -120,7 +121,7 @@ namespace WarriorsGuild.Tests.Ranks
                 database.Context.Ranks.AddRange( earlier, current );
                 await database.Context.SaveChangesAsync();
 
-                Assert.IsFalse( await repository.AllPreviousRanksCompleteAsync( current.Id, userId ) );
+                Assert.IsFalse( await repository.AllPreviousRanksCompleteAsync( current.Id, userId, CancellationToken.None ) );
 
                 database.Context.RankApprovals.Add( new RankApproval
                 {
@@ -131,7 +132,7 @@ namespace WarriorsGuild.Tests.Ranks
                     ApprovedAt = DateTime.UtcNow
                 } );
                 await database.Context.SaveChangesAsync();
-                Assert.IsFalse( await repository.AllPreviousRanksCompleteAsync( current.Id, userId ) );
+                Assert.IsFalse( await repository.AllPreviousRanksCompleteAsync( current.Id, userId, CancellationToken.None ) );
 
                 database.Context.RankApprovals.Add( new RankApproval
                 {
@@ -142,7 +143,7 @@ namespace WarriorsGuild.Tests.Ranks
                     ApprovedAt = DateTime.UtcNow
                 } );
                 await database.Context.SaveChangesAsync();
-                Assert.IsFalse( await repository.AllPreviousRanksCompleteAsync( current.Id, userId ) );
+                Assert.IsFalse( await repository.AllPreviousRanksCompleteAsync( current.Id, userId, CancellationToken.None ) );
 
                 database.Context.RankApprovals.Add( new RankApproval
                 {
@@ -153,7 +154,7 @@ namespace WarriorsGuild.Tests.Ranks
                     ApprovedAt = DateTime.UtcNow
                 } );
                 await database.Context.SaveChangesAsync();
-                Assert.IsTrue( await repository.AllPreviousRanksCompleteAsync( current.Id, userId ) );
+                Assert.IsTrue( await repository.AllPreviousRanksCompleteAsync( current.Id, userId, CancellationToken.None ) );
             }
         }
 
@@ -178,7 +179,7 @@ namespace WarriorsGuild.Tests.Ranks
                     new RankStatus { RankId = rank.Id, RankRequirementId = returned.Id, UserId = otherUserId, WarriorCompleted = DateTime.UtcNow } );
                 await database.Context.SaveChangesAsync();
 
-                var result = await repository.GetTotalCompletedPercentAsync( rank.Id, userId );
+                var result = await repository.GetTotalCompletedPercentAsync( rank.Id, userId, CancellationToken.None );
 
                 Assert.AreEqual( 40, result );
             }
@@ -207,7 +208,7 @@ namespace WarriorsGuild.Tests.Ranks
                 } );
                 await database.Context.SaveChangesAsync();
 
-                var result = await repository.DeleteRankStatusWithRelatedAsync( new RankStatusUpdateModel { RankId = rank.Id, RankRequirementId = requirement.Id }, userId );
+                var result = await repository.DeleteRankStatusWithRelatedAsync( new RankStatusUpdateModel { RankId = rank.Id, RankRequirementId = requirement.Id }, userId, CancellationToken.None );
 
                 Assert.IsFalse( result.Success );
                 Assert.AreEqual( "This requirement completion cannot be undone because it has already been approved", result.Error );
@@ -269,7 +270,7 @@ namespace WarriorsGuild.Tests.Ranks
                 } );
                 await database.Context.SaveChangesAsync();
 
-                var result = await repository.DeleteRankStatusWithRelatedAsync( new RankStatusUpdateModel { RankId = rank.Id, RankRequirementId = requirement.Id }, userId );
+                var result = await repository.DeleteRankStatusWithRelatedAsync( new RankStatusUpdateModel { RankId = rank.Id, RankRequirementId = requirement.Id }, userId, CancellationToken.None );
 
                 Assert.IsTrue( result.Success );
                 var status = await database.Context.RankStatuses.SingleAsync();

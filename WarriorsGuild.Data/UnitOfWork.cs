@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace WarriorsGuild.DataAccess
@@ -15,6 +16,6 @@ namespace WarriorsGuild.DataAccess
             _context = context;
         }
 
-        public Task<int> SaveChangesAsync() => _context.SaveChangesAsync();
+        public Task<int> SaveChangesAsync( CancellationToken cancellationToken ) => _context.SaveChangesAsync( cancellationToken );
     }
 }

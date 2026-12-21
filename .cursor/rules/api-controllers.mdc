@@ -17,9 +17,9 @@ public class RanksController : ControllerBase
 {
     [HttpGet( "{id}" )]
     [Authorize( Policy = "MustBeSubscriber" )]
-    public async Task<ActionResult<Rank>> GetRank( Guid id )
+    public async Task<ActionResult<Rank>> GetRank( Guid id, CancellationToken cancellationToken )
     {
-        var result = await RanksProvider.GetAsync( id );
+        var result = await RanksProvider.GetAsync( id, cancellationToken );
         if ( result == null )
         {
             return NotFound();
@@ -31,6 +31,7 @@ public class RanksController : ControllerBase
 ```
 
 - Inject providers, processes, and `IUserProvider`. Do not inject `IGuildDbContext`.
+- Every async JSON API action takes `CancellationToken cancellationToken` as the last parameter and passes that token to the first downstream call. ASP.NET Core binds it to `HttpContext.RequestAborted`. Do not give the parameter a default.
 - Subscriber data uses policy `MustBeSubscriber`. Role gates are `Warrior`, `Guardian`, or `Admin`. Anonymous reads use `[AllowAnonymous]`. Admin APIs use `MustBeAdminApi`.
 - Status for the warrior being viewed comes from `IUserProvider.GetUserIdForStatuses( User )`. The caller's own id comes from `GetMyUserId( User )`.
 - `[ApiController]` already returns 400 for an invalid body. If the controller you are editing also checks `ModelState.IsValid`, keep that check.

@@ -51,30 +51,30 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // GET: api/Ranks
         [HttpGet]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<IQueryable<Rank>> GetRanksAsync()
+        public async Task<IQueryable<Rank>> GetRanksAsync( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
-            var ranks = (await RanksProvider.GetListAsync( userIdForStatuses )).AsQueryable();
+            var ranks = (await RanksProvider.GetListAsync( userIdForStatuses, cancellationToken )).AsQueryable();
             return ranks;
         }
 
         // GET: api/Ranks
         [HttpGet( "Public" )]
         [AllowAnonymous]
-        public async Task<Rank> GetPublicRank()
+        public async Task<Rank> GetPublicRank( CancellationToken cancellationToken )
         {
-            return await RanksProvider.GetPublicAsync();
+            return await RanksProvider.GetPublicAsync( cancellationToken );
         }
 
         // GET: api/Ranks/5
         [HttpGet( "{id}" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<Rank>> GetRank( Guid id )
+        public async Task<ActionResult<Rank>> GetRank( Guid id, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
-            var result = await RanksProvider.GetAsync( id );
+            var result = await RanksProvider.GetAsync( id, cancellationToken );
 
             if ( result == null )
             {
@@ -86,14 +86,14 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // GET: api/Ranks/5
         [AllowAnonymous]
         [HttpGet( "{rankId}/requirements" )]
-        public async Task<ActionResult<IEnumerable<RankRequirementViewModel>>> GetRankRequirements( Guid rankId )
+        public async Task<ActionResult<IEnumerable<RankRequirementViewModel>>> GetRankRequirements( Guid rankId, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
             //only allow getting requirements if the user is logged in or if the ring is public
-            if ( User.Identity.IsAuthenticated ) // || (await RanksProvider.GetPublicAsync()).Id == rankId )
+            if ( User.Identity.IsAuthenticated ) // || (await RanksProvider.GetPublicAsync( cancellationToken )).Id == rankId )
             {
-                var requirements = await _rankReqProvider.GetRequirementsWithStatus( rankId, userIdForStatuses );
+                var requirements = await _rankReqProvider.GetRequirementsWithStatus( rankId, userIdForStatuses, cancellationToken );
                 if ( requirements == null )
                 {
                     return NotFound();
@@ -110,11 +110,11 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // GET: api/Ranks/5
         [Authorize( Policy = "MustBeSubscriber" )]
         [HttpGet( "Mine" )]
-        public async Task<ActionResult<MyRankViewModel>> GetMyRank()
+        public async Task<ActionResult<MyRankViewModel>> GetMyRank( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
-            var result = await RanksProvider.GetCurrentRankAsync( userIdForStatuses );
+            var result = await RanksProvider.GetCurrentRankAsync( userIdForStatuses, cancellationToken );
 
             if ( result == null )
             {
@@ -126,7 +126,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // GET: api/Ranks/5
         [HttpGet( "ByUser/{userId}" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<MyRankViewModel>> GetCompletedAndWorkingRanks( string userId )
+        public async Task<ActionResult<MyRankViewModel>> GetCompletedAndWorkingRanks( string userId, CancellationToken cancellationToken )
         {
             Guid idGuid;
             if ( !Guid.TryParse( userId, out idGuid ) )
@@ -134,7 +134,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
                 return BadRequest( "The id is not in a valid format." );
             }
 
-            var result = await RanksProvider.GetCurrentRankAsync( idGuid );
+            var result = await RanksProvider.GetCurrentRankAsync( idGuid, cancellationToken );
 
             if ( result == null )
             {
@@ -146,16 +146,16 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // PUT: api/Ranks/5
         [Authorize( Policy = "MustBeAdminApi" )]
         [HttpPut( "{id}" )]
-        public async Task<ActionResult> PutRank( Guid id, Rank rank )
+        public async Task<ActionResult> PutRank( Guid id, Rank rank, CancellationToken cancellationToken )
         {
-            await RanksProvider.UpdateAsync( id, rank );
+            await RanksProvider.UpdateAsync( id, rank, cancellationToken );
 
             return NoContent();
         }
 
         [Authorize( Policy = "MustBeAdminApi" )]
         [HttpPut( "{id}/requirements" )]
-        public async Task<ActionResult> PutRequirements( Guid id, IEnumerable<RankRequirementViewModel> requirements )
+        public async Task<ActionResult> PutRequirements( Guid id, IEnumerable<RankRequirementViewModel> requirements, CancellationToken cancellationToken )
         {
             var validationErrors = validator.ValidateRequirements( requirements );
             if ( validationErrors.Any() )
@@ -163,7 +163,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
                 return BadRequest( validationErrors.First() );
             }
 
-            await _rankReqProvider.UpdateRequirementsAsync( id, requirements );
+            await _rankReqProvider.UpdateRequirementsAsync( id, requirements, cancellationToken );
 
             return NoContent();
         }
@@ -171,13 +171,13 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // POST: api/Ranks
         [HttpPost]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult<Rank>> PostRank( CreateRankModel input )
+        public async Task<ActionResult<Rank>> PostRank( CreateRankModel input, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
             }
-            var rank = await RanksProvider.AddAsync( input );
+            var rank = await RanksProvider.AddAsync( input, cancellationToken );
 
             return CreatedAtRoute( "DefaultApi", new { id = rank.Id }, rank );
         }
@@ -185,9 +185,9 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // DELETE: api/Ranks/5
         [HttpDelete]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult<Rank>> DeleteRank( Guid id )
+        public async Task<ActionResult<Rank>> DeleteRank( Guid id, CancellationToken cancellationToken )
         {
-            var rank = await RanksProvider.GetAsync( id );
+            var rank = await RanksProvider.GetAsync( id, cancellationToken );
             if ( rank == null )
             {
                 return NotFound();
@@ -199,23 +199,23 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
 
         [HttpPost( "Order" )]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult<IEnumerable<Rank>>> UpdateOrder( IEnumerable<GoalIndexEntry> request )
+        public async Task<ActionResult<IEnumerable<Rank>>> UpdateOrder( IEnumerable<GoalIndexEntry> request, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
                 return BadRequest();
             }
-            var updatedRankOrder = await RanksProvider.UpdateOrderAsync( request );
+            var updatedRankOrder = await RanksProvider.UpdateOrderAsync( request, cancellationToken );
             return Ok( updatedRankOrder );
         }
 
 
         [HttpGet( "Image/{id}" )]
-        public async Task<ActionResult<Byte[]>> GetRankImage( Guid id )
+        public async Task<ActionResult<Byte[]>> GetRankImage( Guid id, CancellationToken cancellationToken )
         {
             try
             {
-                var imageDetail = await RanksProvider.GetImage( id );
+                var imageDetail = await RanksProvider.GetImage( id, cancellationToken );
                 return new PhysicalFileResult( imageDetail.FilePath, imageDetail.ContentType ) { FileDownloadName = imageDetail.FileDownloadName };
             }
             catch ( Exception ex )
@@ -231,17 +231,17 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         [DisableFormValueModelBinding]
         [ProducesResponseType( StatusCodes.Status200OK )]
         [ProducesResponseType( typeof( string ), StatusCodes.Status400BadRequest )]
-        public async Task<IActionResult> UploadImage( Guid rankId )
+        public async Task<IActionResult> UploadImage( Guid rankId, CancellationToken cancellationToken )
         {
             string? relativePath = null;
             await _multipartFormReader.Read( Request, ModelState, new[] { ".png", ".jpg", ".gif" }, _fileSizeLimit, async requestData =>
             {
                 var fileData = requestData.FileData.First();
                 var trustedFileNameForFileStorage = rankId.ToString() + fileData.Extension;
-                var fileUploadResult = await _fileSystemProvider.SaveFileToContentImages( _webHost.WebRootPath, WarriorsGuildFileType.RankImage, fileData, trustedFileNameForFileStorage );
+                var fileUploadResult = await _fileSystemProvider.SaveFileToContentImages( _webHost.WebRootPath, WarriorsGuildFileType.RankImage, fileData, trustedFileNameForFileStorage, cancellationToken );
                 relativePath = fileUploadResult.Path;
-                await RanksProvider.UploadImageAsync( rankId, fileData.Extension, null, MimeTypeMap.GetMimeType( fileData.Extension ) );
-            } );
+                await RanksProvider.UploadImageAsync( rankId, fileData.Extension, null, MimeTypeMap.GetMimeType( fileData.Extension ), cancellationToken );
+            }, cancellationToken );
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
@@ -255,7 +255,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         [DisableFormValueModelBinding]
         [ProducesResponseType( StatusCodes.Status200OK )]
         [ProducesResponseType( typeof( string ), StatusCodes.Status400BadRequest )]
-        public async Task<ActionResult> UploadGuide( Guid rankId )
+        public async Task<ActionResult> UploadGuide( Guid rankId, CancellationToken cancellationToken )
         {
             await _multipartFormReader.Read( Request, ModelState, new[] { ".pdf" }, _fileSizeLimit, async requestData =>
             {
@@ -264,10 +264,10 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
                 var fileData = requestData.FileData.First();
                 var ext = Path.GetExtension( fileData.ContentDisposition.FileName.Value ).ToLowerInvariant();
 
-                await RanksProvider.UploadGuideAsync( rankId, ext, fileData.Content, MimeTypeMap.GetMimeType( ext ) );
+                await RanksProvider.UploadGuideAsync( rankId, ext, fileData.Content, MimeTypeMap.GetMimeType( ext ), cancellationToken );
                 _logger.LogInformation(
                     "Uploaded file '{TrustedFileNameForDisplay}'", fileData.ContentDisposition.FileName.Value );
-            } );
+            }, cancellationToken );
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
@@ -277,11 +277,11 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
 
         [HttpGet( "Guide/{rankId}" )]
         [AllowAnonymous]
-        public async Task<IActionResult> GetGuide( Guid rankId )
+        public async Task<IActionResult> GetGuide( Guid rankId, CancellationToken cancellationToken )
         {
             try
             {
-                var guideDetail = await RanksProvider.GetGuideAsync( rankId );
+                var guideDetail = await RanksProvider.GetGuideAsync( rankId, cancellationToken );
                 var result = new PhysicalFileResult( guideDetail.FilePath, guideDetail.ContentType );
                 result.FileDownloadName = rankId.ToString() + ".pdf";
                 return result;

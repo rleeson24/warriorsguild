@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Crosses;
@@ -101,7 +102,9 @@ namespace WarriorsGuild.DataAccess
             }
             return base.SaveChanges();
         }
-        public async Task<int> SaveChangesAsync() => await base.SaveChangesAsync();
+        public Task<int> SaveChangesAsync() => SaveChangesAsync( CancellationToken.None );
+
+        public override async Task<int> SaveChangesAsync( CancellationToken cancellationToken = default ) => await base.SaveChangesAsync( cancellationToken );
 
 
         public void SetDeleted( object entity )

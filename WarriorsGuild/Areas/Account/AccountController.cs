@@ -215,7 +215,7 @@ namespace WarriorsGuild.Areas.Account
             else
             {
                 var myUserId = _userProvider.GetMyUserId( User );
-                var childUsers = await _userProvider.GetChildUsers( myUserId.ToString() );
+                var childUsers = await _userProvider.GetChildUsers( myUserId.ToString(), HttpContext.RequestAborted );
                 //var mySub = await subscriptionManager.GetMySubscriptionAsync( myUserId.ToString() );
                 warriorsInSession = sessionManager.Warriors ?? new WarriorDropDownItem[] { };
                 //var warriorsOnSubscription = (await subscriptionManager.GetUsersOnSubscriptionAsync( mySub.BillingAgreement.Id )).Where( u => u.Role == Areas.Payments.Models.UserRole.Warrior ).ToArray();
@@ -268,7 +268,7 @@ namespace WarriorsGuild.Areas.Account
                         await _userManager.AddToRoleAsync( user, "Warrior" );
                         var myUserId = _userProvider.GetMyUserId( User );
 
-                        await relationshipManager.AddUserAsChildToGivenUser( user, myUserId.ToString(), UserRole.Warrior );
+                        await relationshipManager.AddUserAsChildToGivenUser( user, myUserId.ToString(), UserRole.Warrior, HttpContext.RequestAborted );
 
                         sessionManager.Warriors = warriorsInSession.ToArray().Concat( new[] { new WarriorDropDownItem { Id = user.Id, Name = $"{user.FirstName} {user.LastName}" } } );
                     }
@@ -279,7 +279,7 @@ namespace WarriorsGuild.Areas.Account
                         // Send an email with this link
                         var code = await _userManager.GenerateEmailConfirmationTokenAsync( user );
                         var callbackUrl = Url.Action( "ConfirmEmail", "Account", new { userId = user.Id, code = code }, protocol: Request.Scheme );
-                        var confirmationEmailSent = await emailSendHelper.TrySendAsync( "Confirmation email link", "Please confirm your account by clicking <a href=\"" + callbackUrl + "\">here</a>", user.Email, EmailView.Generic, "Failed to send registration confirmation email" );
+                        var confirmationEmailSent = await emailSendHelper.TrySendAsync( "Confirmation email link", "Please confirm your account by clicking <a href=\"" + callbackUrl + "\">here</a>", user.Email, EmailView.Generic, "Failed to send registration confirmation email", HttpContext.RequestAborted );
                         if ( !confirmationEmailSent )
                         {
                             TempData[ "StatusWarning" ] = "Your account was created, but the confirmation email could not be sent.";
@@ -417,7 +417,7 @@ namespace WarriorsGuild.Areas.Account
             // Send an email with this link
             var token = await _userManager.GeneratePasswordResetTokenAsync( user );
             var callbackUrl = Url.Action( "ResetPassword", "Account", new { userId = user.Id, token }, protocol: Request.Scheme );
-            await emailProvider.SendAsync( "Reset Password", "<h3>You have requested to reset your password.</h3><p>Please reset your password by clicking <a href=\"" + callbackUrl + "\">here</a></p>", user.Email, EmailView.Generic );
+            await emailProvider.SendAsync( "Reset Password", "<h3>You have requested to reset your password.</h3><p>Please reset your password by clicking <a href=\"" + callbackUrl + "\">here</a></p>", user.Email, EmailView.Generic, HttpContext.RequestAborted );
             return RedirectToAction( nameof( ForgotPasswordConfirmation ) );
         }
 
@@ -465,7 +465,7 @@ namespace WarriorsGuild.Areas.Account
                 //	}
                 //}
 
-                await emailProvider.SendAsync( "Recover Username", $@"Your username is: {user.UserName}.", user.Email, EmailView.Generic );
+                await emailProvider.SendAsync( "Recover Username", $@"Your username is: {user.UserName}.", user.Email, EmailView.Generic, HttpContext.RequestAborted );
                 return RedirectToAction( nameof( ForgotUserNameConfirmation ) );
             }
 

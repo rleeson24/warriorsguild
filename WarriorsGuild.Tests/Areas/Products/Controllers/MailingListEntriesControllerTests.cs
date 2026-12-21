@@ -10,6 +10,8 @@ using WarriorsGuild.Areas.Products.Controllers;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Models;
 using WarriorsGuild.Providers;
+using System.Threading;
+using static WarriorsGuild.Tests.TestHelpers;
 
 namespace WarriorsGuild.Tests.Areas.Products.Controllers
 {
@@ -41,7 +43,7 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
         }
 
         [Test]
-        public void GetMailingList_Returns_the_result_from_Provider_GetMailingList()
+        public async Task GetMailingList_Returns_the_result_from_Provider_GetMailingList()
         {
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
@@ -51,14 +53,15 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
                    _fixture.Build<MailingListEntry>().Create(),
                    _fixture.Build<MailingListEntry>().Create(),
                    _fixture.Build<MailingListEntry>().Create()
-                }.AsQueryable();
-            mockMailingListProvider.Setup( m => m.GetMailingList() ).Returns( mailingList );
+                };
+            mockMailingListProvider.Setup( m => m.GetMailingList() ).Returns( CreateAsyncQueryable( mailingList ) );
 
             // Act
-            var result = unitUnderTest.GetMailingList();
+            var result = await unitUnderTest.GetMailingList( CancellationToken.None );
+            var contentResult = result.Result as OkObjectResult;
 
             // Assert
-            Assert.AreEqual( mailingList, result );
+            Assert.AreEqual( mailingList, contentResult.Value );
         }
 
         [Test]
@@ -67,10 +70,10 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
             string id = "asd";
-            mockMailingListProvider.Setup( m => m.GetMailingListEntry( id ) ).Returns( Task.FromResult( default( MailingListEntry ) ) );
+            mockMailingListProvider.Setup( m => m.GetMailingListEntry( id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( MailingListEntry ) ) );
 
             // Act
-            var result = await unitUnderTest.GetMailingListEntry( id );
+            var result = await unitUnderTest.GetMailingListEntry( id, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<NotFoundResult>( result.Result );
@@ -84,10 +87,10 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             string id = "asd";
             
             var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
-            mockMailingListProvider.Setup( m => m.GetMailingListEntry( id ) ).Returns( Task.FromResult( mailingListEntry ) );
+            mockMailingListProvider.Setup( m => m.GetMailingListEntry( id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( mailingListEntry ) );
 
             // Act
-            var result = await unitUnderTest.GetMailingListEntry( id );
+            var result = await unitUnderTest.GetMailingListEntry( id, CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
             // Assert
             Assert.AreSame( mailingListEntry, contentResult.Value );
@@ -106,7 +109,7 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Act
             var result = await unitUnderTest.PutMailingListEntry(
                 id,
-                mailingListEntry );
+                mailingListEntry, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>( result );
@@ -124,7 +127,7 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Act
             var result = await unitUnderTest.PutMailingListEntry(
                 id,
-                mailingListEntry );
+                mailingListEntry, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf( typeof( BadRequestResult ), result );
@@ -138,12 +141,12 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             
             var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
             string id = mailingListEntry.EmailAddress;
-            mockMailingListProvider.Setup( m => m.PutMailingListEntry( id, mailingListEntry ) ).Throws<ConflictException>();
+            mockMailingListProvider.Setup( m => m.PutMailingListEntry( id, mailingListEntry, It.IsAny<CancellationToken>() ) ).Throws<ConflictException>();
 
             // Act
             var result = await unitUnderTest.PutMailingListEntry(
                 id,
-                mailingListEntry );
+                mailingListEntry, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf( typeof( ConflictResult ), result );
@@ -158,12 +161,12 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
             string id = mailingListEntry.EmailAddress;
             var savedEntry =_fixture.Build<MailingListEntry>().Create();
-            mockMailingListProvider.Setup( m => m.PutMailingListEntry( id, mailingListEntry ) ).Returns( Task.FromResult( savedEntry ) );
+            mockMailingListProvider.Setup( m => m.PutMailingListEntry( id, mailingListEntry, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( savedEntry ) );
 
             // Act
             var result = await unitUnderTest.PutMailingListEntry(
                 id,
-                mailingListEntry );
+                mailingListEntry, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<NoContentResult>( result );
@@ -180,7 +183,7 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
 
             // Act
-            var result = await unitUnderTest.PostMailingListEntry( mailingListEntry );
+            var result = await unitUnderTest.PostMailingListEntry( mailingListEntry, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>( result.Result );
@@ -194,10 +197,10 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             
             var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
             string id = mailingListEntry.EmailAddress;
-            mockMailingListProvider.Setup( m => m.PostMailingListEntry( mailingListEntry ) ).Throws<ConflictException>();
+            mockMailingListProvider.Setup( m => m.PostMailingListEntry( mailingListEntry, It.IsAny<CancellationToken>() ) ).Throws<ConflictException>();
 
             // Act
-            var result = await unitUnderTest.PostMailingListEntry( mailingListEntry );
+            var result = await unitUnderTest.PostMailingListEntry( mailingListEntry, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<ConflictResult>( result.Result );
@@ -211,10 +214,10 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             
             var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
             var savedEntry =_fixture.Build<MailingListEntry>().Create();
-            mockMailingListProvider.Setup( m => m.PostMailingListEntry( mailingListEntry ) ).Returns( Task.FromResult( savedEntry ) );
+            mockMailingListProvider.Setup( m => m.PostMailingListEntry( mailingListEntry, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( savedEntry ) );
 
             // Act
-            var result = await unitUnderTest.PostMailingListEntry( mailingListEntry );
+            var result = await unitUnderTest.PostMailingListEntry( mailingListEntry, CancellationToken.None );
             var contentResult = result.Result as CreatedAtRouteResult;
 
             // Assert
@@ -228,10 +231,10 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
             string id = "asdfds";
-            mockMailingListProvider.Setup( m => m.GetMailingListEntry( id ) ).Returns( Task.FromResult( default( MailingListEntry ) ) );
+            mockMailingListProvider.Setup( m => m.GetMailingListEntry( id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( MailingListEntry ) ) );
 
             // Act
-            var result = await unitUnderTest.DeleteMailingListEntry( id );
+            var result = await unitUnderTest.DeleteMailingListEntry( id, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<NotFoundResult>( result.Result );
@@ -245,16 +248,16 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             string id = "asdfds";
             
             var entry =_fixture.Build<MailingListEntry>().Create();
-            mockMailingListProvider.Setup( m => m.GetMailingListEntry( id ) ).Returns( Task.FromResult( entry ) );
-            mockMailingListProvider.Setup( m => m.DeleteMailingListEntry( entry ) ).Returns( Task.CompletedTask );
+            mockMailingListProvider.Setup( m => m.GetMailingListEntry( id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( entry ) );
+            mockMailingListProvider.Setup( m => m.DeleteMailingListEntry( entry, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
             // Act
-            var result = await unitUnderTest.DeleteMailingListEntry( id );
+            var result = await unitUnderTest.DeleteMailingListEntry( id, It.IsAny<CancellationToken>() );
 
             // Assert
             Assert.IsInstanceOf<OkResult>( result.Result );
-            mockMailingListProvider.Verify( m => m.DeleteMailingListEntry( entry ), Times.Once() );
-            mockMailingListProvider.Verify( m => m.DeleteMailingListEntry( It.IsAny<MailingListEntry>() ), Times.Once() );
+            mockMailingListProvider.Verify( m => m.DeleteMailingListEntry( entry, It.IsAny<CancellationToken>() ), Times.Once() );
+            mockMailingListProvider.Verify( m => m.DeleteMailingListEntry( It.IsAny<MailingListEntry>(), It.IsAny<CancellationToken>() ), Times.Once() );
         }
 
         [Test]
@@ -266,11 +269,11 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             
             var entry =_fixture.Build<MailingListEntry>().Create();
             entry.FreeReportSent = true;
-            mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress ) ).Returns( Task.FromResult( entry ) );
+            mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( entry ) );
 
             // Act
             var result = await unitUnderTest.PostFreeReportRequest(
-                emailAddress );
+                emailAddress, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf( typeof( ConflictResult ), result );
@@ -286,16 +289,16 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             var entry =_fixture.Build<MailingListEntry>().Create();
             var frResponse =_fixture.Build<PostFreeReportResponse>().Create();
             entry.FreeReportSent = false;
-            mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress ) ).Returns( Task.FromResult( entry ) );
-            mockMailingListProvider.Setup( m => m.PostFreeReportRequest( entry ) ).Returns( Task.FromResult( frResponse ) );
+            mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( entry ) );
+            mockMailingListProvider.Setup( m => m.PostFreeReportRequest( entry, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( frResponse ) );
 
             // Act
             var result = await unitUnderTest.PostFreeReportRequest(
-                emailAddress );
+                emailAddress, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf( typeof( OkResult ), result );
-            mockMailingListProvider.Verify( m => m.PostFreeReportRequest( It.IsAny<String>() ), Times.Never() );
+            mockMailingListProvider.Verify( m => m.PostFreeReportRequest( It.IsAny<String>(), It.IsAny<CancellationToken>() ), Times.Never() );
         }
 
         [Test]
@@ -306,16 +309,16 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             string emailAddress = "asdfsd";
             
             var frResponse =_fixture.Build<PostFreeReportResponse>().Create();
-            mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress ) ).Returns( Task.FromResult( default( MailingListEntry ) ) );
-            mockMailingListProvider.Setup( m => m.PostFreeReportRequest( emailAddress ) ).Returns( Task.FromResult( frResponse ) );
+            mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( MailingListEntry ) ) );
+            mockMailingListProvider.Setup( m => m.PostFreeReportRequest( emailAddress, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( frResponse ) );
 
             // Act
             var result = await unitUnderTest.PostFreeReportRequest(
-                emailAddress );
+                emailAddress, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf( typeof( OkResult ), result );
-            mockMailingListProvider.Verify( m => m.PostFreeReportRequest( It.IsAny<MailingListEntry>() ), Times.Never() );
+            mockMailingListProvider.Verify( m => m.PostFreeReportRequest( It.IsAny<MailingListEntry>(), It.IsAny<CancellationToken>() ), Times.Never() );
         }
 
         [Test]
@@ -326,17 +329,17 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             string emailAddress = "asdfsd";
             
             var frResponse =_fixture.Build<PostFreeReportResponse>().Create();
-            mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress ) ).Returns( Task.FromResult( default( MailingListEntry ) ) );
-            mockMailingListProvider.Setup( m => m.PostFreeReportRequest( emailAddress ) ).Throws<FormatException>();
+            mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( MailingListEntry ) ) );
+            mockMailingListProvider.Setup( m => m.PostFreeReportRequest( emailAddress, It.IsAny<CancellationToken>() ) ).Throws<FormatException>();
 
             // Act
             var result = await unitUnderTest.PostFreeReportRequest(
-                emailAddress );
+                emailAddress, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf( typeof( BadRequestObjectResult ), result );
             Assert.AreEqual( "Please enter an email address in a valid format!", ((BadRequestObjectResult)result).Value );
-            mockMailingListProvider.Verify( m => m.PostFreeReportRequest( It.IsAny<MailingListEntry>() ), Times.Never() );
+            mockMailingListProvider.Verify( m => m.PostFreeReportRequest( It.IsAny<MailingListEntry>(), It.IsAny<CancellationToken>() ), Times.Never() );
         }
 
         [Test]
@@ -345,15 +348,15 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
             string emailAddress = "dasfd";
-            mockMailingListProvider.Setup( m => m.Unsubscribe( emailAddress ) ).Returns( Task.CompletedTask );
+            mockMailingListProvider.Setup( m => m.Unsubscribe( emailAddress, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
             // Act
-            var result = await unitUnderTest.Unsubscribe( emailAddress );
+            var result = await unitUnderTest.Unsubscribe( emailAddress, It.IsAny<CancellationToken>() );
 
             // Assert
             Assert.IsInstanceOf( typeof( OkResult ), result );
-            mockMailingListProvider.Verify( m => m.Unsubscribe( emailAddress ), Times.Once() );
-            mockMailingListProvider.Verify( m => m.Unsubscribe( It.IsAny<String>() ), Times.Once() );
+            mockMailingListProvider.Verify( m => m.Unsubscribe( emailAddress, It.IsAny<CancellationToken>() ), Times.Once() );
+            mockMailingListProvider.Verify( m => m.Unsubscribe( It.IsAny<String>(), It.IsAny<CancellationToken>() ), Times.Once() );
 
         }
     }

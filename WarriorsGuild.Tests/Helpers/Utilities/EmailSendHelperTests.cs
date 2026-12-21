@@ -5,6 +5,7 @@ using System;
 using System.Threading.Tasks;
 using WarriorsGuild.Email;
 using WarriorsGuild.Helpers.Utilities;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Helpers.Utilities
 {
@@ -38,10 +39,10 @@ namespace WarriorsGuild.Tests.Helpers.Utilities
         public async Task TrySendAsync_SendSucceeds_ReturnsTrue()
         {
             var unitUnderTest = CreateHelper();
-            mockEmailProvider.Setup( m => m.SendAsync( "subject", "body", "user@example.com", EmailView.Generic ) )
+            mockEmailProvider.Setup( m => m.SendAsync( "subject", "body", "user@example.com", EmailView.Generic, It.IsAny<CancellationToken>() ) )
                 .Returns( Task.CompletedTask );
 
-            var sent = await unitUnderTest.TrySendAsync( "subject", "body", "user@example.com", EmailView.Generic, "failed" );
+            var sent = await unitUnderTest.TrySendAsync( "subject", "body", "user@example.com", EmailView.Generic, "failed", CancellationToken.None );
 
             Assert.That( sent, Is.True );
         }
@@ -50,10 +51,10 @@ namespace WarriorsGuild.Tests.Helpers.Utilities
         public async Task TrySendAsync_SendFails_ReturnsFalse()
         {
             var unitUnderTest = CreateHelper();
-            mockEmailProvider.Setup( m => m.SendAsync( "subject", "body", "user@example.com", EmailView.Generic ) )
+            mockEmailProvider.Setup( m => m.SendAsync( "subject", "body", "user@example.com", EmailView.Generic, It.IsAny<CancellationToken>() ) )
                 .ThrowsAsync( new InvalidOperationException( "535: Authentication failed" ) );
 
-            var sent = await unitUnderTest.TrySendAsync( "subject", "body", "user@example.com", EmailView.Generic, "failed" );
+            var sent = await unitUnderTest.TrySendAsync( "subject", "body", "user@example.com", EmailView.Generic, "failed", CancellationToken.None );
 
             Assert.That( sent, Is.False );
         }

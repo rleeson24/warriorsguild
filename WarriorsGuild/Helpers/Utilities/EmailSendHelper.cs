@@ -4,7 +4,7 @@ namespace WarriorsGuild.Helpers.Utilities
 {
     public interface IEmailSendHelper
     {
-        Task<bool> TrySendAsync( string subject, string? body, string? emailAddress, EmailView view, string failureMessage );
+        Task<bool> TrySendAsync( string subject, string? body, string? emailAddress, EmailView view, string failureMessage, CancellationToken cancellationToken );
     }
 
     public class EmailSendHelper : IEmailSendHelper
@@ -18,11 +18,11 @@ namespace WarriorsGuild.Helpers.Utilities
             _logger = logger;
         }
 
-        public async Task<bool> TrySendAsync( string subject, string? body, string? emailAddress, EmailView view, string failureMessage )
+        public async Task<bool> TrySendAsync( string subject, string? body, string? emailAddress, EmailView view, string failureMessage, CancellationToken cancellationToken )
         {
             try
             {
-                await emailProvider.SendAsync( subject, body, emailAddress, view );
+                await emailProvider.SendAsync( subject, body, emailAddress, view, cancellationToken );
                 return true;
             }
             catch ( Exception ex )

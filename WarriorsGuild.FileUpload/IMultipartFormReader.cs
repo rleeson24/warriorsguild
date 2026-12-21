@@ -9,14 +9,15 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using WarriorsGuild.Models;
 using WarriorsGuild.Processes.Models;
+using System.Threading;
 
 namespace WarriorsGuild.Helpers.Utilities.Files
 {
     public interface IMultipartFormReader
     {
-        Task Read( HttpRequest request, ModelStateDictionary ModelState, string[] permittedExtensions, long fileSizeLimit, Func<MultipartParsedRequest, Task> FileOperation );
-        Task<bool> ResolveFileDataAsync( HttpRequestMessage request, Func<MultipartFileData, Task> fileHandlerAsync );
-        Task<MultipartParseResult> ParseDataAsync( HttpRequestMessage request, Func<MultipartFormDataStreamProvider, Task<MultipartParseResult>> fileHandlerAsync );
+        Task Read( HttpRequest request, ModelStateDictionary ModelState, string[] permittedExtensions, long fileSizeLimit, Func<MultipartParsedRequest, Task> FileOperation, CancellationToken cancellationToken );
+        Task<bool> ResolveFileDataAsync( HttpRequestMessage request, Func<MultipartFileData, Task> fileHandlerAsync, CancellationToken cancellationToken );
+        Task<MultipartParseResult> ParseDataAsync( HttpRequestMessage request, Func<MultipartFormDataStreamProvider, Task<MultipartParseResult>> fileHandlerAsync, CancellationToken cancellationToken );
         NameValueCollection GetFormFields( NameValueCollection formData, IEnumerable<string> fieldKeys );
         FileUploadData CreateFileUploadData( MultipartFileData fileData );
         IEnumerable<FileUploadData> CreateFileUploadData( Collection<MultipartFileData> fileData );

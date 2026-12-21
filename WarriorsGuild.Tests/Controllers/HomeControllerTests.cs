@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using WarriorsGuild.Controllers;
 using WarriorsGuild.Helpers.Handlers.Errors;
 using WarriorsGuild.Models;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Controllers
 {
@@ -70,7 +71,7 @@ namespace WarriorsGuild.Tests.Controllers
         {
             var originalException = new InvalidOperationException( "Stripe update failed" );
             var unitUnderTest = CreateHomeController( originalException );
-            mockExceptionNotifier.Setup( n => n.NotifyAsync( unitUnderTest.HttpContext, originalException, "/Manage/Subscription", "rleeson_2000@yahoo.com", It.IsAny<string>() ) )
+            mockExceptionNotifier.Setup( n => n.NotifyAsync( unitUnderTest.HttpContext, originalException, "/Manage/Subscription", "rleeson_2000@yahoo.com", It.IsAny<string>(), It.IsAny<CancellationToken>() ) )
                 .Returns( Task.CompletedTask );
 
             var result = await unitUnderTest.Error( null );

@@ -5,12 +5,13 @@ using System.Net;
 using System.Threading.Tasks;
 using WarriorsGuild.Helpers.Utilities.Files;
 using WarriorsGuild.Storage.Models;
+using System.Threading;
 
 namespace WarriorsGuild.Storage
 {
     public interface IFileSystemProvider
     {
-        Task<FileUploadResult> SaveFileToContentImages( string contentPath, WarriorsGuildFileType imgType, MultipartFileData fileData, string fileName );
+        Task<FileUploadResult> SaveFileToContentImages( string contentPath, WarriorsGuildFileType imgType, MultipartFileData fileData, string fileName, CancellationToken cancellationToken );
     }
 
     public class FileSystemProvider : IFileSystemProvider
@@ -22,7 +23,7 @@ namespace WarriorsGuild.Storage
             _logger = logger;
         }
 
-        public async Task<FileUploadResult> SaveFileToContentImages( string contentPath, WarriorsGuildFileType imgType, MultipartFileData fileData, string fileName )
+        public async Task<FileUploadResult> SaveFileToContentImages( string contentPath, WarriorsGuildFileType imgType, MultipartFileData fileData, string fileName, CancellationToken cancellationToken )
         {
             // Don't trust the file name sent by the client. To display
             // the file name, HTML-encode the value.
@@ -37,7 +38,7 @@ namespace WarriorsGuild.Storage
 
             using ( var targetStream = File.Create( path ) )
             {
-                await targetStream.WriteAsync( fileData.Content );
+                await targetStream.WriteAsync( fileData.Content, cancellationToken );
             }
 
             _logger.LogInformation(

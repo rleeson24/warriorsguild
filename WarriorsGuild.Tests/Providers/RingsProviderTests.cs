@@ -18,6 +18,7 @@ using WarriorsGuild.Rings.Mappers;
 using WarriorsGuild.Rings.Models.Status;
 using WarriorsGuild.Storage;
 using static WarriorsGuild.Tests.TestHelpers;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Providers
 {
@@ -85,10 +86,10 @@ namespace WarriorsGuild.Tests.Providers
             pinnedRingsResult.First().Ring.Id = expectedResult.First().Id;
             pinnedRingsResult.Skip( 1 ).First().Ring.Id = expectedResult.Skip( 4 ).First().Id;
 
-            mockRingRepository.Setup( m => m.GetListAsync() ).Returns( Task.FromResult( expectedResult ) );
+            mockRingRepository.Setup( m => m.GetListAsync(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( expectedResult ) );
 
             // Act
-            var result = await unitUnderTest.GetListAsync();
+            var result = await unitUnderTest.GetListAsync(CancellationToken.None);
             // Assert
 
             Assert.AreSame( expectedResult, result );
@@ -102,9 +103,9 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
 
             var ring =_fixture.Build<Ring>().Create();
-            mockRingRepository.Setup( m => m.GetPublicAsync() ).Returns( Task.FromResult( ring ) );
+            mockRingRepository.Setup( m => m.GetPublicAsync(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( ring ) );
             // Act
-            var result = await unitUnderTest.GetPublicAsync();
+            var result = await unitUnderTest.GetPublicAsync(CancellationToken.None);
 
             // Assert
             Assert.AreSame( ring, result );
@@ -120,11 +121,11 @@ namespace WarriorsGuild.Tests.Providers
             String userIdForStatuses = USERID.ToString();
 
             var ring =_fixture.Build<Ring>().Create();
-            mockRingRepository.Setup( m => m.GetAsync( id, false ) ).Returns( Task.FromResult( ring ) );
+            mockRingRepository.Setup( m => m.GetAsync( id, It.IsAny<CancellationToken>(), false ) ).Returns( Task.FromResult( ring ) );
 
             // Act
             var result = await unitUnderTest.GetAsync(
-                id );
+                id, CancellationToken.None );
 
             // Assert
             Assert.AreSame( ring, result );
@@ -140,13 +141,13 @@ namespace WarriorsGuild.Tests.Providers
             var ring =_fixture.Build<Ring>().Create();
             var existingRing =_fixture.Build<Ring>().Create();
 
-            mockRingRepository.Setup( m => m.GetAsync( id, true ) ).Returns( Task.FromResult( existingRing ) );
-            mockRingRepository.Setup( m => m.UpdateAsync( id, It.Is<Ring>( r => r == existingRing && r.Name == ring.Name && r.Description == ring.Description && r.Type == ring.Type ) ) ).Returns( Task.CompletedTask );
+            mockRingRepository.Setup( m => m.GetAsync( id, It.IsAny<CancellationToken>(), true ) ).Returns( Task.FromResult( existingRing ) );
+            mockRingRepository.Setup( m => m.UpdateAsync( id, It.Is<Ring>( r => r == existingRing && r.Name == ring.Name && r.Description == ring.Description && r.Type == ring.Type ), It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
             // Act
             await unitUnderTest.UpdateAsync(
                 id,
-                ring );
+                ring, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( existingRing.Name, ring.Name );
@@ -165,14 +166,14 @@ namespace WarriorsGuild.Tests.Providers
             var ring =_fixture.Build<Ring>().Create();
             Ring existingRing = null;
 
-            mockRingRepository.Setup( m => m.GetAsync( id, true ) ).Returns( Task.FromResult( existingRing ) );
+            mockRingRepository.Setup( m => m.GetAsync( id, It.IsAny<CancellationToken>(), true ) ).Returns( Task.FromResult( existingRing ) );
 
             // Act
             await unitUnderTest.UpdateAsync(
                 id,
-                ring );
+                ring, It.IsAny<CancellationToken>() );
 
-            mockRingRepository.Verify( m => m.UpdateAsync( It.IsAny<Guid>(), It.IsAny<Ring>() ), Times.Never() );
+            mockRingRepository.Verify( m => m.UpdateAsync( It.IsAny<Guid>(), It.IsAny<Ring>(), It.IsAny<CancellationToken>() ), Times.Never() );
         }
 
         [Test]
@@ -184,12 +185,12 @@ namespace WarriorsGuild.Tests.Providers
             var ringForStatus =_fixture.Build<RingStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
             var savedStatus =_fixture.Build<RingStatus>().Create(); ;
-            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( savedStatus ) );
+            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( savedStatus ) );
 
             // Act
             var result = await unitUnderTest.RecordCompletionAsync(
                 ringForStatus,
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -204,11 +205,11 @@ namespace WarriorsGuild.Tests.Providers
             var ringForStatus = _fixture.Build<RingStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
             var pendingApproval = _fixture.Build<RingApproval>().With( r => r.RingId, ringForStatus.RingId ).With( r => r.UserId, userIdForStatuses ).With( r => r.ApprovedAt, (DateTime?)null ).With( r => r.RecalledByWarriorTs, (DateTime?)null ).With( r => r.ReturnedTs, (DateTime?)null ).Create();
-            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( (RingStatus)null ) );
-            mockRingRepository.Setup( m => m.GetLatestPendingOrApprovedApprovalForRingAsync( ringForStatus.RingId, userIdForStatuses ) ).Returns( Task.FromResult( pendingApproval ) );
+            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RingStatus)null ) );
+            mockRingRepository.Setup( m => m.GetLatestPendingOrApprovedApprovalForRingAsync( ringForStatus.RingId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( pendingApproval ) );
 
             // Act
-            var result = await unitUnderTest.RecordCompletionAsync( ringForStatus, userIdForStatuses );
+            var result = await unitUnderTest.RecordCompletionAsync( ringForStatus, userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -222,17 +223,17 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var ringForStatus = _fixture.Build<RingStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
-            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( (RingStatus)null ) );
-            mockRingRepository.Setup( m => m.GetLatestPendingOrApprovedApprovalForRingAsync( ringForStatus.RingId, userIdForStatuses ) ).Returns( Task.FromResult( (RingApproval)null ) );
+            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RingStatus)null ) );
+            mockRingRepository.Setup( m => m.GetLatestPendingOrApprovedApprovalForRingAsync( ringForStatus.RingId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RingApproval)null ) );
             var dummyDateTime = DateTime.UtcNow;
             mockDateTimeProvider.Setup( m => m.GetCurrentDateTime() ).Returns( dummyDateTime );
             var newRingStatus = _fixture.Build<RingStatus>().Create();
             mockRingMapper.Setup( m => m.CreateRingStatus( ringForStatus.RingId, ringForStatus.RingRequirementId, dummyDateTime, null, userIdForStatuses ) ).Returns( newRingStatus );
             RingStatus capturedStatus = null;
-            mockRingRepository.Setup( m => m.PostRingStatusAsync( It.IsAny<RingStatus>() ) ).Callback<RingStatus>( s => capturedStatus = s ).Returns<RingStatus>( s => Task.FromResult( s ) );
+            mockRingRepository.Setup( m => m.PostRingStatusAsync( It.IsAny<RingStatus>(), It.IsAny<CancellationToken>() ) ).Callback<RingStatus, CancellationToken>( ( s, _ ) => capturedStatus = s ).Returns<RingStatus, CancellationToken>( ( s, _ ) => Task.FromResult( s ) );
 
             // Act
-            var result = await unitUnderTest.RecordCompletionAsync( ringForStatus, userIdForStatuses );
+            var result = await unitUnderTest.RecordCompletionAsync( ringForStatus, userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result.Success );
@@ -246,17 +247,17 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var ringForStatus = _fixture.Build<RingStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
-            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( (RingStatus)null ) );
-            mockRingRepository.Setup( m => m.GetLatestPendingOrApprovedApprovalForRingAsync( ringForStatus.RingId, userIdForStatuses ) ).Returns( Task.FromResult( (RingApproval)null ) );
+            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RingStatus)null ) );
+            mockRingRepository.Setup( m => m.GetLatestPendingOrApprovedApprovalForRingAsync( ringForStatus.RingId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RingApproval)null ) );
             var dummyDateTime = DateTime.UtcNow;
             mockDateTimeProvider.Setup( m => m.GetCurrentDateTime() ).Returns( dummyDateTime );
             var newRingStatus = _fixture.Build<RingStatus>().Create();
             mockRingMapper.Setup( m => m.CreateRingStatus( ringForStatus.RingId, ringForStatus.RingRequirementId, dummyDateTime, null, userIdForStatuses ) ).Returns( newRingStatus );
             RingStatus capturedStatus = null;
-            mockRingRepository.Setup( m => m.PostRingStatusAsync( It.IsAny<RingStatus>() ) ).Callback<RingStatus>( s => capturedStatus = s ).Returns<RingStatus>( s => Task.FromResult( s ) );
+            mockRingRepository.Setup( m => m.PostRingStatusAsync( It.IsAny<RingStatus>(), It.IsAny<CancellationToken>() ) ).Callback<RingStatus, CancellationToken>( ( s, _ ) => capturedStatus = s ).Returns<RingStatus, CancellationToken>( ( s, _ ) => Task.FromResult( s ) );
 
             // Act
-            var result = await unitUnderTest.RecordCompletionAsync( ringForStatus, userIdForStatuses );
+            var result = await unitUnderTest.RecordCompletionAsync( ringForStatus, userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result.Success );
@@ -271,22 +272,22 @@ namespace WarriorsGuild.Tests.Providers
             var ringForStatus = _fixture.Build<RingStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
             var approvedRecord = _fixture.Build<RingApproval>().With( r => r.RingId, ringForStatus.RingId ).With( r => r.UserId, userIdForStatuses ).With( r => r.ApprovedAt, DateTime.UtcNow ).Create();
-            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( (RingStatus)null ) );
-            mockRingRepository.Setup( m => m.GetLatestPendingOrApprovedApprovalForRingAsync( ringForStatus.RingId, userIdForStatuses ) ).Returns( Task.FromResult( approvedRecord ) );
+            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RingStatus)null ) );
+            mockRingRepository.Setup( m => m.GetLatestPendingOrApprovedApprovalForRingAsync( ringForStatus.RingId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( approvedRecord ) );
             var dummyDateTime = DateTime.UtcNow;
             mockDateTimeProvider.Setup( m => m.GetCurrentDateTime() ).Returns( dummyDateTime );
             var newRingStatus = _fixture.Build<RingStatus>().Create();
             mockRingMapper.Setup( m => m.CreateRingStatus( ringForStatus.RingId, ringForStatus.RingRequirementId, dummyDateTime, null, userIdForStatuses ) ).Returns( newRingStatus );
             RingStatus capturedStatus = null;
-            mockRingRepository.Setup( m => m.PostRingStatusAsync( It.IsAny<RingStatus>() ) ).Callback<RingStatus>( s => capturedStatus = s ).Returns<RingStatus>( s => Task.FromResult( s ) );
+            mockRingRepository.Setup( m => m.PostRingStatusAsync( It.IsAny<RingStatus>(), It.IsAny<CancellationToken>() ) ).Callback<RingStatus, CancellationToken>( ( s, _ ) => capturedStatus = s ).Returns<RingStatus, CancellationToken>( ( s, _ ) => Task.FromResult( s ) );
 
             // Act
-            var result = await unitUnderTest.RecordCompletionAsync( ringForStatus, userIdForStatuses );
+            var result = await unitUnderTest.RecordCompletionAsync( ringForStatus, userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result.Success );
             Assert.AreSame( newRingStatus, capturedStatus );
-            mockRingRepository.Verify( m => m.AddApprovalEntry( It.IsAny<RingApproval>() ), Times.Never );
+            mockRingRepository.Verify( m => m.AddApprovalEntry( It.IsAny<RingApproval>(), It.IsAny<CancellationToken>() ), Times.Never );
         }
 
         [Test]
@@ -297,17 +298,17 @@ namespace WarriorsGuild.Tests.Providers
             var ringForStatus = _fixture.Build<RingStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
             var approvedRecord = _fixture.Build<RingApproval>().With( r => r.RingId, ringForStatus.RingId ).With( r => r.UserId, userIdForStatuses ).With( r => r.ApprovedAt, DateTime.UtcNow ).Create();
-            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( (RingStatus)null ) );
-            mockRingRepository.Setup( m => m.GetLatestPendingOrApprovedApprovalForRingAsync( ringForStatus.RingId, userIdForStatuses ) ).Returns( Task.FromResult( approvedRecord ) );
+            mockRingRepository.Setup( m => m.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RingStatus)null ) );
+            mockRingRepository.Setup( m => m.GetLatestPendingOrApprovedApprovalForRingAsync( ringForStatus.RingId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( approvedRecord ) );
             var dummyDateTime = DateTime.UtcNow;
             mockDateTimeProvider.Setup( m => m.GetCurrentDateTime() ).Returns( dummyDateTime );
             var newRingStatus = _fixture.Build<RingStatus>().With( rs => rs.RingId, ringForStatus.RingId ).Create();
             mockRingMapper.Setup( m => m.CreateRingStatus( ringForStatus.RingId, ringForStatus.RingRequirementId, dummyDateTime, null, userIdForStatuses ) ).Returns( newRingStatus );
             RingStatus capturedStatus = null;
-            mockRingRepository.Setup( m => m.PostRingStatusAsync( It.IsAny<RingStatus>() ) ).Callback<RingStatus>( s => capturedStatus = s ).Returns<RingStatus>( s => Task.FromResult( s ) );
+            mockRingRepository.Setup( m => m.PostRingStatusAsync( It.IsAny<RingStatus>(), It.IsAny<CancellationToken>() ) ).Callback<RingStatus, CancellationToken>( ( s, _ ) => capturedStatus = s ).Returns<RingStatus, CancellationToken>( ( s, _ ) => Task.FromResult( s ) );
 
             // Act
-            var result = await unitUnderTest.RecordCompletionAsync( ringForStatus, userIdForStatuses );
+            var result = await unitUnderTest.RecordCompletionAsync( ringForStatus, userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result.Success );
@@ -320,10 +321,10 @@ namespace WarriorsGuild.Tests.Providers
             // Arrange - repo returns empty (no records matching: !ApprovedAt, !Recalled, !Returned)
             var unitUnderTest = this.CreateProvider();
             var userIdForStatuses = USERID;
-            mockRingRepository.Setup( m => m.GetPendingApprovalDetailsAsync( userIdForStatuses ) ).Returns( Task.FromResult( Enumerable.Empty<PendingApprovalDetail>() ) );
+            mockRingRepository.Setup( m => m.GetPendingApprovalDetailsAsync( userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( Enumerable.Empty<PendingApprovalDetail>() ) );
 
             // Act
-            var result = await unitUnderTest.GetPendingApprovalsAsync( userIdForStatuses );
+            var result = await unitUnderTest.GetPendingApprovalsAsync( userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Any() );
@@ -335,10 +336,10 @@ namespace WarriorsGuild.Tests.Providers
             // Arrange - repo returns empty (all records have ApprovedAt set)
             var unitUnderTest = this.CreateProvider();
             var userIdForStatuses = USERID;
-            mockRingRepository.Setup( m => m.GetPendingApprovalDetailsAsync( userIdForStatuses ) ).Returns( Task.FromResult( Enumerable.Empty<PendingApprovalDetail>() ) );
+            mockRingRepository.Setup( m => m.GetPendingApprovalDetailsAsync( userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( Enumerable.Empty<PendingApprovalDetail>() ) );
 
             // Act
-            var result = await unitUnderTest.GetPendingApprovalsAsync( userIdForStatuses );
+            var result = await unitUnderTest.GetPendingApprovalsAsync( userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Any() );
@@ -365,10 +366,10 @@ namespace WarriorsGuild.Tests.Providers
                 ImageExtension = ring.ImageExtension,
                 UnconfirmedRequirements = unconfirmedReqs
             };
-            mockRingRepository.Setup( m => m.GetPendingApprovalDetailsAsync( userIdForStatuses ) ).Returns( Task.FromResult( new[] { expectedDetail }.AsEnumerable() ) );
+            mockRingRepository.Setup( m => m.GetPendingApprovalDetailsAsync( userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( new[] { expectedDetail }.AsEnumerable() ) );
 
             // Act
-            var result = await unitUnderTest.GetPendingApprovalsAsync( userIdForStatuses );
+            var result = await unitUnderTest.GetPendingApprovalsAsync( userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( 1, result.Count() );
@@ -399,10 +400,10 @@ namespace WarriorsGuild.Tests.Providers
                 new PendingApprovalDetail { ApprovalRecordId = approvalId1, RingId = approvalRelatedRingId, RingName = ring1.Name, RingImageUploaded = ring1.ImageUploaded, WarriorCompleted = DateTime.UtcNow, ImageExtension = ring1.ImageExtension, UnconfirmedRequirements = relatedRequirements.Skip( 3 ).Take( 3 ) },
                 new PendingApprovalDetail { ApprovalRecordId = approvalId2, RingId = approvalRelatedRingId2, RingName = ring2.Name, RingImageUploaded = ring2.ImageUploaded, WarriorCompleted = DateTime.UtcNow, ImageExtension = ring2.ImageExtension, UnconfirmedRequirements = relatedRequirements2.Skip( 3 ).Take( 3 ) }
             };
-            mockRingRepository.Setup( m => m.GetPendingApprovalDetailsAsync( userIdForStatuses ) ).Returns( Task.FromResult( expectedDetails.AsEnumerable() ) );
+            mockRingRepository.Setup( m => m.GetPendingApprovalDetailsAsync( userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( expectedDetails.AsEnumerable() ) );
 
             // Act
-            var result = await unitUnderTest.GetPendingApprovalsAsync( userIdForStatuses );
+            var result = await unitUnderTest.GetPendingApprovalsAsync( userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( 2, result.Count() );
@@ -438,12 +439,12 @@ namespace WarriorsGuild.Tests.Providers
 
             mockGuildDbContext.Setup( m => m.RingApprovals ).Returns( dbSet.Object );
 
-            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses ) ).Returns( Task.FromResult( false ) );
+            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( false ) );
 
             // Act
             var result = await unitUnderTest.ApproveProgressAsync(
                 approvalRecordId,
-                myUserId );
+                myUserId, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -465,7 +466,7 @@ namespace WarriorsGuild.Tests.Providers
             // Act
             var result = await unitUnderTest.ApproveProgressAsync(
                 approvalRecordId,
-                myUserId );
+                myUserId, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -488,13 +489,13 @@ namespace WarriorsGuild.Tests.Providers
 
             mockGuildDbContext.Setup( m => m.RingApprovals ).Returns( TestHelpers.CreateDbSetMock( new TestAsyncEnumerable<RingApproval>( ringApprovals ) ).Object );
 
-            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
 
 
             // Act
             var result = await unitUnderTest.ApproveProgressAsync(
                 approvalRecordId,
-                myUserId );
+                myUserId, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -517,7 +518,7 @@ namespace WarriorsGuild.Tests.Providers
             relatedApprovalRecord.ApprovedAt = null;
             relatedApprovalRecord.UserId = userIdForStatuses;
 
-            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
 
             var requirementStatus =_fixture.Build<RingStatus>().With( rs => rs.RingId, relatedApprovalRecord.RingId ).With( rs => rs.UserId, userIdForStatuses ).CreateMany( 5 ).ToList();
             requirementStatus.Skip( 2 ).First().GuardianCompleted = null;
@@ -537,12 +538,12 @@ namespace WarriorsGuild.Tests.Providers
             mockDateTimeProvider.Setup( m => m.GetCurrentDateTime() ).Returns( currentDateTime );
             mockGuildDbContext.Setup( m => m.RingApprovals ).Returns( TestHelpers.CreateDbSetMock( new TestAsyncEnumerable<RingApproval>( ringApprovals ) ).Object );
 
-            mockGuildDbContext.Setup( m => m.SaveChangesAsync() ).Returns( Task.FromResult( 1 ) );
+            mockGuildDbContext.Setup( m => m.SaveChangesAsync( It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( 1 ) );
 
             // Act
             var result = await unitUnderTest.ApproveProgressAsync(
                 approvalRecordId,
-                myUserId );
+                myUserId, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result.Success );
@@ -569,11 +570,11 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var ringStatus =_fixture.Build<RingStatus>().Create();
             var expectedResult =_fixture.Build<RingStatus>().Create();
-            mockRingRepository.Setup( m => m.PostRingStatusAsync( ringStatus ) ).Returns( Task.FromResult( expectedResult ) );
+            mockRingRepository.Setup( m => m.PostRingStatusAsync( ringStatus, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( expectedResult ) );
 
             // Act
             var result = await unitUnderTest.PostRingStatusAsync(
-                ringStatus );
+                ringStatus, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( expectedResult, result );
@@ -607,11 +608,11 @@ namespace WarriorsGuild.Tests.Providers
             {
                 mockGuildDbContext.InSequence( sequence ).Setup( m => m.SetDeleted( poc ) );
             }
-            mockGuildDbContext.Setup( m => m.SaveChangesAsync() ).Returns( Task.FromResult( 1 ) );
+            mockGuildDbContext.Setup( m => m.SaveChangesAsync( It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( 1 ) );
 
             // Act
             await unitUnderTest.DeleteRingStatusAsync(
-                ringStatus, USERID );
+                ringStatus, USERID, CancellationToken.None );
 
             Assert.IsTrue( ringStatuses.Skip( 2 ).First().RecalledByWarriorTs.HasValue );
         }
@@ -634,7 +635,7 @@ namespace WarriorsGuild.Tests.Providers
 
             // Act
             var response = await unitUnderTest.DeleteRingStatusAsync(
-                ringStatus, USERID );
+                ringStatus, USERID, CancellationToken.None );
 
             Assert.IsFalse( response.Success );
             Assert.AreEqual( "This requirement completion cannot be undone because it has already been approved", response.Error );

@@ -8,7 +8,7 @@ namespace WarriorsGuild.Providers
 {
     public interface IUserRelationshipManager
     {
-        Task AddUserAsChildToGivenUser( ApplicationUser user, string myUserId, UserRole role );
+        Task AddUserAsChildToGivenUser( ApplicationUser user, string myUserId, UserRole role, CancellationToken cancellationToken );
     }
     public class UserRelationshipManager : IUserRelationshipManager
     {
@@ -22,7 +22,7 @@ namespace WarriorsGuild.Providers
             SubscriptionRepository = subscriptionRepository;
         }
 
-        public async Task AddUserAsChildToGivenUser( ApplicationUser user, string myUserId, UserRole role )
+        public async Task AddUserAsChildToGivenUser( ApplicationUser user, string myUserId, UserRole role, CancellationToken cancellationToken )
         {
             var users = _appDbContext.Users.Where( u => u.Id == myUserId ).Include( u => u.ChildUsers );
             var u2 = users.First();
@@ -33,12 +33,12 @@ namespace WarriorsGuild.Providers
             //    AppDbContext.Entry( rol ).State = EntityState.Unchanged;
             //}
 
-            await _appDbContext.SaveChangesAsync();
+            await _appDbContext.SaveChangesAsync( cancellationToken );
 
-            var mySub = await SubscriptionRepository.GetMySubscriptionAsync( myUserId );
+            var mySub = await SubscriptionRepository.GetMySubscriptionAsync( myUserId, cancellationToken );
             if ( mySub != null )
             {
-                await SubscriptionRepository.AddUserToSubscription( user.Id, mySub.BillingAgreement.Id, role );
+                await SubscriptionRepository.AddUserToSubscription( user.Id, mySub.BillingAgreement.Id, role, cancellationToken );
             }
         }
     }

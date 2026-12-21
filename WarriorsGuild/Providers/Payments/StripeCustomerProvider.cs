@@ -17,9 +17,9 @@ namespace WarriorsGuild.Providers.Payments
             SourceService = stripeSourceService;
         }
 
-        public async Task<IEnumerable<PaymentMethodBase>> GetPaymentMethodsAsync( String customerId )
+        public async Task<IEnumerable<PaymentMethodBase>> GetPaymentMethodsAsync( String customerId, CancellationToken cancellationToken )
         {
-            var customer = await CustomerService.GetAsync( customerId );
+            var customer = await CustomerService.GetAsync( customerId, null, null, cancellationToken );
             var paymentMethods = customer.Sources;
             return paymentMethods.Select( p =>
                                 {
@@ -56,35 +56,35 @@ namespace WarriorsGuild.Providers.Payments
             };
         }
 
-        public async Task DeletePaymentMethod( string stripeCustomerId, string id )
+        public async Task DeletePaymentMethod( string stripeCustomerId, string id, CancellationToken cancellationToken )
         {
             var requestOptions = new Stripe.RequestOptions() { IdempotencyKey = Guid.NewGuid().ToString( "D" ) };
-            await SourceService.DetachAsync( stripeCustomerId, id, requestOptions );
+            await SourceService.DetachAsync( stripeCustomerId, id, requestOptions, cancellationToken );
         }
 
-        public async Task<CardPaymentMethod> AddPaymentMethodAsync( string stripeCustomerId, string tokenId )
+        public async Task<CardPaymentMethod> AddPaymentMethodAsync( string stripeCustomerId, string tokenId, CancellationToken cancellationToken )
         {
             var requestOptions = new Stripe.RequestOptions() { IdempotencyKey = Guid.NewGuid().ToString( "D" ) };
-            var stripeCard = await CardService.CreateAsync( stripeCustomerId, new Stripe.CardCreateOptions() { Source = tokenId }, requestOptions );
+            var stripeCard = await CardService.CreateAsync( stripeCustomerId, new Stripe.CardCreateOptions() { Source = tokenId }, requestOptions, cancellationToken );
             return CreateCard( stripeCard.Brand, stripeCard.Id, (int)stripeCard.ExpMonth, (int)stripeCard.ExpYear, stripeCard.Last4 );
         }
 
-        public async Task SetDefaultPaymentMethodAsync( string stripeCustomerId, string paymentSourceId )
+        public async Task SetDefaultPaymentMethodAsync( string stripeCustomerId, string paymentSourceId, CancellationToken cancellationToken )
         {
             throw new NotImplementedException();
             //var requestOptions = new StripeRequestOptions() { IdempotencyKey = Guid.NewGuid().ToString( "D" ) };
-            //var card = await CardService.GetAsync( stripeCustomerId, paymentSourceId );
-            //await CustomerService.UpdateAsync( stripeCustomerId, new StripeCustomerUpdateOptions() { SourceCard = card. }, requestOptions );
+            //var card = await CardService.GetAsync( stripeCustomerId, paymentSourceId, cancellationToken );
+            //await CustomerService.UpdateAsync( stripeCustomerId, new StripeCustomerUpdateOptions() { SourceCard = card. }, requestOptions, cancellationToken );
         }
 
-        public async Task<Tuple<string, PaymentMethodBase>> CreateAsync( string tokenId, string emailAddress )
+        public async Task<Tuple<string, PaymentMethodBase>> CreateAsync( string tokenId, string emailAddress, CancellationToken cancellationToken )
         {
             var newCustomer = await CustomerService.CreateAsync( new Stripe.CustomerCreateOptions()
             {
                 Email = emailAddress,
                 Source = tokenId
-            } );
-            var stripeCard = await CardService.GetAsync( newCustomer.Id, newCustomer.DefaultSourceId );
+            }, null, cancellationToken );
+            var stripeCard = await CardService.GetAsync( newCustomer.Id, newCustomer.DefaultSourceId, null, null, cancellationToken );
             var card = CreateCard( stripeCard.Brand, stripeCard.Id, (int)stripeCard.ExpMonth, (int)stripeCard.ExpYear, stripeCard.Last4 );
             return new Tuple<String, PaymentMethodBase>( newCustomer.Id, card );
         }

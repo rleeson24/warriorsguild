@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Stripe;
 using WarriorsGuild.Areas.Payments.Mappers;
 using WarriorsGuild.Data.Models;
@@ -43,9 +44,9 @@ namespace WarriorsGuild.Areas.Payments.Controllers
 
         // GET: api/BillingAgreements/5
         [HttpGet( "{id}" )]
-        public async Task<ActionResult<BillingAgreement>> GetBillingAgreement( Guid id )
+        public async Task<ActionResult<BillingAgreement>> GetBillingAgreement( Guid id, CancellationToken cancellationToken )
         {
-            var billingAgreement = await SubscriptionMgr.GetBillingAgreement( id );
+            var billingAgreement = await SubscriptionMgr.GetBillingAgreement( id, cancellationToken );
             if ( billingAgreement == null )
             {
                 return NotFound();
@@ -56,24 +57,24 @@ namespace WarriorsGuild.Areas.Payments.Controllers
 
         // GET: api/BillingAgreements/5
         [HttpGet( "mine" )]
-        public async Task<ActionResult<BillingAgreementViewModel>> GetMyBillingAgreement()
+        public async Task<ActionResult<BillingAgreementViewModel>> GetMyBillingAgreement( CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
             var bavm = new BillingAgreementViewModel();
 
-            var subscriptionAndAgreement = await SubscriptionMgr.GetMySubscriptionAsync( myUserId.ToString() );
+            var subscriptionAndAgreement = await SubscriptionMgr.GetMySubscriptionAsync( myUserId.ToString(), cancellationToken );
             if ( subscriptionAndAgreement != null && !subscriptionAndAgreement.BillingAgreement.Cancelled.HasValue )
             {
-                var me = _userManager.Users.FirstOrDefault( u => u.Id == myUserId.ToString() );
+                var me = await _userManager.Users.FirstOrDefaultAsync( u => u.Id == myUserId.ToString(), cancellationToken );
                 if ( me == null )
                 {
                     return NotFound();
                 }
-                var usersOnSubscription = await SubscriptionMgr.GetUsersOnSubscriptionAsync( subscriptionAndAgreement.BillingAgreement.Id );
+                var usersOnSubscription = await SubscriptionMgr.GetUsersOnSubscriptionAsync( subscriptionAndAgreement.BillingAgreement.Id, cancellationToken );
                 var userDictionary = new Dictionary<ApplicationUser, Tuple<Boolean, Boolean>>();
                 foreach ( var us in usersOnSubscription )
                 {
-                    var userToMap = _userManager.Users.FirstOrDefault( u => u.Id == us.UserId.ToString() );
+                    var userToMap = await _userManager.Users.FirstOrDefaultAsync( u => u.Id == us.UserId.ToString(), cancellationToken );
                     var isGuardian = await _userManager.IsInRoleAsync( userToMap, "Guardian" );
                     var isWarrior = await _userManager.IsInRoleAsync( userToMap, "Warrior" );
                     userDictionary.Add( userToMap, new Tuple<Boolean, Boolean>( isGuardian, isWarrior ) );
@@ -102,7 +103,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
 
         // PUT: api/BillingAgreements/5
         [HttpPut( "{id}" )]
-        public async Task<ActionResult> PutBillingAgreement( Guid id, BillingAgreement billingAgreement )
+        public async Task<ActionResult> PutBillingAgreement( Guid id, BillingAgreement billingAgreement, CancellationToken cancellationToken )
         {
             //if ( !ModelState.IsValid )
             //{
@@ -118,7 +119,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
 
             //try
             //{
-            //	await Db.SaveChangesAsync();
+            //	await Db.SaveChangesAsync( cancellationToken );
             //}
             //catch ( DbUpdateConcurrencyException )
             //{
@@ -138,7 +139,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
         // POST: api/BillingAgreements
         [HttpPost]
         [Authorize( Roles = "Admin, Guardian" )]
-        public async Task<ActionResult<BillingAgreementViewModel>> PostBillingAgreement( BillingViewModel request )
+        public async Task<ActionResult<BillingAgreementViewModel>> PostBillingAgreement( BillingViewModel request, CancellationToken cancellationToken )
         {
             try
             {
@@ -147,15 +148,15 @@ namespace WarriorsGuild.Areas.Payments.Controllers
                     return BadRequest( ModelState );
                 }
                 var myUserId = _userProvider.GetMyUserId( User );
-                var subscription = await SubscriptionMgr.GetMySubscriptionAsync( myUserId.ToString() );
+                var subscription = await SubscriptionMgr.GetMySubscriptionAsync( myUserId.ToString(), cancellationToken );
                 if ( subscription != null && !subscription.UserSubscription.IsPayingParty )
                 {
                     return BadRequest( "Only the paying party or an unsubscribed user can modify a subscription." );
                 }
                 var me = await _userManager.FindByIdAsync( myUserId.ToString() );
 
-                var subscriptionAndAgreement = await SubscriptionMgr.CreateSubscription( request, me );
-                var usersOnSubscription = await SubscriptionMgr.GetUsersOnSubscriptionAsync( subscriptionAndAgreement.BillingAgreement.Id );
+                var subscriptionAndAgreement = await SubscriptionMgr.CreateSubscription( request, me, cancellationToken );
+                var usersOnSubscription = await SubscriptionMgr.GetUsersOnSubscriptionAsync( subscriptionAndAgreement.BillingAgreement.Id, cancellationToken );
                 var mappedUsers = new List<SubscriptionUser>();
                 foreach ( var us in usersOnSubscription )
                 {
@@ -177,16 +178,16 @@ namespace WarriorsGuild.Areas.Payments.Controllers
 
         // DELETE: api/BillingAgreements/5
         [HttpDelete]
-        public async Task<ActionResult<BillingAgreement>> DeleteBillingAgreement( Guid id )
+        public async Task<ActionResult<BillingAgreement>> DeleteBillingAgreement( Guid id, CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
-            var billingAgreement = await SubscriptionMgr.GetBillingAgreement( id );
+            var billingAgreement = await SubscriptionMgr.GetBillingAgreement( id, cancellationToken );
             if ( billingAgreement == null )
             {
                 return NotFound();
             }
 
-            await SubscriptionMgr.Unsubscribe( billingAgreement, myUserId.ToString() );
+            await SubscriptionMgr.Unsubscribe( billingAgreement, myUserId.ToString(), cancellationToken );
 
             return Ok( billingAgreement );
         }
@@ -195,17 +196,17 @@ namespace WarriorsGuild.Areas.Payments.Controllers
         // DELETE: api/BillingAgreements/5
         [HttpPost( "Unsubscribe" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<BillingAgreement>> Unsubscribe()
+        public async Task<ActionResult<BillingAgreement>> Unsubscribe( CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
-            var subscriptionAndAgreement = await SubscriptionMgr.GetMySubscriptionAsync( myUserId.ToString() );
-            var billingAgreement = await SubscriptionMgr.GetBillingAgreement( subscriptionAndAgreement.UserSubscription.BillingAgreementId );
+            var subscriptionAndAgreement = await SubscriptionMgr.GetMySubscriptionAsync( myUserId.ToString(), cancellationToken );
+            var billingAgreement = await SubscriptionMgr.GetBillingAgreement( subscriptionAndAgreement.UserSubscription.BillingAgreementId, cancellationToken );
             if ( billingAgreement == null )
             {
                 return NotFound();
             }
 
-            await SubscriptionMgr.Unsubscribe( billingAgreement, myUserId.ToString() );
+            await SubscriptionMgr.Unsubscribe( billingAgreement, myUserId.ToString(), cancellationToken );
 
             return Ok( billingAgreement );
         }
@@ -216,7 +217,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
         //[ResponseType( typeof( String ) )]
         //public async Task<ActionResult<Product>> Subscribe( String planId )
         //{
-        //	PriceOption priceOption = await db.PriceOptions.FindAsync( new Guid( planId ) );
+        //	PriceOption priceOption = await db.PriceOptions.FindAsync( new object[] { new Guid( planId ) }, cancellationToken );
         //	if ( priceOption == null )
         //	{
         //		return NotFound();
@@ -240,7 +241,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
         //			Status = BillingAgreementStatus.Requested
         //		} );
 
-        //		await db.SaveChangesAsync();
+        //		await db.SaveChangesAsync( cancellationToken );
 
         //		return Ok( baResponse.ApprovalUrl );
         //	}

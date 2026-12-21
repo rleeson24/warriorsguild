@@ -6,8 +6,8 @@ namespace WarriorsGuild.Providers
 {
     public interface IGuardianIntroProvider
     {
-        Task<bool> GuardianHasWatchedIntroVideo( Guid guid );
-        Task ConfirmVideoWatched( Guid userId );
+        Task<bool> GuardianHasWatchedIntroVideo( Guid guid, CancellationToken cancellationToken );
+        Task ConfirmVideoWatched( Guid userId, CancellationToken cancellationToken );
     }
 
     public class GuardianIntroProvider : IGuardianIntroProvider
@@ -19,17 +19,17 @@ namespace WarriorsGuild.Providers
             this._dbContext = dbContext;
         }
 
-        public async Task<bool> GuardianHasWatchedIntroVideo( Guid userId )
+        public async Task<bool> GuardianHasWatchedIntroVideo( Guid userId, CancellationToken cancellationToken )
         {
-            return await _dbContext.SignedCovenants.AsNoTracking().SingleOrDefaultAsync( sc => sc.SignedBy == userId ) != null;
+            return await _dbContext.SignedCovenants.AsNoTracking().SingleOrDefaultAsync( sc => sc.SignedBy == userId, cancellationToken ) != null;
         }
 
-        public async Task ConfirmVideoWatched( Guid userId )
+        public async Task ConfirmVideoWatched( Guid userId, CancellationToken cancellationToken )
         {
             if ( _dbContext.SignedCovenants.AsNoTracking().SingleOrDefault( s => s.SignedBy == userId ) == null )
             {
                 _dbContext.SignedCovenants.Add( new SignedCovenant() { SignedAt = DateTime.UtcNow, SignedBy = userId } );
-                await _dbContext.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync( cancellationToken );
             }
         }
     }

@@ -8,7 +8,7 @@ namespace WarriorsGuild.Helpers.Utilities
     public interface IEmailSender
     {
         void SendEmail( Message message );
-        Task SendEmailAsync( Message message );
+        Task SendEmailAsync( Message message, CancellationToken cancellationToken );
     }
 
     public class EmailSender : Microsoft.AspNetCore.Identity.UI.Services.IEmailSender, IEmailSender
@@ -32,17 +32,22 @@ namespace WarriorsGuild.Helpers.Utilities
 
             Send( emailMessage );
         }
-        public async Task SendEmailAsync( Message message )
+        public async Task SendEmailAsync( Message message, CancellationToken cancellationToken )
         {
             var mailMessage = CreateEmailMessage( message );
-            await SendAsync( mailMessage );
+            await SendAsync( mailMessage, cancellationToken );
         }
 
-        public async Task SendEmailAsync( string email, string subject, string htmlMessage )
+        public Task SendEmailAsync( string email, string subject, string htmlMessage )
+        {
+            return SendEmailAsync( email, subject, htmlMessage, CancellationToken.None );
+        }
+
+        public async Task SendEmailAsync( string email, string subject, string htmlMessage, CancellationToken cancellationToken )
         {
             var message = new Message( new[] { email }, subject, htmlMessage, htmlMessage, Array.Empty<Attachment>() );
             var mailMessage = CreateEmailMessage( message );
-            await SendAsync( mailMessage );
+            await SendAsync( mailMessage, cancellationToken );
         }
 
         private MimeMessage CreateEmailMessage( Message message )
@@ -91,7 +96,7 @@ namespace WarriorsGuild.Helpers.Utilities
                 }
             }
         }
-        private async Task SendAsync( MimeMessage mailMessage )
+        private async Task SendAsync( MimeMessage mailMessage, CancellationToken cancellationToken )
         {
             using ( var client = new SmtpClient() )
             {
@@ -106,10 +111,10 @@ namespace WarriorsGuild.Helpers.Utilities
                         sslOptions = SecureSocketOptions.SslOnConnect;
                     }
 
-                    await client.ConnectAsync( _emailConfig.SmtpServer, _emailConfig.Port, sslOptions );
-                    await AuthenticateClientAsync( client );
+                    await client.ConnectAsync( _emailConfig.SmtpServer, _emailConfig.Port, sslOptions, cancellationToken );
+                    await AuthenticateClientAsync( client, cancellationToken );
 
-                    await client.SendAsync( mailMessage );
+                    await client.SendAsync( mailMessage, cancellationToken );
                 }
                 catch ( Exception ex )
                 {
@@ -118,7 +123,7 @@ namespace WarriorsGuild.Helpers.Utilities
                 }
                 finally
                 {
-                    await DisconnectQuietlyAsync( client );
+                    await DisconnectQuietlyAsync( client, cancellationToken );
                 }
             }
         }
@@ -140,21 +145,21 @@ namespace WarriorsGuild.Helpers.Utilities
             client.Authenticate( _emailConfig.UserName, _emailConfig.Password );
         }
 
-        private async Task AuthenticateClientAsync( SmtpClient client )
+        private async Task AuthenticateClientAsync( SmtpClient client, CancellationToken cancellationToken )
         {
             RestrictAuthenticationMechanisms( client );
             if ( client.AuthenticationMechanisms.Contains( "PLAIN" ) )
             {
-                await client.AuthenticateAsync( new SaslMechanismPlain( _emailConfig.UserName, _emailConfig.Password ) );
+                await client.AuthenticateAsync( new SaslMechanismPlain( _emailConfig.UserName, _emailConfig.Password ), cancellationToken );
                 return;
             }
             if ( client.AuthenticationMechanisms.Contains( "LOGIN" ) )
             {
-                await client.AuthenticateAsync( new SaslMechanismLogin( _emailConfig.UserName, _emailConfig.Password ) );
+                await client.AuthenticateAsync( new SaslMechanismLogin( _emailConfig.UserName, _emailConfig.Password ), cancellationToken );
                 return;
             }
 
-            await client.AuthenticateAsync( _emailConfig.UserName, _emailConfig.Password );
+            await client.AuthenticateAsync( _emailConfig.UserName, _emailConfig.Password, cancellationToken );
         }
 
         private void RestrictAuthenticationMechanisms( SmtpClient client )
@@ -179,13 +184,13 @@ namespace WarriorsGuild.Helpers.Utilities
             }
         }
 
-        private async Task DisconnectQuietlyAsync( SmtpClient client )
+        private async Task DisconnectQuietlyAsync( SmtpClient client, CancellationToken cancellationToken )
         {
             try
             {
                 if ( client.IsConnected )
                 {
-                    await client.DisconnectAsync( client.IsAuthenticated );
+                    await client.DisconnectAsync( client.IsAuthenticated, cancellationToken );
                 }
             }
             catch

@@ -35,7 +35,7 @@ namespace WarriorsGuild.Helpers.Filters
                 if ( !context.HttpContext.User.IsInRole( "Admin" ) )
                 {
                     //var userId = _userProvider.GetMyUserId( context.HttpContext.User );
-                    //var userSub = await _subscriptionRepository.GetMySubscriptionAsync( userId.ToString() );
+                    //var userSub = await _subscriptionRepository.GetMySubscriptionAsync( userId.ToString(), cancellationToken );
                     //if ( userSub != null )
                     //{
                     //    valuesHolder.HasActiveSubscription = !userSub.BillingAgreement.Cancelled.HasValue;

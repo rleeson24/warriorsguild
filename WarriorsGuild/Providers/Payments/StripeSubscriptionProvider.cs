@@ -29,7 +29,7 @@ namespace WarriorsGuild.Providers.Payments
             CardService = stripeCardService;
         }
 
-        public async Task<String> Create( ApplicationUser user, string token, Dictionary<String, Int32> plans, Decimal setupFee = 0 )
+        public async Task<String> Create( ApplicationUser user, string token, Dictionary<String, Int32> plans, CancellationToken cancellationToken, Decimal setupFee = 0 )
         {
             try
             {
@@ -42,7 +42,7 @@ namespace WarriorsGuild.Providers.Payments
                         Source = token
                     };
 
-                    var customer = CustomerService.Create( customerCreateOptions, createCustomerRequestOptions );
+                    var customer = await CustomerService.CreateAsync( customerCreateOptions, createCustomerRequestOptions, cancellationToken );
                     user.StripeCustomerId = customer.Id;
 
                     if ( setupFee > 0 )
@@ -55,17 +55,17 @@ namespace WarriorsGuild.Providers.Payments
                             Customer = customer.Id,
                             Description = "One-time Setup Fee"
                         };
-                        InvoiceItemService.Create( setupFeeLineItemCreateOptions, createCustomerRequestOptions );
+                        await InvoiceItemService.CreateAsync( setupFeeLineItemCreateOptions, createCustomerRequestOptions, cancellationToken );
                     }
                 }
                 else
                 {
                     var options = new CustomerGetOptions();
                     options.AddExpand( "default_source" );
-                    var customer = await CustomerService.GetAsync( user.StripeCustomerId, options );
+                    var customer = await CustomerService.GetAsync( user.StripeCustomerId, options, null, cancellationToken );
                     if ( customer.DefaultSource == null )
                     {
-                        await CardService.CreateAsync( user.StripeCustomerId, new Stripe.CardCreateOptions() { Source = token } );
+                        await CardService.CreateAsync( user.StripeCustomerId, new Stripe.CardCreateOptions() { Source = token }, null, cancellationToken );
                     }
                 }
                 var requestOptions = new Stripe.RequestOptions() { IdempotencyKey = Guid.NewGuid().ToString( "N" ) };
@@ -82,7 +82,7 @@ namespace WarriorsGuild.Providers.Payments
                         Quantity = plan.Value
                     } );
                 }
-                var response = SubscriptionService.Create( subscriptionCreateOptions, requestOptions );
+                var response = await SubscriptionService.CreateAsync( subscriptionCreateOptions, requestOptions, cancellationToken );
 
                 await UserManager.UpdateAsync( user );
                 return response.Id;
@@ -93,10 +93,10 @@ namespace WarriorsGuild.Providers.Payments
             }
         }
 
-        public async Task Unsubscribe( string subscriptionId )
+        public async Task Unsubscribe( string subscriptionId, CancellationToken cancellationToken )
         {
             var requestOptions = new Stripe.RequestOptions() { IdempotencyKey = Guid.NewGuid().ToString( "N" ) };
-            var cancelledSubscription = await SubscriptionService.CancelAsync( subscriptionId, new Stripe.SubscriptionCancelOptions() { }, requestOptions );
+            var cancelledSubscription = await SubscriptionService.CancelAsync( subscriptionId, new Stripe.SubscriptionCancelOptions() { }, requestOptions, cancellationToken );
         }
 
         public void CreateSingleCharge()

@@ -46,10 +46,10 @@ namespace WarriorsGuild.Areas.Account
 
         // GET api/Profile
         [HttpGet]
-        public MeViewModel Get()
+        public async Task<MeViewModel> Get( CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
-            var user = AppDbContext.Users.Include( u => u.Avatar ).Where( u => u.Id == myUserId.ToString() ).Include( u => u.ChildUsers ).First();
+            var user = await AppDbContext.Users.Include( u => u.Avatar ).Where( u => u.Id == myUserId.ToString() ).Include( u => u.ChildUsers ).FirstAsync( cancellationToken );
             var viewModel = new MeViewModel();
             viewModel.Me = MapUserToProfile( user );
             viewModel.ChildUsers = user.ChildUsers?.Select( MapUserToProfile ).ToArray() ?? new UserProfile[ 0 ];
@@ -84,7 +84,7 @@ namespace WarriorsGuild.Areas.Account
         }
 
         [HttpPost]
-        public async Task<ActionResult> PostMe( [FromForm] EditProfileViewModel model )
+        public async Task<ActionResult> PostMe( [FromForm] EditProfileViewModel model, CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
             if ( model.User.Id != myUserId.ToString() )
@@ -141,18 +141,18 @@ namespace WarriorsGuild.Areas.Account
                 // Send an email with this link
                 var code = await UserManager.GenerateEmailConfirmationTokenAsync( user );
                 var callbackUrl = Url.Link( "Default", new { Controller = "Account", Action = "ConfirmEmail", userId = user.Id, code = code } );
-                //await UserManager.SendEmailAsync( user.Id, "Confirm your account", "Please confirm your account by clicking <a href=\"" + callbackUrl + "\">here</a>" );
+                //await UserManager.SendEmailAsync( user.Id, "Confirm your account", "Please confirm your account by clicking <a href=\"" + callbackUrl + "\">here</a>", cancellationToken );
             }
             return Ok();
         }
 
         // GET api/Profile
         [HttpPost( "SetActiveWarrior" )]
-        public ActionResult SetActiveWarrior( [FromBody] string id )
+        public async Task<ActionResult> SetActiveWarrior( [FromBody] string id, CancellationToken cancellationToken )
         {
             if ( id != null && id != "undefined" )
             {
-                var currentUser = Get();
+                var currentUser = await Get( cancellationToken );
                 if ( currentUser.ChildUsers.Any( c => c.Id == id ) )
                 {
                     sessionManager.UserIdForStatuses = id;
@@ -181,10 +181,10 @@ namespace WarriorsGuild.Areas.Account
         [HttpPost( "UploadAvatar" )]
         [Authorize]
         [IgnoreAntiforgeryToken]
-        public async Task<ActionResult<Byte[]>> UploadAvatar()
+        public async Task<ActionResult<Byte[]>> UploadAvatar( CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
-            var user = await UserManager.Users.Include( u => u.Avatar ).SingleAsync( u => u.Id == myUserId.ToString() );
+            var user = await UserManager.Users.Include( u => u.Avatar ).SingleAsync( u => u.Id == myUserId.ToString(), cancellationToken );
             await _multipartFormReader.Read( Request, ModelState, new[] { ".png", ".jpg", ".gif" }, _fileSizeLimit, async requestData =>
             {
                 var contentPath = this.Environment.WebRootPath;
@@ -198,11 +198,11 @@ namespace WarriorsGuild.Areas.Account
                 user.Avatar.Extension = ext;
                 user.Avatar.ContentType = MimeTypeMap.GetMimeType( fileData.Extension );
                 AppDbContext.Entry<AvatarDetail>( user.Avatar ).State = updateAvatar ? EntityState.Modified : EntityState.Added;
-                await AppDbContext.SaveChangesAsync();
+                await AppDbContext.SaveChangesAsync( cancellationToken );
 
                 _logger.LogInformation(
                     "Uploaded file '{TrustedFileNameForDisplay}'", fileData.ContentDisposition.FileName.Value );
-            } );
+            }, cancellationToken );
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
@@ -218,9 +218,9 @@ namespace WarriorsGuild.Areas.Account
         [HttpGet( "{userId}/Avatar" )]
         [Authorize]
         [IgnoreAntiforgeryToken]
-        public async Task<FileContentResult> DownloadAvatar( string userId )
+        public async Task<FileContentResult> DownloadAvatar( string userId, CancellationToken cancellationToken )
         {
-            var user = await UserManager.Users.Include( u => u.Avatar ).SingleAsync( u => u.Id == userId );
+            var user = await UserManager.Users.Include( u => u.Avatar ).SingleAsync( u => u.Id == userId, cancellationToken );
             if ( user.Avatar != null )
             {
                 return new FileContentResult( user.Avatar.Data, user.Avatar.ContentType );

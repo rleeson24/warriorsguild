@@ -32,16 +32,16 @@ namespace WarriorsGuild.Areas.Products.Controllers
 
         // DELETE: api/Product/5
         [HttpDelete]
-        public async Task<ActionResult> Delete( string emailAddress )
+        public async Task<ActionResult> Delete( string emailAddress, CancellationToken cancellationToken )
         {
             var entry = _dbContext.MailingList.Where( e => e.EmailAddress.ToLower() == emailAddress.ToLower() );
             _dbContext.Entry( entry ).CurrentValues.SetValues( new { EmailAddress = emailAddress.ToLower() } );
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             return Ok();
         }
 
         [HttpPost( "Invite" )]
-        public async Task<ActionResult> Invite( string emailAddress )
+        public async Task<ActionResult> Invite( string emailAddress, CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
             var entries = _dbContext.Set<InvitedEmailAddress>();
@@ -49,7 +49,7 @@ namespace WarriorsGuild.Areas.Products.Controllers
             {
                 return BadRequest( "Email address is not in a valid format" );
             }
-            if ( entries.AsNoTracking().Any( e => e.EmailAddress.ToLower() == emailAddress.ToLower() ) )
+            if ( await entries.AsNoTracking().AnyAsync( e => e.EmailAddress.ToLower() == emailAddress.ToLower(), cancellationToken ) )
             {
                 return Conflict();
             }
@@ -63,9 +63,9 @@ Step #3  Head over to YouTube and subscribe to our channel https://www.youtube.c
 Questions: Reach out via Facebook Messenger or shoot us an email at beta@warriorsguild.com with any questions or issues.
 
 Resources:
--Intro Video Link: https://youtu.be/0Xlju4kjeGw", emailAddress.ToLower(), EmailView.Invite );
+-Intro Video Link: https://youtu.be/0Xlju4kjeGw", emailAddress.ToLower(), EmailView.Invite, cancellationToken );
             entries.Add( new InvitedEmailAddress() { EmailAddress = emailAddress, InvitedBy = myUserId, InvitedAt = DateTime.Now } );
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             return Ok();
         }
     }

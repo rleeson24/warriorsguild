@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Areas.Payments.Models.Stripe;
 using WarriorsGuild.Data.Models;
@@ -169,8 +170,8 @@ namespace WarriorsGuild.DataAccess
         //     Multiple active operations on the same context instance are not supported. Use
         //     'await' to ensure that any asynchronous operations have completed before calling
         //     another method on this context.
-        [SuppressMessage( "Microsoft.Usage", "CA1801:ReviewUnusedParameters", MessageId = "cancellationToken" )]
         Task<int> SaveChangesAsync();
+        Task<int> SaveChangesAsync( CancellationToken cancellationToken );
         //
         // Summary:
         //     Returns a System.Data.Entity.DbSet`1 instance for access to entities of the given

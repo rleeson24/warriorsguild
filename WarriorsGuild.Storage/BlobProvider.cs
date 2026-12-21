@@ -6,13 +6,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using WarriorsGuild.Storage.Models;
+using System.Threading;
 
 namespace WarriorsGuild.Storage
 {
     public interface IBlobProvider
     {
-        Task<FileDownloadResult> DownloadFile( WarriorsGuildFileType fileType, string id );
-        Task<FileUploadResult> UploadFileAsync( WarriorsGuildFileType fileType, byte[] file, string id, string mediaType );
+        Task<FileDownloadResult> DownloadFile( WarriorsGuildFileType fileType, string id, CancellationToken cancellationToken );
+        Task<FileUploadResult> UploadFileAsync( WarriorsGuildFileType fileType, byte[] file, string id, string mediaType, CancellationToken cancellationToken );
     }
 
     public class BlobProvider : IBlobProvider
@@ -30,7 +31,7 @@ namespace WarriorsGuild.Storage
             _config = config;
         }
 
-        private async Task<FileUploadResult> UploadBlob( WarriorsGuildFileType fileType, string key, string mediaType, Stream fileStream )
+        private async Task<FileUploadResult> UploadBlob( WarriorsGuildFileType fileType, string key, string mediaType, Stream fileStream, CancellationToken cancellationToken )
         {
             key = _fileNamePrefix + key;
             // Retrieve reference to a blob
@@ -40,19 +41,19 @@ namespace WarriorsGuild.Storage
 
             // Upload file into blob storage, basically copying it from local disk into Azure
             fileStream.Position = 0;
-            await blob.UploadAsync( fileStream, overwrite: true );
+            await blob.UploadAsync( fileStream, overwrite: true, cancellationToken: cancellationToken );
 
             // Set the blob content type
             var metadata = new Dictionary<string, string>();
             metadata.Add( "ContentType", mediaType );
-            blob.SetMetadata( metadata );
+            await blob.SetMetadataAsync( metadata, cancellationToken: cancellationToken );
 
             // Create blob upload model with properties from blob info
             var blobUpload = new FileUploadResult
             {
                 Path = blob.Name,
                 //FileUrl = blob.Uri.AbsoluteUri,
-                FileSizeInBytes = (await blob.GetPropertiesAsync()).Value.ContentLength
+                FileSizeInBytes = (await blob.GetPropertiesAsync( cancellationToken: cancellationToken )).Value.ContentLength
             };
             return blobUpload;
         }
@@ -78,7 +79,7 @@ namespace WarriorsGuild.Storage
             }
         }
 
-        private async Task<BlobDownloadModel> DownloadBlob( WarriorsGuildFileType fileType, string blobName )
+        private async Task<BlobDownloadModel> DownloadBlob( WarriorsGuildFileType fileType, string blobName, CancellationToken cancellationToken )
         {
             blobName = _fileNamePrefix + blobName;
             // TODO: You must implement this helper method. It should retrieve blob info
@@ -88,7 +89,7 @@ namespace WarriorsGuild.Storage
             {
                 var container = GetBlobContainer( MapFileTypeToBlobType( fileType ) );
                 var blob = container.GetBlobClient( blobName );
-                if ( !await blob.ExistsAsync() )
+                if ( !await blob.ExistsAsync( cancellationToken ) )
                 {
                     throw new FileNotFoundException( $"Blob {blobName} not found in {container.Name}" );
                 }
@@ -98,15 +99,15 @@ namespace WarriorsGuild.Storage
                 // API controller in order for the file to actually be downloadable. The closing and
                 // disposing of the stream is handled by the Web API framework.
                 var ms = new MemoryStream();
-                BlobDownloadInfo dl = await blob.DownloadAsync();
-                await dl.Content.CopyToAsync( ms );
+                BlobDownloadInfo dl = await blob.DownloadAsync( cancellationToken );
+                await dl.Content.CopyToAsync( ms, cancellationToken );
 
                 // Strip off any folder structure so the file name is just the file name
                 var lastPos = blob.Name.LastIndexOf( '/' );
                 var fileName = blob.Name.Substring( lastPos + 1, blob.Name.Length - lastPos - 1 );
 
                 // Build and return the download model with the blob stream and its relevant info
-                BlobProperties props = (await blob.GetPropertiesAsync()).Value;
+                BlobProperties props = (await blob.GetPropertiesAsync( cancellationToken: cancellationToken )).Value;
                 var download = new BlobDownloadModel
                 {
                     BlobStream = ms,
@@ -141,9 +142,9 @@ namespace WarriorsGuild.Storage
         //	return null;
         //}
 
-        public async Task<FileDownloadResult> DownloadFile( WarriorsGuildFileType fileType, string id )
+        public async Task<FileDownloadResult> DownloadFile( WarriorsGuildFileType fileType, string id, CancellationToken cancellationToken )
         {
-            var result = await DownloadBlob( fileType, id );
+            var result = await DownloadBlob( fileType, id, cancellationToken );
 
             // Reset the stream position; otherwise, download will not work
             result.BlobStream.Position = 0;
@@ -164,12 +165,12 @@ namespace WarriorsGuild.Storage
             };
         }
 
-        public async Task<FileUploadResult> UploadFileAsync( WarriorsGuildFileType fileType, byte[] file, string id, string mediaType )
+        public async Task<FileUploadResult> UploadFileAsync( WarriorsGuildFileType fileType, byte[] file, string id, string mediaType, CancellationToken cancellationToken )
         {
             FileUploadResult uploadResponse = null;
             using ( var fs = new MemoryStream( file ) )
             {
-                uploadResponse = await UploadBlob( fileType, id, mediaType, fs );
+                uploadResponse = await UploadBlob( fileType, id, mediaType, fs, cancellationToken );
             }
             return uploadResponse;
         }

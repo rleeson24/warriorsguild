@@ -13,6 +13,7 @@ using WarriorsGuild.Providers;
 using WarriorsGuild.Rings;
 using WarriorsGuild.Rings.Mappers;
 using WarriorsGuild.Storage;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Rings
 {
@@ -75,7 +76,7 @@ namespace WarriorsGuild.Tests.Rings
             this.database.Context.Rings.Add( ring );
             await this.database.Context.SaveChangesAsync();
 
-            var result = await provider.SubmitForApprovalAsync( userId, ring.Id );
+            var result = await provider.SubmitForApprovalAsync( userId, ring.Id, CancellationToken.None );
 
             Assert.IsFalse( result.Success );
             Assert.AreEqual( 0, await this.database.Context.RingApprovals.CountAsync() );
@@ -88,7 +89,7 @@ namespace WarriorsGuild.Tests.Rings
             var userId = Guid.NewGuid();
             var ring = await this.SeedCompletedRing( userId );
 
-            var result = await provider.SubmitForApprovalAsync( userId, ring.Id );
+            var result = await provider.SubmitForApprovalAsync( userId, ring.Id, CancellationToken.None );
 
             Assert.IsTrue( result.Success );
             Assert.IsNotNull( result.Approval );
@@ -101,9 +102,9 @@ namespace WarriorsGuild.Tests.Rings
             var provider = this.CreateProvider();
             var userId = Guid.NewGuid();
             var ring = await this.SeedCompletedRing( userId );
-            await provider.SubmitForApprovalAsync( userId, ring.Id );
+            await provider.SubmitForApprovalAsync( userId, ring.Id, CancellationToken.None );
 
-            var result = await provider.SubmitForApprovalAsync( userId, ring.Id );
+            var result = await provider.SubmitForApprovalAsync( userId, ring.Id, CancellationToken.None );
 
             Assert.IsFalse( result.Success );
             Assert.AreEqual( 1, await this.database.Context.RingApprovals.CountAsync() );

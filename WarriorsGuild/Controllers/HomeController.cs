@@ -114,7 +114,7 @@ namespace WarriorsGuild.Controllers
             {
                 var ex = exceptionHandlerPathFeature.Error;
                 model.Error = ex.ToString();
-                await exceptionNotifier.NotifyAsync( HttpContext, ex, exceptionHandlerPathFeature.Path, "rleeson_2000@yahoo.com", model.RequestId );
+                await exceptionNotifier.NotifyAsync( HttpContext, ex, exceptionHandlerPathFeature.Path, "rleeson_2000@yahoo.com", model.RequestId, HttpContext.RequestAborted );
             }
             return View( model );
         }

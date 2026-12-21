@@ -41,7 +41,7 @@ namespace WarriorsGuild.Providers
 			this.httpContextAccessor = httpContextAccessor;
 		}
 
-		public async Task<string> RenderEmailViewToStringAsync( EmailView partial, string? model )
+		public async Task<string> RenderEmailViewToStringAsync( EmailView partial, string? model, CancellationToken cancellationToken )
 		{
 			var routeData = new RouteData();
 			routeData.Values.Add( "controller", "Email" );
@@ -75,45 +75,45 @@ namespace WarriorsGuild.Providers
 			}
 		}
 
-		public async Task SendAsync( string subject, string body, EmailView view )
+		public async Task SendAsync( string subject, string body, EmailView view, CancellationToken cancellationToken )
 		{
 			var message = new EmailMessage();
 			message.DisplayName = "rleeson_2000@yahoo.com";
 			message.Recipients = new string[] { "rleeson_2000@yahoo.com" };
 			message.Subject = subject;
-			message.HtmlBody = await this.RenderEmailViewToStringAsync( view, body );
+			message.HtmlBody = await this.RenderEmailViewToStringAsync( view, body, cancellationToken );
 			message.TextBody = body;
-			await sendViaSmtp( message );
+			await sendViaSmtp( message, cancellationToken );
 		}
 
-		public async Task SendAsync( string subject, string body, IEnumerable<String> emailAddresses, EmailView view )
+		public async Task SendAsync( string subject, string body, IEnumerable<String> emailAddresses, EmailView view, CancellationToken cancellationToken )
 		{
 			var message = new EmailMessage();
 			message.Recipients = emailAddresses;
 			message.Subject = subject;
-			message.HtmlBody = await this.RenderEmailViewToStringAsync( view, body );
+			message.HtmlBody = await this.RenderEmailViewToStringAsync( view, body, cancellationToken );
 			message.TextBody = body;
-			await sendViaSmtp( message );
+			await sendViaSmtp( message, cancellationToken );
 		}
 
-		public async Task SendAsync( EmailMessage message )
+		public async Task SendAsync( EmailMessage message, CancellationToken cancellationToken )
 		{
-			await sendViaSmtp( message );
+			await sendViaSmtp( message, cancellationToken );
 		}
 
-		public async Task SendAsync( string subject, string body, string emailAddress, EmailView view )
+		public async Task SendAsync( string subject, string body, string emailAddress, EmailView view, CancellationToken cancellationToken )
 		{
 			var message = new EmailMessage();
 			message.DisplayName = emailAddress;
 			message.Recipients = new string[] { emailAddress };
 			message.Subject = subject;
-			message.HtmlBody = await this.RenderEmailViewToStringAsync( view, body );
+			message.HtmlBody = await this.RenderEmailViewToStringAsync( view, body, cancellationToken );
 			message.TextBody = body;
-			await sendViaSmtp( message );
+			await sendViaSmtp( message, cancellationToken );
 		}
 
 		// Use NuGet to install SendGrid (Basic C# client lib) 
-		private async Task sendViaSmtp( EmailMessage message )
+		private async Task sendViaSmtp( EmailMessage message, CancellationToken cancellationToken )
 		{
 			var attachments = new List<Attachment>();
 			if ( message.Attachments != null )
@@ -128,7 +128,7 @@ namespace WarriorsGuild.Providers
 			// Now we just need to set the message body and we're done
 			var msg = new Message( message.Recipients, message.Subject, message.TextBody, message.HtmlBody, attachments,
 				new EmailRecipient( message.SenderName, message.SenderAddress ), new[] { new EmailRecipient( "Warriors Guild Tech Support", "tech@warriorsguild.com" ) } );
-			await emailSender.SendEmailAsync( msg );
+			await emailSender.SendEmailAsync( msg, cancellationToken );
 
 			//using ( var client = new SmtpClient() )
 			//{
@@ -141,7 +141,7 @@ namespace WarriorsGuild.Providers
 			//    //client.Connect( "smtp.zoho.com", 465, true );
 			//    //client.Authenticate( "tech@warriorsguild.com", "AGBaHxgtn2cK" );
 
-			//    await client.SendAsync( mMessage );
+			//    await client.SendAsync( mMessage, cancellationToken );
 			//    client.Disconnect( true );
 			//}
 		}

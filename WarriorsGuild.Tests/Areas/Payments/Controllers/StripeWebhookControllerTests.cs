@@ -11,6 +11,7 @@ using System.Text;
 using System.Threading.Tasks;
 using WarriorsGuild.Areas.Payments.Controllers;
 using WarriorsGuild.Data.Models.Payments;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Areas.Payments.Controllers
 {
@@ -110,7 +111,7 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
                 HttpContext = httpContext
             };
 
-            var result = await controller.PostStripeWebhookMessage();
+            var result = await controller.PostStripeWebhookMessage(CancellationToken.None);
 
             var status = result as IStatusCodeHttpResult;
             Assert.IsNotNull( status );

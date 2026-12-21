@@ -26,6 +26,7 @@ using WarriorsGuild.Ranks.ViewModels;
 using WarriorsGuild.Storage;
 using WarriorsGuild.Storage.Models;
 using static WarriorsGuild.Tests.TestHelpers;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Providers
 {
@@ -104,7 +105,7 @@ namespace WarriorsGuild.Tests.Providers
             // Act
             var result = await unitUnderTest.GetStatusesAsync(
                 rankId,
-                userId );
+                userId, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( expectedStatuses, result );
@@ -119,12 +120,12 @@ namespace WarriorsGuild.Tests.Providers
             var rankForStatus =_fixture.Build<RankStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
             var savedStatus =_fixture.Build<RankStatus>().Create();
-            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( false ) );
+            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( false ) );
 
             // Act
             var result = await unitUnderTest.RecordCompletionAsync(
                 rankForStatus,
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -140,13 +141,13 @@ namespace WarriorsGuild.Tests.Providers
             var rankForStatus =_fixture.Build<RankStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
             var savedStatus =_fixture.Build<RankStatus>().Create();
-            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( savedStatus ) );
-            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( savedStatus ) );
+            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
 
             // Act
             var result = await unitUnderTest.RecordCompletionAsync(
                 rankForStatus,
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -161,15 +162,15 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var rankForStatus =_fixture.Build<RankStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
-            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( (RankStatus)null ) );
+            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RankStatus)null ) );
             var pendingApproval = _fixture.Build<RankApproval>().With( r => r.RankId, rankForStatus.RankId ).With( r => r.UserId, userIdForStatuses ).With( r => r.ApprovedAt, (DateTime?)null ).With( r => r.RecalledByWarriorTs, (DateTime?)null ).With( r => r.ReturnedTs, (DateTime?)null ).Create();
-            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( pendingApproval ) );
-            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( pendingApproval ) );
+            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
 
             // Act
             var result = await unitUnderTest.RecordCompletionAsync(
                 rankForStatus,
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -183,19 +184,19 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var rankForStatus = _fixture.Build<RankStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
-            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( (RankStatus)null ) );
-            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( (RankApproval)null ) );
-            mockRpHelpers.Setup( m => m.GetTotalCompletedPercent( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( 10 ) );
-            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RankStatus)null ) );
+            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RankApproval)null ) );
+            mockRpHelpers.Setup( m => m.GetTotalCompletedPercent( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( 10 ) );
+            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
             var dummyDateTime = DateTime.UtcNow;
             mockDateTimeProvider.Setup( m => m.GetCurrentDateTime() ).Returns( dummyDateTime );
             var newRankStatus = _fixture.Build<RankStatus>().Create();
             mockRankMapper.Setup( m => m.CreateRankStatus( rankForStatus.RankId, rankForStatus.RankRequirementId, dummyDateTime, null, userIdForStatuses ) ).Returns( newRankStatus );
             RankStatus capturedStatus = null;
-            mockRankRepository.Setup( m => m.PostRankStatusAsync( It.IsAny<RankStatus>() ) ).Callback<RankStatus>( s => capturedStatus = s ).Returns( Task.CompletedTask );
+            mockRankRepository.Setup( m => m.PostRankStatusAsync( It.IsAny<RankStatus>(), It.IsAny<CancellationToken>() ) ).Callback<RankStatus, CancellationToken>( ( s, _ ) => capturedStatus = s ).Returns( Task.CompletedTask );
 
             // Act
-            var result = await unitUnderTest.RecordCompletionAsync( rankForStatus, userIdForStatuses );
+            var result = await unitUnderTest.RecordCompletionAsync( rankForStatus, userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result.Success );
@@ -209,19 +210,19 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var rankForStatus = _fixture.Build<RankStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
-            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( (RankStatus)null ) );
-            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( (RankApproval)null ) );
-            mockRpHelpers.Setup( m => m.GetTotalCompletedPercent( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( 10 ) );
-            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RankStatus)null ) );
+            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RankApproval)null ) );
+            mockRpHelpers.Setup( m => m.GetTotalCompletedPercent( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( 10 ) );
+            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
             var dummyDateTime = DateTime.UtcNow;
             mockDateTimeProvider.Setup( m => m.GetCurrentDateTime() ).Returns( dummyDateTime );
             var newRankStatus = _fixture.Build<RankStatus>().Create();
             mockRankMapper.Setup( m => m.CreateRankStatus( rankForStatus.RankId, rankForStatus.RankRequirementId, dummyDateTime, null, userIdForStatuses ) ).Returns( newRankStatus );
             RankStatus capturedStatus = null;
-            mockRankRepository.Setup( m => m.PostRankStatusAsync( It.IsAny<RankStatus>() ) ).Callback<RankStatus>( s => capturedStatus = s ).Returns( Task.CompletedTask );
+            mockRankRepository.Setup( m => m.PostRankStatusAsync( It.IsAny<RankStatus>(), It.IsAny<CancellationToken>() ) ).Callback<RankStatus, CancellationToken>( ( s, _ ) => capturedStatus = s ).Returns( Task.CompletedTask );
 
             // Act
-            var result = await unitUnderTest.RecordCompletionAsync( rankForStatus, userIdForStatuses );
+            var result = await unitUnderTest.RecordCompletionAsync( rankForStatus, userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result.Success );
@@ -236,19 +237,19 @@ namespace WarriorsGuild.Tests.Providers
             var rankForStatus = _fixture.Build<RankStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
             var approvedRecord = _fixture.Build<RankApproval>().With( r => r.RankId, rankForStatus.RankId ).With( r => r.UserId, userIdForStatuses ).With( r => r.PercentComplete, 50 ).With( r => r.ApprovedAt, DateTime.UtcNow ).Create();
-            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( (RankStatus)null ) );
-            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( approvedRecord ) );
-            mockRpHelpers.Setup( m => m.GetTotalCompletedPercent( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( 60 ) );
-            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RankStatus)null ) );
+            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( approvedRecord ) );
+            mockRpHelpers.Setup( m => m.GetTotalCompletedPercent( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( 60 ) );
+            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
             var dummyDateTime = DateTime.UtcNow;
             mockDateTimeProvider.Setup( m => m.GetCurrentDateTime() ).Returns( dummyDateTime );
             var newRankStatus = _fixture.Build<RankStatus>().Create();
             mockRankMapper.Setup( m => m.CreateRankStatus( rankForStatus.RankId, rankForStatus.RankRequirementId, dummyDateTime, null, userIdForStatuses ) ).Returns( newRankStatus );
             RankStatus capturedStatus = null;
-            mockRankRepository.Setup( m => m.PostRankStatusAsync( It.IsAny<RankStatus>() ) ).Callback<RankStatus>( s => capturedStatus = s ).Returns( Task.CompletedTask );
+            mockRankRepository.Setup( m => m.PostRankStatusAsync( It.IsAny<RankStatus>(), It.IsAny<CancellationToken>() ) ).Callback<RankStatus, CancellationToken>( ( s, _ ) => capturedStatus = s ).Returns( Task.CompletedTask );
 
             // Act
-            var result = await unitUnderTest.RecordCompletionAsync( rankForStatus, userIdForStatuses );
+            var result = await unitUnderTest.RecordCompletionAsync( rankForStatus, userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result.Success );
@@ -264,13 +265,13 @@ namespace WarriorsGuild.Tests.Providers
             var rankForStatus = _fixture.Build<RankStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
             var approvedRecord = _fixture.Build<RankApproval>().With( r => r.RankId, rankForStatus.RankId ).With( r => r.UserId, userIdForStatuses ).With( r => r.PercentComplete, 20 ).With( r => r.ApprovedAt, DateTime.UtcNow ).Create();
-            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( (RankStatus)null ) );
-            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( approvedRecord ) );
-            mockRpHelpers.Setup( m => m.GetTotalCompletedPercent( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( 60 ) );
-            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RankStatus)null ) );
+            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( approvedRecord ) );
+            mockRpHelpers.Setup( m => m.GetTotalCompletedPercent( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( 60 ) );
+            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
 
             // Act
-            var result = await unitUnderTest.RecordCompletionAsync( rankForStatus, userIdForStatuses );
+            var result = await unitUnderTest.RecordCompletionAsync( rankForStatus, userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -284,15 +285,15 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var rankForStatus =_fixture.Build<RankStatusUpdateModel>().Create();
             var userIdForStatuses = USERID;
-            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses ) ).Returns( Task.FromResult( (RankStatus)null ) );
-            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( (RankApproval)null ) );
-            mockRpHelpers.Setup( m => m.GetTotalCompletedPercent( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( 40 ) );
-            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockRankRepository.Setup( m => m.GetRequirementStatusAsync( rankForStatus.RankId, rankForStatus.RankRequirementId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RankStatus)null ) );
+            mockRankRepository.Setup( m => m.GetLatestPendingOrApprovedRankApprovalAsync( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( (RankApproval)null ) );
+            mockRpHelpers.Setup( m => m.GetTotalCompletedPercent( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( 40 ) );
+            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankForStatus.RankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
 
             // Act
             var result = await unitUnderTest.RecordCompletionAsync(
                 rankForStatus,
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -305,10 +306,10 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var rankStatus = _fixture.Build<RankStatus>().Create();
             mockRankRepository.Setup( m => m.AddStatusEntry( rankStatus ) );
-            mockUnitOfWork.Setup( m => m.SaveChangesAsync() ).Returns( Task.FromResult( 1 ) );
+            mockUnitOfWork.Setup( m => m.SaveChangesAsync(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( 1 ) );
 
             // Act
-            var result = await unitUnderTest.PostRankStatusAsync( rankStatus );
+            var result = await unitUnderTest.PostRankStatusAsync( rankStatus, It.IsAny<CancellationToken>() );
 
             // Assert
             Assert.AreSame( rankStatus, result );
@@ -371,11 +372,11 @@ namespace WarriorsGuild.Tests.Providers
             // Arrange - provider delegates to repository
             var unitUnderTest = this.CreateProvider();
             var rankStatus =_fixture.Build<RankStatusUpdateModel>().Create();
-            mockRankRepository.Setup( m => m.DeleteRankStatusWithRelatedAsync( rankStatus, USERID ) ).ReturnsAsync( new RecordCompletionResponse { Success = true } );
+            mockRankRepository.Setup( m => m.DeleteRankStatusWithRelatedAsync( rankStatus, USERID, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new RecordCompletionResponse { Success = true } );
 
             // Act
             var result = await unitUnderTest.DeleteRankStatusAsync(
-                rankStatus, USERID );
+                rankStatus, USERID, CancellationToken.None );
 
             Assert.IsTrue( result.Success );
         }
@@ -387,12 +388,12 @@ namespace WarriorsGuild.Tests.Providers
             // Arrange - provider delegates to repository
             var unitUnderTest = this.CreateProvider();
             var rankStatus =_fixture.Build<RankStatusUpdateModel>().Create();
-            mockRankRepository.Setup( m => m.DeleteRankStatusWithRelatedAsync( rankStatus, USERID ) )
+            mockRankRepository.Setup( m => m.DeleteRankStatusWithRelatedAsync( rankStatus, USERID, It.IsAny<CancellationToken>() ) )
                 .ReturnsAsync( new RecordCompletionResponse { Success = false, Error = "This requirement completion cannot be undone because it has already been approved" } );
 
             // Act
             var response = await unitUnderTest.DeleteRankStatusAsync(
-                rankStatus, USERID );
+                rankStatus, USERID, CancellationToken.None );
 
             Assert.IsFalse( response.Success );
             Assert.AreEqual( "This requirement completion cannot be undone because it has already been approved", response.Error );

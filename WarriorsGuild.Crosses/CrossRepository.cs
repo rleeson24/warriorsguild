@@ -9,6 +9,7 @@ using WarriorsGuild.Data.Models.Crosses;
 using WarriorsGuild.Data.Models.Crosses.Status;
 using WarriorsGuild.DataAccess;
 using WarriorsGuild.Models;
+using System.Threading;
 
 namespace WarriorsGuild.Crosses
 {
@@ -16,37 +17,37 @@ namespace WarriorsGuild.Crosses
     {
         IQueryable<Cross> Crosses { get; }
 
-        Task<IEnumerable<Cross>> GetListAsync( Guid userIdForStatuses );
-        Task<Cross> GetAsync( Guid id );
-        Task<CrossViewModel> GetAsync( Guid id, Guid userIdForStatuses );
-        Task<IEnumerable<CrossQuestionViewModel>> GetQuestionsAsync( Guid id, Guid userIdForStatuses );
-        Task<Cross> GetPublicAsync();
-        Task<Cross> AddAsync( Cross ring );
-        Task UpdateCrossAsync( Guid id, Cross cross );
-        Task AddQuestionsAsync( Guid id, IEnumerable<CrossQuestion> questions );
-        Task SaveAnswersAsync( Guid id, IEnumerable<CrossAnswer> answers );
-        Task<Cross> DeleteAsync( Guid id );
-        Task SetHasImageAsync( Guid id, string fileExtension );
-        Task SetHasGuideAsync( Guid id, string fileExtension );
-        Task<IEnumerable<Cross>> GetCompletedAsync( Guid userIdForStatuses );
-        Task<IEnumerable<Cross>> UpdateOrderAsync( IEnumerable<GoalIndexEntry> request );
-        Task<int> GetCountAsync();
-        Task<PinnedCross> GetPinnedCross( Guid userIdForStatuses, Guid crossId );
-        Task<IEnumerable<PinnedCross>> GetActivePinnedCrossesAsync( Guid userIdForStatuses );
-        Task PinAsync( PinnedCross cross );
-        Task UnpinAsync( PinnedCross cross );
+        Task<IEnumerable<Cross>> GetListAsync( Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<Cross> GetAsync( Guid id, CancellationToken cancellationToken );
+        Task<CrossViewModel> GetAsync( Guid id, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<IEnumerable<CrossQuestionViewModel>> GetQuestionsAsync( Guid id, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<Cross> GetPublicAsync( CancellationToken cancellationToken );
+        Task<Cross> AddAsync( Cross ring, CancellationToken cancellationToken );
+        Task UpdateCrossAsync( Guid id, Cross cross, CancellationToken cancellationToken );
+        Task AddQuestionsAsync( Guid id, IEnumerable<CrossQuestion> questions, CancellationToken cancellationToken );
+        Task SaveAnswersAsync( Guid id, IEnumerable<CrossAnswer> answers, CancellationToken cancellationToken );
+        Task<Cross> DeleteAsync( Guid id, CancellationToken cancellationToken );
+        Task SetHasImageAsync( Guid id, string fileExtension, CancellationToken cancellationToken );
+        Task SetHasGuideAsync( Guid id, string fileExtension, CancellationToken cancellationToken );
+        Task<IEnumerable<Cross>> GetCompletedAsync( Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<IEnumerable<Cross>> UpdateOrderAsync( IEnumerable<GoalIndexEntry> request, CancellationToken cancellationToken );
+        Task<int> GetCountAsync( CancellationToken cancellationToken );
+        Task<PinnedCross> GetPinnedCross( Guid userIdForStatuses, Guid crossId, CancellationToken cancellationToken );
+        Task<IEnumerable<PinnedCross>> GetActivePinnedCrossesAsync( Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task PinAsync( PinnedCross cross, CancellationToken cancellationToken );
+        Task UnpinAsync( PinnedCross cross, CancellationToken cancellationToken );
 
-        Task<IEnumerable<CrossApproval>> GetApprovalRecords( Guid id, Guid userId );
-        Task<CrossApproval> MarkDayCompleteAsync( Guid id, Guid userid, Guid dayId );
-        Task<CrossApproval> MarkCompleteAsync( Guid id, Guid userid );
-        Task SaveDayAnswersAsync( Guid crossId, Guid dayId, Guid userId, IEnumerable<CrossDayAnswer> enumerable );
-        Task<IEnumerable<CrossDayViewModel>> SaveDaysAsync( Guid crossId, IEnumerable<CrossDayViewModel> days );
-        Task<IEnumerable<CrossDayViewModel>> GetDays( Guid crossId, Guid userId );
-        Task<IEnumerable<CrossQuestionViewModel>> GetTemplateQuestions( string templateName );
-        Task SaveDayStatusIfNotExists( Guid crossId, Guid dayId, Guid userId );
-        Task<CrossDay> GetDay( Guid dayId );
-        Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses );
-        Task<int> GetTotalCompletedPercent( Guid crossId, Guid userId );
+        Task<IEnumerable<CrossApproval>> GetApprovalRecords( Guid id, Guid userId, CancellationToken cancellationToken );
+        Task<CrossApproval> MarkDayCompleteAsync( Guid id, Guid userid, Guid dayId, CancellationToken cancellationToken );
+        Task<CrossApproval> MarkCompleteAsync( Guid id, Guid userid, CancellationToken cancellationToken );
+        Task SaveDayAnswersAsync( Guid crossId, Guid dayId, Guid userId, IEnumerable<CrossDayAnswer> enumerable, CancellationToken cancellationToken );
+        Task<IEnumerable<CrossDayViewModel>> SaveDaysAsync( Guid crossId, IEnumerable<CrossDayViewModel> days, CancellationToken cancellationToken );
+        Task<IEnumerable<CrossDayViewModel>> GetDays( Guid crossId, Guid userId, CancellationToken cancellationToken );
+        Task<IEnumerable<CrossQuestionViewModel>> GetTemplateQuestions( string templateName, CancellationToken cancellationToken );
+        Task SaveDayStatusIfNotExists( Guid crossId, Guid dayId, Guid userId, CancellationToken cancellationToken );
+        Task<CrossDay> GetDay( Guid dayId, CancellationToken cancellationToken );
+        Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<int> GetTotalCompletedPercent( Guid crossId, Guid userId, CancellationToken cancellationToken );
 
         IQueryable<Cross> GetTemplateCross( Guid crossId );
     }
@@ -89,7 +90,7 @@ namespace WarriorsGuild.Crosses
             return crosses;
         }
 
-        public async Task<IEnumerable<Cross>> GetListAsync( Guid userIdForStatuses )
+        public async Task<IEnumerable<Cross>> GetListAsync( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             //OrderBy must come after DefaultIfEmpty() or Linq does not respect it
             //var crosses = Database.Crosses
@@ -106,35 +107,35 @@ namespace WarriorsGuild.Crosses
             //                                                                Completed = a.DefaultIfEmpty().Any() ? a.DefaultIfEmpty().FirstOrDefault().Completed : (DateTime?)null,
             //                                                                Confirmed = a.DefaultIfEmpty().Any() ? a.DefaultIfEmpty().FirstOrDefault().Confirmed : (DateTime?)null
             //                                                            } );
-            //return await crosses.OrderBy( c => c.Index ).ToArrayAsync();
-            return await _dbContext.Crosses.AsNoTracking().Where( c => !TEMPLATE_CROSSES.Select( id => id.Item2 ).Contains( c.Id.ToString() ) ).OrderBy( c => c.Index ).ToArrayAsync();
+            //return await crosses.OrderBy( c => c.Index ).ToArrayAsync( cancellationToken );
+            return await _dbContext.Crosses.AsNoTracking().Where( c => !TEMPLATE_CROSSES.Select( id => id.Item2 ).Contains( c.Id.ToString() ) ).OrderBy( c => c.Index ).ToArrayAsync( cancellationToken );
         }
 
-        public async Task<int> GetCountAsync()
+        public async Task<int> GetCountAsync( CancellationToken cancellationToken )
         {
-            return await _dbContext.Crosses.AsNoTracking().Where( c => !TEMPLATE_CROSSES.Select( id => id.Item2 ).Contains( c.Id.ToString() ) ).OrderBy( rr => rr.Index ).CountAsync();
+            return await _dbContext.Crosses.AsNoTracking().Where( c => !TEMPLATE_CROSSES.Select( id => id.Item2 ).Contains( c.Id.ToString() ) ).OrderBy( rr => rr.Index ).CountAsync( cancellationToken );
         }
 
-        public async Task<Cross> GetPublicAsync()
+        public async Task<Cross> GetPublicAsync( CancellationToken cancellationToken )
         {
-            return await GetQueryable().AsNoTracking().FirstOrDefaultAsync();
+            return await GetQueryable().AsNoTracking().FirstOrDefaultAsync( cancellationToken );
         }
 
-        public async Task<IEnumerable<Cross>> GetCompletedAsync( Guid userIdForStatuses )
+        public async Task<IEnumerable<Cross>> GetCompletedAsync( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             var completedCrosses = await _dbContext.CrossApprovals.AsNoTracking().Include( c => c.Cross )
                                                                     .Where( c => c.UserId == userIdForStatuses && c.ApprovedAt.HasValue && !c.DayId.HasValue )
-                                                                    .Select( c => c.Cross ).ToArrayAsync();
+                                                                    .Select( c => c.Cross ).ToArrayAsync( cancellationToken );
             return completedCrosses;
         }
 
-        public async Task<CrossViewModel> GetAsync( Guid crossId, Guid userIdForStatuses )
+        public async Task<CrossViewModel> GetAsync( Guid crossId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             var result = from c in _dbContext.Crosses.AsNoTracking().Where( c => c.Id == crossId )
                          join status in _dbContext.CrossApprovals.Where( s => s.DayId == null && s.UserId == userIdForStatuses && !s.ReturnedTs.HasValue && !s.RecalledByWarriorTs.HasValue ) on c.Id equals status.CrossId into status1
                          from s in status1.DefaultIfEmpty()
                          select new { Cross = c, Status = s };
-            var cross = await result.SingleOrDefaultAsync();
+            var cross = await result.SingleOrDefaultAsync( cancellationToken );
             return new CrossViewModel
             {
                 Id = cross.Cross.Id,
@@ -151,7 +152,7 @@ namespace WarriorsGuild.Crosses
             };
         }
 
-        public async Task<IEnumerable<CrossQuestionViewModel>> GetQuestionsAsync( Guid crossId, Guid userIdForStatuses )
+        public async Task<IEnumerable<CrossQuestionViewModel>> GetQuestionsAsync( Guid crossId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             IQueryable<CrossQuestionViewModel> questions;
             if ( userIdForStatuses != Guid.Empty )
@@ -168,10 +169,10 @@ namespace WarriorsGuild.Crosses
                             select new CrossQuestionViewModel { Id = q.Id, Text = q.Text, Index = q.Index };
             }
 
-            return await questions.OrderBy( rr => rr.Index ).ToArrayAsync();
+            return await questions.OrderBy( rr => rr.Index ).ToArrayAsync( cancellationToken );
         }
 
-        public async Task<IEnumerable<CrossQuestionViewModel>> GetDayQuestionsAsync( Guid crossId, Guid dayId, Guid userIdForStatuses )
+        public async Task<IEnumerable<CrossQuestionViewModel>> GetDayQuestionsAsync( Guid crossId, Guid dayId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             IQueryable<CrossQuestionViewModel> questions;
             if ( userIdForStatuses != Guid.Empty )
@@ -187,31 +188,31 @@ namespace WarriorsGuild.Crosses
                             select new CrossQuestionViewModel { Id = q.Id, Text = q.Text, Answer = string.Empty, Index = q.Index };
             }
 
-            return await questions.OrderBy( rr => rr.Index ).ToArrayAsync();
+            return await questions.OrderBy( rr => rr.Index ).ToArrayAsync( cancellationToken );
         }
 
-        public async Task<Cross> GetAsync( Guid id )
+        public async Task<Cross> GetAsync( Guid id, CancellationToken cancellationToken )
         {
             //OrderBy must come after DefaultIfEmpty() or Linq does not respect it
-            var result = await GetQueryable().SingleOrDefaultAsync( c => c.Id == id );
+            var result = await GetQueryable().SingleOrDefaultAsync( c => c.Id == id, cancellationToken );
 
             return result;
         }
 
-        public async Task UpdateCrossAsync( Guid id, Cross cross )
+        public async Task UpdateCrossAsync( Guid id, Cross cross, CancellationToken cancellationToken )
         {
-            var existingCross = await _dbContext.Crosses.FindAsync( id );
+            var existingCross = await _dbContext.Crosses.FindAsync( new object[] { id }, cancellationToken );
             existingCross.Name = cross.Name;
             existingCross.Description = cross.Description;
             existingCross.ExplainText = cross.ExplainText;
             //Database.Entry( existingCross ).CurrentValues.SetValues( cross );
 
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
         }
 
-        public async Task AddQuestionsAsync( Guid id, IEnumerable<CrossQuestion> questions )
+        public async Task AddQuestionsAsync( Guid id, IEnumerable<CrossQuestion> questions, CancellationToken cancellationToken )
         {
-            var existingQuestions = await _dbContext.CrossQuestions.Where( q => q.CrossId == id ).ToListAsync();
+            var existingQuestions = await _dbContext.CrossQuestions.Where( q => q.CrossId == id ).ToListAsync( cancellationToken );
             // Delete
             foreach ( var existingChild in existingQuestions )
             {
@@ -237,14 +238,14 @@ namespace WarriorsGuild.Crosses
                 }
             }
 
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
         }
 
-        public async Task SaveAnswersAsync( Guid id, IEnumerable<CrossAnswer> answers )
+        public async Task SaveAnswersAsync( Guid id, IEnumerable<CrossAnswer> answers, CancellationToken cancellationToken )
         {
             var answerList = answers.ToList();
             var userIds = answerList.Select( a => a.UserId ).Distinct().ToList();
-            var existingAnswers = await _dbContext.CrossAnswers.Where( q => q.CrossId == id && userIds.Contains( q.UserId ) ).ToListAsync();
+            var existingAnswers = await _dbContext.CrossAnswers.Where( q => q.CrossId == id && userIds.Contains( q.UserId ) ).ToListAsync( cancellationToken );
             foreach ( var existingChild in existingAnswers )
             {
                 if ( !answerList.Any( c => c.CrossQuestionId == existingChild.CrossQuestionId && c.UserId == existingChild.UserId ) )
@@ -267,12 +268,12 @@ namespace WarriorsGuild.Crosses
                 }
             }
 
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
         }
 
-        public async Task SaveDayAnswersAsync( Guid crossId, Guid dayId, Guid userId, IEnumerable<CrossDayAnswer> answers )
+        public async Task SaveDayAnswersAsync( Guid crossId, Guid dayId, Guid userId, IEnumerable<CrossDayAnswer> answers, CancellationToken cancellationToken )
         {
-            var existingAnswers = await _dbContext.CrossDayAnswers.Where( q => q.CrossId == crossId && q.DayId == dayId && q.UserId == userId ).ToListAsync();
+            var existingAnswers = await _dbContext.CrossDayAnswers.Where( q => q.CrossId == crossId && q.DayId == dayId && q.UserId == userId ).ToListAsync( cancellationToken );
             // Delete
             foreach ( var existingChild in existingAnswers )
             {
@@ -285,50 +286,50 @@ namespace WarriorsGuild.Crosses
                 _dbContext.CrossDayAnswers.Add( childModel );
             }
 
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
         }
 
-        public async Task<Cross> AddAsync( Cross cross )
+        public async Task<Cross> AddAsync( Cross cross, CancellationToken cancellationToken )
         {
             _dbContext.Crosses.Add( cross );
 
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             return cross;
         }
 
-        public async Task SetHasImageAsync( Guid crossId, string fileExtension )
+        public async Task SetHasImageAsync( Guid crossId, string fileExtension, CancellationToken cancellationToken )
         {
-            var cross = await _dbContext.Crosses.FindAsync( crossId );
+            var cross = await _dbContext.Crosses.FindAsync( new object[] { crossId }, cancellationToken );
             cross.ImageUploaded = DateTime.UtcNow;
             cross.ImageExtension = fileExtension;
             _dbContext.Entry( cross ).State = EntityState.Modified;
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
         }
 
-        public async Task SetHasGuideAsync( Guid crossId, string fileExtension )
+        public async Task SetHasGuideAsync( Guid crossId, string fileExtension, CancellationToken cancellationToken )
         {
-            var cross = await _dbContext.Crosses.FindAsync( crossId );
+            var cross = await _dbContext.Crosses.FindAsync( new object[] { crossId }, cancellationToken );
             cross.GuideUploaded = DateTime.UtcNow;
             cross.GuideFileExtension = fileExtension;
             _dbContext.Entry( cross ).State = EntityState.Modified;
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
         }
 
-        public async Task<Cross> DeleteAsync( Guid id )
+        public async Task<Cross> DeleteAsync( Guid id, CancellationToken cancellationToken )
         {
-            Cross cross = await _dbContext.Crosses.FindAsync( id );
+            Cross cross = await _dbContext.Crosses.FindAsync( new object[] { id }, cancellationToken );
             if ( cross == null )
             {
                 return null;
             }
 
             _dbContext.Crosses.Remove( cross );
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
 
             return cross;
         }
 
-        public async Task<IEnumerable<Cross>> UpdateOrderAsync( IEnumerable<GoalIndexEntry> request )
+        public async Task<IEnumerable<Cross>> UpdateOrderAsync( IEnumerable<GoalIndexEntry> request, CancellationToken cancellationToken )
         {
             var allCrosses = _dbContext.Crosses.ToArray();
             foreach ( var cross in request )
@@ -336,7 +337,7 @@ namespace WarriorsGuild.Crosses
                 var crossToShift = allCrosses.First( r => r.Id == cross.Id );
                 _dbContext.Entry( crossToShift ).Entity.Index = cross.Index;
             }
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             return _dbContext.Crosses.AsNoTracking();
         }
 
@@ -346,38 +347,38 @@ namespace WarriorsGuild.Crosses
         }
         #endregion
 
-        public async Task<IEnumerable<CrossAnswer>> GetAnswersAsync( IEnumerable<Guid> crossIds, string userId )
+        public async Task<IEnumerable<CrossAnswer>> GetAnswersAsync( IEnumerable<Guid> crossIds, string userId, CancellationToken cancellationToken )
         {
-            return await _dbContext.CrossAnswers.AsNoTracking().Where( a => crossIds.Contains( a.CrossId ) && a.UserId.ToString() == userId ).ToArrayAsync();
+            return await _dbContext.CrossAnswers.AsNoTracking().Where( a => crossIds.Contains( a.CrossId ) && a.UserId.ToString() == userId ).ToArrayAsync( cancellationToken );
         }
 
-        public async Task<IEnumerable<CrossApproval>> GetApprovalRecords( Guid id, Guid userId )
+        public async Task<IEnumerable<CrossApproval>> GetApprovalRecords( Guid id, Guid userId, CancellationToken cancellationToken )
         {
-            return await _dbContext.CrossApprovals.AsNoTracking().Where( c => c.CrossId == id && c.UserId == userId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue ).ToArrayAsync();
+            return await _dbContext.CrossApprovals.AsNoTracking().Where( c => c.CrossId == id && c.UserId == userId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue ).ToArrayAsync( cancellationToken );
         }
 
-        public async Task<CrossApproval> MarkDayCompleteAsync( Guid id, Guid userid, Guid dayId )
+        public async Task<CrossApproval> MarkDayCompleteAsync( Guid id, Guid userid, Guid dayId, CancellationToken cancellationToken )
         {
             var entity = new CrossApproval() { CrossId = id, DayId = dayId, UserId = userid, CompletedAt = DateTime.UtcNow };
             _dbContext.CrossApprovals.Add( entity );
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             return entity;
         }
 
-        public async Task<CrossApproval> MarkCompleteAsync( Guid id, Guid userid )
+        public async Task<CrossApproval> MarkCompleteAsync( Guid id, Guid userid, CancellationToken cancellationToken )
         {
             var entity = new CrossApproval() { CrossId = id, UserId = userid, PercentComplete = 100, CompletedAt = DateTime.UtcNow };
             _dbContext.CrossApprovals.Add( entity );
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             return entity;
         }
 
-        public async Task<PinnedCross> GetPinnedCross( Guid userIdForStatuses, Guid crossId )
+        public async Task<PinnedCross> GetPinnedCross( Guid userIdForStatuses, Guid crossId, CancellationToken cancellationToken )
         {
-            return await _dbContext.PinnedCrosses.Include( p => p.Cross ).FirstOrDefaultAsync( p => p.UserId == userIdForStatuses && p.CrossId == crossId );
+            return await _dbContext.PinnedCrosses.Include( p => p.Cross ).FirstOrDefaultAsync( p => p.UserId == userIdForStatuses && p.CrossId == crossId, cancellationToken );
         }
 
-        public async Task<IEnumerable<PinnedCross>> GetActivePinnedCrossesAsync( Guid userIdForStatuses )
+        public async Task<IEnumerable<PinnedCross>> GetActivePinnedCrossesAsync( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             var result = new List<PinnedCross>();
             var pinnedCrosses = await (from p in _dbContext.PinnedCrosses.AsNoTrackingWithIdentityResolution().Include( p => p.Cross )
@@ -389,7 +390,7 @@ namespace WarriorsGuild.Crosses
                                        from crossApproval in approvals.DefaultIfEmpty()
                                        where p.UserId == userIdForStatuses
                                        select new { p.Id, Cross = p, Day = day, DayApproval = dayApproval, Approval = crossApproval }
-                    ).ToArrayAsync();
+                    ).ToArrayAsync( cancellationToken );
             var crosses = pinnedCrosses.Select( p => p.Cross ).Distinct().GroupJoin( pinnedCrosses.Select( p => p.Day ), o => o.CrossId, i => i.CrossId, ( c, days ) => new { PinnedCross = c, Days = days } );
             foreach ( var c in crosses.ToArray() )
             {
@@ -405,16 +406,16 @@ namespace WarriorsGuild.Crosses
             return result;
         }
 
-        public async Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses )
+        public async Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             var pinnedCrosses = await (from p in _dbContext.PinnedCrosses.AsNoTracking().Include( p => p.Cross )
                                        where p.UserId == userIdForStatuses
                                        select p
-                    ).ToArrayAsync();
+                    ).ToArrayAsync( cancellationToken );
             return pinnedCrosses;
         }
 
-        public async Task<IEnumerable<PinnedCross>> GetCompletedPercent( Guid userIdForStatuses )
+        public async Task<IEnumerable<PinnedCross>> GetCompletedPercent( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             var result = new List<PinnedCross>();
             var pinnedCrosses = await (from p in _dbContext.PinnedCrosses.AsNoTrackingWithIdentityResolution().Include( p => p.Cross )
@@ -424,7 +425,7 @@ namespace WarriorsGuild.Crosses
                                        join dayApproval in _dbContext.CrossApprovals on p.CrossId equals dayApproval.CrossId into dayApprovals
                                        from dayApproval in dayApprovals.DefaultIfEmpty()
                                        select new { p.Id, Cross = p, Day = day, Approval = dayApprovals.SingleOrDefault( a => a.UserId == userIdForStatuses && a.DayId == day.DayId && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) }
-                    ).ToArrayAsync();
+                    ).ToArrayAsync( cancellationToken );
             var crosses = pinnedCrosses.Select( p => p.Cross ).GroupJoin( pinnedCrosses.Select( p => p.Day ), o => o.CrossId, i => i.CrossId, ( c, days ) => new { Cross = c, Days = days } );
             foreach ( var c in crosses.Select( pc => pc.Cross ).ToArray() )
             {
@@ -435,19 +436,19 @@ namespace WarriorsGuild.Crosses
             return result;
         }
 
-        public async Task PinAsync( PinnedCross cross )
+        public async Task PinAsync( PinnedCross cross, CancellationToken cancellationToken )
         {
             if ( !PinnedCrossExists( cross.UserId, cross.Cross.Id ) )
             {
                 _dbContext.PinnedCrosses.Add( cross );
-                await _dbContext.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync( cancellationToken );
             }
         }
 
-        public async Task UnpinAsync( PinnedCross cross )
+        public async Task UnpinAsync( PinnedCross cross, CancellationToken cancellationToken )
         {
             _dbContext.PinnedCrosses.Remove( cross );
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
         }
 
         private bool PinnedCrossExists( Guid userId, Guid crossId )
@@ -455,7 +456,7 @@ namespace WarriorsGuild.Crosses
             return _dbContext.PinnedCrosses.AsNoTracking().Count( e => e.UserId == userId && e.CrossId == crossId ) > 0;
         }
 
-        public async Task<IEnumerable<CrossDayViewModel>> SaveDaysAsync( Guid crossId, IEnumerable<CrossDayViewModel> dayVMs )
+        public async Task<IEnumerable<CrossDayViewModel>> SaveDaysAsync( Guid crossId, IEnumerable<CrossDayViewModel> dayVMs, CancellationToken cancellationToken )
         {
             var days = dayVMs.Select( c => new CrossDay()
             {
@@ -467,7 +468,7 @@ namespace WarriorsGuild.Crosses
                 Index = c.Index
             } ).ToArray();
 
-            var existingDays = await _dbContext.CrossDays.Where( d => d.CrossId == crossId ).ToListAsync();
+            var existingDays = await _dbContext.CrossDays.Where( d => d.CrossId == crossId ).ToListAsync( cancellationToken );
             // Delete
             foreach ( var existingChild in existingDays )
             {
@@ -493,7 +494,7 @@ namespace WarriorsGuild.Crosses
                 }
             }
 
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             return days.Select( c => new CrossDayViewModel()
             {
                 Id = c.DayId,
@@ -504,7 +505,7 @@ namespace WarriorsGuild.Crosses
             } ).ToArray();
         }
 
-        public async Task<IEnumerable<CrossDayViewModel>> GetDays( Guid crossId, Guid userId )
+        public async Task<IEnumerable<CrossDayViewModel>> GetDays( Guid crossId, Guid userId, CancellationToken cancellationToken )
         {
             var templateCrossId = TEMPLATE_CROSSES.FirstOrDefault( t => t.Item1.ToLower() == "dayquestions" )?.Item2;
             var query = from day in _dbContext.CrossDays.AsNoTrackingWithIdentityResolution()
@@ -514,14 +515,14 @@ namespace WarriorsGuild.Crosses
                         join appr in _dbContext.CrossDayStatuses.Where( a => a.UserId == userId ) on day.DayId equals appr.DayId into approvals
                         from appr in approvals.DefaultIfEmpty()
                         select new { Day = day, Answer = ans, Approval = appr };
-            var queryResult = await query.ToArrayAsync();
+            var queryResult = await query.ToArrayAsync( cancellationToken );
             var groupByResult = queryResult.GroupBy( r => r.Day, r => r.Answer, ( day, answers ) => new
             {
                 Day = day,
                 Answers = answers.Where( a => a != null )
             } );
             var approvalDictionary = queryResult.Select( r => new { r.Day, r.Approval } ).Distinct().ToDictionary( r => r.Day, r => r.Approval );
-            var qs = await _dbContext.CrossQuestions.AsNoTracking().Where( q => q.CrossId.ToString() == templateCrossId ).OrderBy( q => q.Index ).ToArrayAsync();
+            var qs = await _dbContext.CrossQuestions.AsNoTracking().Where( q => q.CrossId.ToString() == templateCrossId ).OrderBy( q => q.Index ).ToArrayAsync( cancellationToken );
             //return new List<CrossDayViewModel>();
             return groupByResult.Select( c =>
             {
@@ -546,29 +547,29 @@ namespace WarriorsGuild.Crosses
             } ).OrderBy( d => d.Index ).ToArray();
         }
 
-        public async Task<IEnumerable<CrossQuestionViewModel>> GetTemplateQuestions( string templateName )
+        public async Task<IEnumerable<CrossQuestionViewModel>> GetTemplateQuestions( string templateName, CancellationToken cancellationToken )
         {
             var id = TEMPLATE_CROSSES.FirstOrDefault( t => t.Item1.ToLower() == templateName.ToLower() )?.Item2;
-            var questions = await _dbContext.CrossQuestions.AsNoTracking().Where( q => q.CrossId.ToString() == id ).OrderBy( q => q.Index ).ToArrayAsync();
+            var questions = await _dbContext.CrossQuestions.AsNoTracking().Where( q => q.CrossId.ToString() == id ).OrderBy( q => q.Index ).ToArrayAsync( cancellationToken );
             return questions.Select( q => new CrossQuestionViewModel { Id = q.Id, Text = q.Text, Index = q.Index } );
         }
 
-        public async Task SaveDayStatusIfNotExists( Guid crossId, Guid dayId, Guid userId )
+        public async Task SaveDayStatusIfNotExists( Guid crossId, Guid dayId, Guid userId, CancellationToken cancellationToken )
         {
-            var dayStatus = await _dbContext.CrossDayStatuses.AsNoTracking().Where( s => s.DayId == dayId && s.UserId == userId ).SingleOrDefaultAsync();
+            var dayStatus = await _dbContext.CrossDayStatuses.AsNoTracking().Where( s => s.DayId == dayId && s.UserId == userId ).SingleOrDefaultAsync( cancellationToken );
             if ( dayStatus == null )
             {
                 _dbContext.CrossDayStatuses.Add( new CrossDayStatus() { UserId = userId, DayId = dayId, CompletedAt = DateTime.UtcNow } );
-                await _dbContext.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync( cancellationToken );
             }
         }
 
-        public async Task<CrossDay> GetDay( Guid dayId )
+        public async Task<CrossDay> GetDay( Guid dayId, CancellationToken cancellationToken )
         {
-            return await _dbContext.CrossDays.AsNoTracking().Where( d => d.DayId == dayId ).SingleOrDefaultAsync();
+            return await _dbContext.CrossDays.AsNoTracking().Where( d => d.DayId == dayId ).SingleOrDefaultAsync( cancellationToken );
         }
 
-        public async Task<int> GetTotalCompletedPercent( Guid crossId, Guid userId )
+        public async Task<int> GetTotalCompletedPercent( Guid crossId, Guid userId, CancellationToken cancellationToken )
         {
             var result = 0;
             var pinnedCrossList = await (from p in _dbContext.PinnedCrosses.AsNoTrackingWithIdentityResolution().Include( p => p.Cross ).Where( c => c.CrossId == crossId )
@@ -580,7 +581,7 @@ namespace WarriorsGuild.Crosses
                                          from crossApproval in approvals.DefaultIfEmpty()
                                          where p.UserId == userId
                                          select new { p.Id, Cross = p, Day = day, DayApproval = dayApproval, Approval = crossApproval }
-                    ).ToArrayAsync();
+                    ).ToArrayAsync( cancellationToken );
             var approval = pinnedCrossList.FirstOrDefault( pr => pr.Approval != null );
             var approvalCount = pinnedCrossList.Where( pc => pc.DayApproval != null ).Select( pc => pc.DayApproval ).Count() + (approval == null ? 0 : 1);
             result = approvalCount * 100 / (pinnedCrossList.Count() + 1);

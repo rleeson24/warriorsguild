@@ -26,6 +26,7 @@ using WarriorsGuild.Ranks.ViewModels;
 using WarriorsGuild.Storage;
 using WarriorsGuild.Storage.Models;
 using static WarriorsGuild.Tests.TestHelpers;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Providers
 {
@@ -78,7 +79,7 @@ namespace WarriorsGuild.Tests.Providers
             mockRankRepository.Setup( m => m.List() ).Returns( CreateAsyncQueryable( expectedList ) );
 
             // Act
-            var result = await unitUnderTest.GetListAsync( userIdForStatuses );
+            var result = await unitUnderTest.GetListAsync( userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( expectedList.SequenceEqual( result ) );
@@ -93,7 +94,7 @@ namespace WarriorsGuild.Tests.Providers
             mockRankRepository.Setup( m => m.List() ).Returns( CreateAsyncQueryable( expectedList ) );
 
             // Act
-            var result = await unitUnderTest.GetPublicAsync();
+            var result = await unitUnderTest.GetPublicAsync(CancellationToken.None);
 
             // Assert
             Assert.AreEqual( expectedList.Single(), result );
@@ -113,7 +114,7 @@ namespace WarriorsGuild.Tests.Providers
 
             // Act
             var result = await unitUnderTest.GetAsync(
-                id );
+                id, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( expectedRank, result );
@@ -131,12 +132,12 @@ namespace WarriorsGuild.Tests.Providers
             var rankByIndexResult = new Rank() { Index = 1 };
             int totalPercentCompleted = 0;
             var workingRankViewModel = new RankViewModel();
-            mockRankRepository.Setup( m => m.GetHighestRankWithCompletionsAsync( USERID ) ).Returns( Task.FromResult<Rank>( highestRankWithCompletions ) );
-            mockRankRepository.Setup( m => m.GetRankByIndexAsync( workingRankIndex, USERID ) ).Returns( Task.FromResult<Rank>( rankByIndexResult ) );
+            mockRankRepository.Setup( m => m.GetHighestRankWithCompletionsAsync( USERID, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult<Rank>( highestRankWithCompletions ) );
+            mockRankRepository.Setup( m => m.GetRankByIndexAsync( workingRankIndex, USERID, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult<Rank>( rankByIndexResult ) );
             mockRankMapper.Setup( m => m.MapToRankViewModel( rankByIndexResult, totalPercentCompleted ) ).Returns( workingRankViewModel );
 
             // Act
-            var result = await unitUnderTest.GetCurrentRankAsync( userIdForStatuses );
+            var result = await unitUnderTest.GetCurrentRankAsync( userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( workingRankViewModel, result.WorkingRank );
@@ -163,14 +164,14 @@ namespace WarriorsGuild.Tests.Providers
                                                         .With( rs => rs.ReturnedTs, (DateTime?)null )
                                                         .Create()
             };
-            mockRankRepository.Setup( m => m.GetHighestRankWithCompletionsAsync( USERID ) ).Returns( Task.FromResult<Rank>( highestRankWithCompletions ) );
+            mockRankRepository.Setup( m => m.GetHighestRankWithCompletionsAsync( USERID, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult<Rank>( highestRankWithCompletions ) );
             var totalPercentCompleted = highestRankWithCompletions.Requirements.Where( r => highestRankWithCompletions.Statuses.Where( s => s.GuardianCompleted.HasValue ).Any( s => s.RankRequirementId == r.Id ) ).Sum( rr => rr.Weight );
             var workingRankViewModel =_fixture.Build<RankViewModel>().Create();
             var rankViewModel =_fixture.Build<RankViewModel>().Create();
             mockRankMapper.Setup( m => m.MapToRankViewModel( highestRankWithCompletions, totalPercentCompleted ) ).Returns( rankViewModel );
 
             // Act
-            var result = await unitUnderTest.GetCurrentRankAsync( userIdForStatuses );
+            var result = await unitUnderTest.GetCurrentRankAsync( userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( totalPercentCompleted, result.CompletedCompletionPercentage );
@@ -201,7 +202,7 @@ namespace WarriorsGuild.Tests.Providers
                                                         .With( rs => rs.ReturnedTs, (DateTime?)null )
                                                         .Create()
             ).ToList();
-            mockRankRepository.Setup( m => m.GetHighestRankWithCompletionsAsync( USERID ) ).Returns( Task.FromResult<Rank>( highestRankWithCompletions ) );
+            mockRankRepository.Setup( m => m.GetHighestRankWithCompletionsAsync( USERID, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult<Rank>( highestRankWithCompletions ) );
             var totalPercentCompleted = highestRankWithCompletions.Requirements.Where( r => highestRankWithCompletions.Statuses.Where( s => s.GuardianCompleted.HasValue ).Any( s => s.RankRequirementId == r.Id ) ).Sum( rr => rr.Weight );
 
             Assert.AreEqual( 100, totalPercentCompleted );
@@ -211,11 +212,11 @@ namespace WarriorsGuild.Tests.Providers
             nextRank.Statuses.Clear();
             var workingRankViewModel =_fixture.Build<RankViewModel>().With( r => r.Index, nextRank.Index ).Create();
             mockRankMapper.Setup( m => m.MapToRankViewModel( highestRankWithCompletions, totalPercentCompleted ) ).Returns( completedRankViewModel );
-            mockRankRepository.Setup( m => m.GetRankByIndexAsync( highestRankWithCompletions.Index + 1, USERID ) ).Returns( Task.FromResult<Rank>( nextRank ) );
+            mockRankRepository.Setup( m => m.GetRankByIndexAsync( highestRankWithCompletions.Index + 1, USERID, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult<Rank>( nextRank ) );
             mockRankMapper.Setup( m => m.MapToRankViewModel( nextRank, workingRankPercentageComplete ) ).Returns( workingRankViewModel );
 
             // Act
-            var result = await unitUnderTest.GetCurrentRankAsync( userIdForStatuses );
+            var result = await unitUnderTest.GetCurrentRankAsync( userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( totalPercentCompleted, result.CompletedCompletionPercentage );
@@ -237,7 +238,7 @@ namespace WarriorsGuild.Tests.Providers
             // Act
             await unitUnderTest.UpdateAsync(
                 id,
-                rank );
+                rank, CancellationToken.None );
         }
 
         [Test]
@@ -250,10 +251,10 @@ namespace WarriorsGuild.Tests.Providers
             var expectedRank = _fixture.Build<Rank>().Create();
             mockRankRepository.Setup( m => m.Get( id, true ) ).Returns( expectedRank );
             mockRankRepository.Setup( m => m.Update( id, expectedRank ) );
-            mockUnitOfWork.Setup( m => m.SaveChangesAsync() ).Returns( Task.FromResult( 1 ) );
+            mockUnitOfWork.Setup( m => m.SaveChangesAsync(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( 1 ) );
 
             // Act
-            await unitUnderTest.UpdateAsync( id, rank );
+            await unitUnderTest.UpdateAsync( id, rank, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( expectedRank.Name, rank.Name );
@@ -273,13 +274,13 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var input = _fixture.Build<CreateRankModel>().Create();
             var newRank = _fixture.Build<Rank>().Create();
-            mockRankRepository.Setup( m => m.GetMaxRankIndexAsync() ).Returns( Task.FromResult( maxIndex ) );
+            mockRankRepository.Setup( m => m.GetMaxRankIndexAsync(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( maxIndex ) );
             mockRankMapper.Setup( m => m.CreateRank( input.Description, input.Name, maxIndex + 1 ) ).Returns( newRank );
             mockRankRepository.Setup( m => m.Add( newRank ) );
-            mockUnitOfWork.Setup( m => m.SaveChangesAsync() ).Returns( Task.FromResult( 1 ) );
+            mockUnitOfWork.Setup( m => m.SaveChangesAsync(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( 1 ) );
 
             // Act
-            var result = await unitUnderTest.AddAsync( input );
+            var result = await unitUnderTest.AddAsync( input, It.IsAny<CancellationToken>() );
 
             // Assert
             Assert.AreSame( newRank, result );
@@ -293,11 +294,11 @@ namespace WarriorsGuild.Tests.Providers
             // Arrange
             var unitUnderTest = this.CreateProvider();
             var id = Guid.NewGuid();
-            mockRankRepository.Setup( m => m.DeleteRankAsync( id ) ).Returns( Task.CompletedTask );
+            mockRankRepository.Setup( m => m.DeleteRankAsync( id, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
             // Act
             await unitUnderTest.DeleteRankAsync(
-                id );
+                id, CancellationToken.None );
         }
 
         [Test]
@@ -307,11 +308,11 @@ namespace WarriorsGuild.Tests.Providers
             // Arrange
             var unitUnderTest = this.CreateProvider();
             var id = Guid.NewGuid();
-            mockRankRepository.Setup( m => m.DeleteRankAsync( id ) ).Returns( Task.CompletedTask );
+            mockRankRepository.Setup( m => m.DeleteRankAsync( id, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
             // Act
             await unitUnderTest.DeleteRankAsync(
-                id );
+                id, CancellationToken.None );
         }
 
         [Test]
@@ -322,9 +323,9 @@ namespace WarriorsGuild.Tests.Providers
             var expectedRanks = _fixture.Build<Rank>().CreateMany( 3 ).ToList();
             mockRankRepository.Setup( m => m.UpdateOrder( request ) );
             mockRankRepository.Setup( m => m.List() ).Returns( CreateAsyncQueryable( expectedRanks ) );
-            mockUnitOfWork.Setup( m => m.SaveChangesAsync() ).Returns( Task.FromResult( 1 ) );
+            mockUnitOfWork.Setup( m => m.SaveChangesAsync(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( 1 ) );
 
-            var result = await unitUnderTest.UpdateOrderAsync( request );
+            var result = await unitUnderTest.UpdateOrderAsync( request, It.IsAny<CancellationToken>() );
 
             Assert.IsTrue( expectedRanks.SequenceEqual( result ) );
             mockRankRepository.Verify( m => m.UpdateOrder( request ), Times.Once );
@@ -338,10 +339,10 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var id = Guid.NewGuid();
             FileDownloadResult tmpFilePath =_fixture.Create<FileDownloadResult>();
-            mockAttachmentProvider.Setup( m => m.DownloadFile( WarriorsGuildFileType.RankImage, id.ToString() ) ).Returns( Task.FromResult( tmpFilePath ) );
+            mockAttachmentProvider.Setup( m => m.DownloadFile( WarriorsGuildFileType.RankImage, id.ToString(), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( tmpFilePath ) );
 
             // Act
-            var result = await unitUnderTest.GetImage( id );
+            var result = await unitUnderTest.GetImage( id, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<FileDetail>( result );
@@ -365,17 +366,17 @@ namespace WarriorsGuild.Tests.Providers
             //mockAttachmentProvider.Setup( m => m.UploadFileAsync( WarriorsGuildFileType.RankImage, new byte[0], id.ToString(), mediaType ) ).Returns( Task.FromResult( dummyResult ) );
             mockRankRepository.Setup( m => m.Get( id, false ) ).Returns( rank );
             mockRankRepository.Setup( m => m.SetHasImage( rank, ext ) );
-            mockUnitOfWork.Setup( m => m.SaveChangesAsync() ).Returns( Task.FromResult( 1 ) );
+            mockUnitOfWork.Setup( m => m.SaveChangesAsync(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( 1 ) );
 
             // Act
             await unitUnderTest.UploadImageAsync(
                 id,
                 ext,
                 localFileName,
-                mediaType );
+                mediaType, It.IsAny<CancellationToken>() );
 
             mockRankRepository.Verify( m => m.SetHasImage( rank, ext ), Times.Once );
-            mockUnitOfWork.Verify( m => m.SaveChangesAsync(), Times.Once );
+            mockUnitOfWork.Verify( m => m.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once );
         }
     }
 }

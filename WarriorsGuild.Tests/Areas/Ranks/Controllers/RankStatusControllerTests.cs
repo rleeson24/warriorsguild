@@ -25,6 +25,7 @@ using WarriorsGuild.Ranks;
 using WarriorsGuild.Ranks.Mappers;
 using WarriorsGuild.Ranks.Models.Status;
 using static WarriorsGuild.Tests.TestHelpers;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
 {
@@ -166,17 +167,18 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
         }
 
         [Test]
-        public void GetRankStatus_Returns_GetRankStatus_from_provider()
+        public async Task GetRankStatus_Returns_GetRankStatus_from_provider()
         {
             // Arrange
             var unitUnderTest = CreateRankStatusController();
-            var expectedResult = new[] { new RankStatus() }.AsQueryable();
-            mockRankStatusProvider.Setup( m => m.RankStatuses() ).Returns( expectedResult );
+            var expectedResult = new[] { new RankStatus() };
+            mockRankStatusProvider.Setup( m => m.RankStatuses() ).Returns( CreateAsyncQueryable( expectedResult ) );
             // Act
-            var result = unitUnderTest.GetRankStatus();
+            var result = await unitUnderTest.GetRankStatus( CancellationToken.None );
+            var contentResult = result.Result as OkObjectResult;
 
             // Assert
-            Assert.AreSame( expectedResult, result );
+            Assert.AreEqual( expectedResult, contentResult.Value );
         }
 
         //[Test]
@@ -223,7 +225,7 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
 
             // Act
             var result = await unitUnderTest.RecordCompletion(
-                rankToUpdate );
+                rankToUpdate, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>( result );
@@ -246,10 +248,10 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
 
             mockUserProvider.Setup( m => m.GetMyUserId( unitUnderTest.HttpContext.User ) ).Returns( _userIdForStatuses );
             //mockUserProvider.Setup( m => m.ValidateUserId( _userIdForStatuses.ToString() ) ).Returns( Task.FromResult<string>( null ) );
-            mockRecordCompletionProcess.Setup( m => m.RecordCompletionAsync( rankToUpdate, _userIdForStatuses ) ).Returns( Task.FromResult( recordCompletionResponse ) );
+            mockRecordCompletionProcess.Setup( m => m.RecordCompletionAsync( rankToUpdate, _userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( recordCompletionResponse ) );
 
             // Act
-            var result = await unitUnderTest.RecordCompletion( rankToUpdate );
+            var result = await unitUnderTest.RecordCompletion( rankToUpdate, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<OkResult>( result );
@@ -268,10 +270,10 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
                 Success = false
             };
             mockUserProvider.Setup( m => m.GetMyUserId( unitUnderTest.HttpContext.User ) ).Returns( _userIdForStatuses );
-            mockRecordCompletionProcess.Setup( m => m.RecordCompletionAsync( rankToUpdate, _userIdForStatuses ) ).Returns( Task.FromResult( recordCompletionResponse ) );
+            mockRecordCompletionProcess.Setup( m => m.RecordCompletionAsync( rankToUpdate, _userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( recordCompletionResponse ) );
 
             // Act
-            var result = await unitUnderTest.RecordCompletion( rankToUpdate );
+            var result = await unitUnderTest.RecordCompletion( rankToUpdate, CancellationToken.None );
             var contentResult = result as BadRequestObjectResult;
 
             // Assert
@@ -489,11 +491,11 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             var approvalRecordId = Guid.NewGuid();
 
             // Act
-            var result = await unitUnderTest.ApproveProgress( approvalRecordId );
+            var result = await unitUnderTest.ApproveProgress( approvalRecordId, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>( result );
-            mockRankApprovalsProvider.Verify( m => m.ApproveProgressAsync( It.IsAny<Guid>(), It.IsAny<Guid>() ), Times.Never() );
+            mockRankApprovalsProvider.Verify( m => m.ApproveProgressAsync( It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>() ), Times.Never() );
         }
 
         [Test]
@@ -510,11 +512,11 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             };
             mockUserProvider.Setup( m => m.GetMyUserId( unitUnderTest.HttpContext.User ) ).Returns( _userIdForStatuses );
 
-            mockRankApprovalsProvider.Setup( m => m.ApproveProgressAsync( approvalRecordId, _userIdForStatuses ) ).Returns( Task.FromResult( recordCompletionResponse ) );
+            mockRankApprovalsProvider.Setup( m => m.ApproveProgressAsync( approvalRecordId, _userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( recordCompletionResponse ) );
 
             // Act
             var result = await unitUnderTest.ApproveProgress(
-                approvalRecordId );
+                approvalRecordId, CancellationToken.None );
             var contentResult = result as BadRequestObjectResult;
 
             // Assert
@@ -534,11 +536,11 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             var recordCompletionResponse = new RecordCompletionResponse();
             recordCompletionResponse.Success = true;
 
-            mockRankApprovalsProvider.Setup( m => m.ApproveProgressAsync( approvalRecordId, _userIdForStatuses ) ).Returns( Task.FromResult( recordCompletionResponse ) );
+            mockRankApprovalsProvider.Setup( m => m.ApproveProgressAsync( approvalRecordId, _userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( recordCompletionResponse ) );
 
             // Act
             var result = await unitUnderTest.ApproveProgress(
-                approvalRecordId );
+                approvalRecordId, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<OkResult>( result );
@@ -555,7 +557,7 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
 
             // Act
             var result = await unitUnderTest.PostRankStatus(
-                rankStatus );
+                rankStatus, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>( result.Result );
@@ -570,11 +572,11 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             var rankStatus =_fixture.Build<RankStatus>().Create();
             var updatedStatus =_fixture.Build<RankStatus>().Create();
             mockUserProvider.Setup( m => m.GetUserIdForStatuses( It.IsAny<ClaimsPrincipal>() ) ).Returns( _userIdForStatuses );
-            mockRankStatusProvider.Setup( m => m.PostRankStatusAsync( rankStatus ) ).Returns( Task.FromResult( updatedStatus ) );
+            mockRankStatusProvider.Setup( m => m.PostRankStatusAsync( rankStatus, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updatedStatus ) );
 
             // Act
             var result = await unitUnderTest.PostRankStatus(
-                rankStatus );
+                rankStatus, CancellationToken.None );
             var contentResult = result.Result as CreatedAtRouteResult;
             // Assert
             Assert.IsInstanceOf<CreatedAtRouteResult>( contentResult );

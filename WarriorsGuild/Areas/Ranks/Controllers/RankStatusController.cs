@@ -61,17 +61,17 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
 
         [HttpGet]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public IQueryable<RankStatus> GetRankStatus()
+        public async Task<ActionResult<IEnumerable<RankStatus>>> GetRankStatus( CancellationToken cancellationToken )
         {
-            return _rankStatusProvider.RankStatuses();
+            return Ok( await _rankStatusProvider.RankStatuses().ToListAsync( cancellationToken ) );
         }
 
         [Authorize( Policy = "MustBeSubscriber" )]
         [HttpGet( "{rankId}" )]
-        public async Task<ActionResult<RankStatus>> GetRankStatuses( Guid rankId )
+        public async Task<ActionResult<RankStatus>> GetRankStatuses( Guid rankId, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            var rankStatus = await _rankStatusProvider.GetStatusesAsync( rankId, userIdForStatuses );
+            var rankStatus = await _rankStatusProvider.GetStatusesAsync( rankId, userIdForStatuses, cancellationToken );
             if ( rankStatus == null )
             {
                 return NotFound();
@@ -82,17 +82,17 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
 
         [HttpGet( "approvalsForRank/{rankId}/" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<PendingApprovalDetail>>> GetApprovalsForRank( Guid rankId )
+        public async Task<ActionResult<IEnumerable<PendingApprovalDetail>>> GetApprovalsForRank( Guid rankId, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            var rankStatus = await _rankApprovalsProvider.AllApprovalsForRank( rankId, userIdForStatuses );
+            var rankStatus = await _rankApprovalsProvider.AllApprovalsForRank( rankId, userIdForStatuses, cancellationToken );
             return Ok( rankStatus );
         }
 
         [Authorize( Policy = "MustBeSubscriber" )]
         [Authorize( Roles = "Warrior" )]
         [HttpPost( "RecordCompletion" )]
-        public async Task<IActionResult> RecordCompletion( RankStatusUpdateModel rankToUpdate )
+        public async Task<IActionResult> RecordCompletion( RankStatusUpdateModel rankToUpdate, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -100,14 +100,14 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }
             var userIdForStatuses = _userProvider.GetMyUserId( User );
 
-            //var userValidationResult = await _userProvider.ValidateUserId( userIdForStatuses );
+            //var userValidationResult = await _userProvider.ValidateUserId( userIdForStatuses, cancellationToken );
 
             //if ( !String.IsNullOrEmpty( userValidationResult ) )
             //{
             //    return BadRequest( userValidationResult );
             //}
 
-            var status = await RecordCompletionProcess.RecordCompletionAsync( rankToUpdate, userIdForStatuses );
+            var status = await RecordCompletionProcess.RecordCompletionAsync( rankToUpdate, userIdForStatuses, cancellationToken );
 
             if ( status.Success )
             {
@@ -122,7 +122,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         [Authorize( Policy = "MustBeSubscriber" )]
         [Authorize( Roles = "Guardian" )]
         [HttpPost( "RecordCompletionAsGuardian" )]
-        public async Task<IActionResult> RecordCompletionAsGuardian( RankStatusUpdateModel rankToUpdate )
+        public async Task<IActionResult> RecordCompletionAsGuardian( RankStatusUpdateModel rankToUpdate, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -130,15 +130,15 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }
             var userIdForStatuses = _userProvider.GetMyUserId( User );
 
-            //var userValidationResult = await _userProvider.ValidateUserId( userIdForStatuses );
+            //var userValidationResult = await _userProvider.ValidateUserId( userIdForStatuses, cancellationToken );
 
             //if ( !String.IsNullOrEmpty( userValidationResult ) )
             //{
             //    return BadRequest( userValidationResult );
             //}
 
-            var status = await RecordCompletionProcess.RecordCompletionAsync( rankToUpdate, userIdForStatuses );
-            await _rankApprovalsProvider.MarkGuardianReviewedAsync( status.Status );
+            var status = await RecordCompletionProcess.RecordCompletionAsync( rankToUpdate, userIdForStatuses, cancellationToken );
+            await _rankApprovalsProvider.MarkGuardianReviewedAsync( status.Status, cancellationToken );
             
             if ( status.Success )
             {
@@ -154,7 +154,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         [Authorize( Roles = "Warrior" )]
         [HttpPost( "ProofOfCompletion" )]
         [DisableFormValueModelBinding]
-        public async Task<IActionResult> UploadProofOfCompletion()
+        public async Task<IActionResult> UploadProofOfCompletion( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetMyUserId( User );
             string? relativePath = null;
@@ -166,10 +166,10 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
                 var rankIdKey = requestData.FormData.Keys.Cast<String>().FirstOrDefault( s => s.StartsWith( "rankId" ) );
                 var rankId = Guid.Parse( requestData.FormData[ rankIdKey ]! );
                 var reqId = Guid.Parse( requestData.FormData[ reqIdKey ]! );
-                attachmentIds = await RecordCompletionProcess.UploadAttachmentsForRankReq( rankId, reqId, requestData.FileData, userIdForStatuses );
+                attachmentIds = await RecordCompletionProcess.UploadAttachmentsForRankReq( rankId, reqId, requestData.FileData, userIdForStatuses, cancellationToken );
                 var rankToUpdate = RankMapper.CreateRankStatusUpdateModel( rankId, reqId, new Guid[ 0 ], new Guid[ 0 ] );
 
-                var status = await _rankStatusProvider.RecordCompletionAsync( rankToUpdate, userIdForStatuses );
+                var status = await _rankStatusProvider.RecordCompletionAsync( rankToUpdate, userIdForStatuses, cancellationToken );
 
                 if ( status.Success )
                 {
@@ -180,7 +180,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
                     logger.LogInformation( "Proof of Completion upload failed" );
                     error = status.Error;
                 }
-            } );
+            }, cancellationToken );
             //if ( !ModelState.IsValid )
             //{
             //    return BadRequest( ModelState );
@@ -197,18 +197,18 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // DELETE: api/Photos/5
         [HttpGet( "ProofOfCompletion/OneUseFileKey/{attachmentId}" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<Guid>> GetProofOfCompletionAttachmentOneUseFileKey( Guid attachmentId )
+        public async Task<ActionResult<Guid>> GetProofOfCompletionAttachmentOneUseFileKey( Guid attachmentId, CancellationToken cancellationToken )
         {
             try
             {
                 var requestorUserId = _userProvider.GetMyUserId( User );
-                var attachment = await _rankStatusProvider.GetProofOfCompletionAttachmentByIdAsync( attachmentId );
+                var attachment = await _rankStatusProvider.GetProofOfCompletionAttachmentByIdAsync( attachmentId, cancellationToken );
                 if ( attachment != null )
                 {
-                    if ( User.IsInRole( "Admin" ) || requestorUserId == attachment.UserId || await _userProvider.UserIsRelatedToWarrior( requestorUserId, attachment.UserId ) )
+                    if ( User.IsInRole( "Admin" ) || requestorUserId == attachment.UserId || await _userProvider.UserIsRelatedToWarrior( requestorUserId, attachment.UserId, cancellationToken ) )
                     {
                         var fileKey = Guid.NewGuid();
-                        await _rankStatusProvider.SaveProofOfCompletionOneUseFileKeyAsync( attachmentId, fileKey );
+                        await _rankStatusProvider.SaveProofOfCompletionOneUseFileKeyAsync( attachmentId, fileKey, cancellationToken );
                         return Ok( fileKey );
                     }
                     else
@@ -233,11 +233,11 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // DELETE: api/Photos/5
         [AllowAnonymous]
         [HttpGet( "ProofOfCompletion/{oneUseFileKey}" )]
-        public async Task<IActionResult> GetProofOfCompletionAttachment( Guid oneUseFileKey )
+        public async Task<IActionResult> GetProofOfCompletionAttachment( Guid oneUseFileKey, CancellationToken cancellationToken )
         {
             try
             {
-                var contentResult = await _rankStatusProvider.GetProofOfCompletionAsync( oneUseFileKey );
+                var contentResult = await _rankStatusProvider.GetProofOfCompletionAsync( oneUseFileKey, cancellationToken );
                 var fileResult = new PhysicalFileResult( contentResult.FilePath, contentResult.ContentType ) { FileDownloadName = contentResult.FileDownloadName };
                 fileResult.FileDownloadName = contentResult.FileDownloadName;
                 return fileResult;
@@ -253,7 +253,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         [Authorize( Policy = "MustBeSubscriber" )]
         [Authorize( Roles = "Warrior" )]
         [HttpPost( "SubmitForApproval/{rankId}" )]
-        public async Task<ActionResult> PostSubmitForPromotion( Guid rankId )
+        public async Task<ActionResult> PostSubmitForPromotion( Guid rankId, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -261,7 +261,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }
             var userIdForStatuses = _userProvider.GetMyUserId( User );
 
-            //var userValidationResult = await _userProvider.ValidateUserId( userIdForStatuses );
+            //var userValidationResult = await _userProvider.ValidateUserId( userIdForStatuses, cancellationToken );
 
             //if ( !String.IsNullOrEmpty( userValidationResult ) )
             //{
@@ -269,7 +269,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             //}
 
             RecordCompletionResponse status = default!;
-            status = await _rankApprovalsProvider.SubmitForApprovalAsync( rankId, userIdForStatuses );
+            status = await _rankApprovalsProvider.SubmitForApprovalAsync( rankId, userIdForStatuses, cancellationToken );
 
             if ( status.Success )
             {
@@ -284,7 +284,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // POST: api/Rank/5
         [Authorize( Policy = "MustBeSubscriber" )]
         [HttpPost( "{approvalRecordId}/return" )]
-        public async Task<ActionResult> PostReturn( Guid approvalRecordId, string? reason )
+        public async Task<ActionResult> PostReturn( Guid approvalRecordId, string? reason, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetMyUserId( User );
 
@@ -294,11 +294,11 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }
             if ( User.IsInRole( "Warrior" ) )
             {
-                await _rankApprovalsProvider.RecallAsync( approvalRecordId, userIdForStatuses );
+                await _rankApprovalsProvider.RecallAsync( approvalRecordId, userIdForStatuses, cancellationToken );
                 return NoContent();
             }
 
-            var returned = await _rankApprovalsProvider.ReturnAsync( approvalRecordId, userIdForStatuses, reason );
+            var returned = await _rankApprovalsProvider.ReturnAsync( approvalRecordId, userIdForStatuses, reason, cancellationToken );
             if ( !returned )
             {
                 return BadRequest( "Invalid user id." );
@@ -309,7 +309,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
 
         [Authorize( Policy = "MustBeSubscriber" )]
         [HttpGet( "PendingApproval/{userId}" )]
-        public async Task<ActionResult<PendingApprovalDetail>> GetPendingApproval( Guid userId )
+        public async Task<ActionResult<PendingApprovalDetail>> GetPendingApproval( Guid userId, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -317,7 +317,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }
 
             var myUserId = _userProvider.GetMyUserId( User );
-            if ( User.IsInRole( "Guardian" ) && !(await _userProvider.UserIsRelatedToWarrior( myUserId, userId )) )
+            if ( User.IsInRole( "Guardian" ) && !(await _userProvider.UserIsRelatedToWarrior( myUserId, userId, cancellationToken )) )
             {
                 return BadRequest( "Invalid user id." );
             }
@@ -326,7 +326,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
                 return BadRequest( "Invalid user id." );
             }
 
-            var pendingApprovals = await _rankApprovalsProvider.GetPendingApprovalsAsync( userId );
+            var pendingApprovals = await _rankApprovalsProvider.GetPendingApprovalsAsync( userId, cancellationToken );
 
             return Ok( pendingApprovals.FirstOrDefault() );
         }
@@ -334,7 +334,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         [HttpPost( "{approvalRecordId}/ApproveProgress" )]
         [Authorize( Policy = "MustBeSubscriber" )]
         [Authorize( Roles = "Guardian" )]
-        public async Task<ActionResult> ApproveProgress( Guid approvalRecordId )
+        public async Task<ActionResult> ApproveProgress( Guid approvalRecordId, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -342,14 +342,14 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }
 
             var myUserId = _userProvider.GetMyUserId( User );
-            //var userValidationResult = await _userProvider.ValidateUserId( myUserId );
+            //var userValidationResult = await _userProvider.ValidateUserId( myUserId, cancellationToken );
 
             //if ( !String.IsNullOrEmpty( userValidationResult ) )
             //{
             //    return BadRequest( userValidationResult );
             //}
 
-            var status = await _rankApprovalsProvider.ApproveProgressAsync( approvalRecordId, myUserId );
+            var status = await _rankApprovalsProvider.ApproveProgressAsync( approvalRecordId, myUserId, cancellationToken );
 
             if ( status.Success )
             {
@@ -364,7 +364,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // POST: api/RankStatus
         [HttpPost]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<RankStatus>> PostRankStatus( RankStatus rankStatus )
+        public async Task<ActionResult<RankStatus>> PostRankStatus( RankStatus rankStatus, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -373,7 +373,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
 
             rankStatus.UserId = _userProvider.GetUserIdForStatuses( User );
             rankStatus.GuardianCompleted = null;
-            var updatedStatus = await _rankStatusProvider.PostRankStatusAsync( rankStatus );
+            var updatedStatus = await _rankStatusProvider.PostRankStatusAsync( rankStatus, cancellationToken );
 
             return CreatedAtRoute( "DefaultApi", new { id = updatedStatus.Id }, updatedStatus );
         }
@@ -381,7 +381,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         // DELETE: api/RankStatus/5
         [HttpDelete]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult> DeleteRankStatus( RankStatusUpdateModel rankToUpdate )
+        public async Task<ActionResult> DeleteRankStatus( RankStatusUpdateModel rankToUpdate, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -390,14 +390,14 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
 
             var userIdForStatuses = _userProvider.GetMyUserId( User );
 
-            //var userValidationResult = await _userProvider.ValidateUserId( userIdForStatuses );
+            //var userValidationResult = await _userProvider.ValidateUserId( userIdForStatuses, cancellationToken );
 
             //if ( !String.IsNullOrEmpty( userValidationResult ) )
             //{
             //    return BadRequest( userValidationResult );
             //}
 
-            var status = await _rankStatusProvider.DeleteRankStatusAsync( rankToUpdate, userIdForStatuses );
+            var status = await _rankStatusProvider.DeleteRankStatusAsync( rankToUpdate, userIdForStatuses, cancellationToken );
 
             if ( status.Success )
             {

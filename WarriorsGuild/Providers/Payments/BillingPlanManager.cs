@@ -19,23 +19,23 @@ namespace WarriorsGuild.Providers.Payments
             BillingPlanRequestMapper = billingPlanRequestMapper;
         }
 
-        public async Task<CreateBillingPlanResponse> CreateBillingPlan( SavePriceOptionRequest request )
+        public async Task<CreateBillingPlanResponse> CreateBillingPlan( SavePriceOptionRequest request, CancellationToken cancellationToken )
         {
             var response = new CreateBillingPlanResponse();
             if ( String.IsNullOrWhiteSpace( request.StripePlanId ) )
             {
-                response.StripeResponse = await CreateStripeBillingPlan( request );
+                response.StripeResponse = await CreateStripeBillingPlan( request, cancellationToken );
             }
             return response;
         }
 
 
-        public async Task<CreateStripeBillingPlanResponse> CreateStripeBillingPlan( SavePriceOptionRequest request )
+        public async Task<CreateStripeBillingPlanResponse> CreateStripeBillingPlan( SavePriceOptionRequest request, CancellationToken cancellationToken )
         {
             request.Currency = "usd";
 
             var savePlanRequest = BillingPlanRequestMapper.CreateSaveBillingPlanRequest( request.Frequency, request.Description, request.Charge, request.Currency, request.SetupFee, request.HasTrialPeriod ? request.TrialPeriodLength : (Int32?)null );
-            var mainResponse = await StripeProvider.Create( savePlanRequest );
+            var mainResponse = await StripeProvider.Create( savePlanRequest, cancellationToken );
             if ( mainResponse.Success )
             {
                 var addlGuardianProductId = String.Empty;
@@ -52,7 +52,7 @@ namespace WarriorsGuild.Providers.Payments
                 else
                 {
                     savePlanRequest = BillingPlanRequestMapper.CreateSaveBillingPlanRequest( request.Frequency, $"Additional Guardian - {request.Frequency.ToString()}", request.AdditionalGuardianCharge, request.Currency, 0, request.HasTrialPeriod ? request.TrialPeriodLength : (Int32?)null );
-                    var addlGuardianResponse = await StripeProvider.Create( savePlanRequest );
+                    var addlGuardianResponse = await StripeProvider.Create( savePlanRequest, cancellationToken );
                     addlGuardianProductId = addlGuardianResponse.ProductId;
                     addlGuardianPlanId = addlGuardianResponse.PlanId;
                 }
@@ -64,7 +64,7 @@ namespace WarriorsGuild.Providers.Payments
                 else
                 {
                     savePlanRequest = BillingPlanRequestMapper.CreateSaveBillingPlanRequest( request.Frequency, $"Additional Warrior - {request.Frequency.ToString()}", request.AdditionalWarriorCharge, request.Currency, 0, request.HasTrialPeriod ? request.TrialPeriodLength : (Int32?)null );
-                    var addlWarriorResponse = await StripeProvider.Create( savePlanRequest );
+                    var addlWarriorResponse = await StripeProvider.Create( savePlanRequest, cancellationToken );
                     addlWarriorProductId = addlWarriorResponse.ProductId;
                     addlWarriorPlanId = addlWarriorResponse.PlanId;
                 }

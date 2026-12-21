@@ -133,7 +133,7 @@ namespace WarriorsGuild.Data
         public async Task SeedTemplateCrosses()
         {
             var dayQuestionsGuid = new Guid( "df1e6a25-b570-4664-831b-2d31e1b03832" );
-            var existingDayQuestions = await crossRepository.GetTemplateCross( dayQuestionsGuid ).ToArrayAsync();
+            var existingDayQuestions = await crossRepository.GetTemplateCross( dayQuestionsGuid ).ToArrayAsync( CancellationToken.None );
             if ( !existingDayQuestions.Any() )
             {
                 await crossRepository.AddAsync( new Cross()
@@ -142,7 +142,7 @@ namespace WarriorsGuild.Data
                     Name = "DayQuestions",
                     Description = "Cross that keeps track of day questions",
                     Index = 1000
-                } );
+                }, CancellationToken.None );
                 await crossRepository.AddQuestionsAsync( dayQuestionsGuid, new[]
                 {
                     new CrossQuestion()
@@ -165,10 +165,10 @@ namespace WarriorsGuild.Data
                         Text = "Who is one person I can pray for and how can I pray for them?",
                         Index = 3
                     }
-                } );
+                }, CancellationToken.None );
             }
             var summaryQuestionsGuid = new Guid( "5893b2f4-6ca5-4eed-9ad1-8d1b512574a3" );
-            var existingSummaryQuestions = await crossRepository.GetTemplateCross( summaryQuestionsGuid ).ToArrayAsync();
+            var existingSummaryQuestions = await crossRepository.GetTemplateCross( summaryQuestionsGuid ).ToArrayAsync( CancellationToken.None );
             if ( !existingSummaryQuestions.Any() )
             {
                 await crossRepository.AddAsync( new Cross()
@@ -177,7 +177,7 @@ namespace WarriorsGuild.Data
                     Name = "CrossQuestions",
                     Description = "Cross that keeps track of summary questions",
                     Index = 1001
-                } );
+                }, CancellationToken.None );
                 await crossRepository.AddQuestionsAsync( summaryQuestionsGuid, new[]
                 {
                     new CrossQuestion()
@@ -205,7 +205,7 @@ namespace WarriorsGuild.Data
                         Text = "List 5 ways on how I can apply what I have learned from the book of {BookName} in my daily life.",
                         Index = 4
                     }
-                } );
+                }, CancellationToken.None );
             }
         }
 

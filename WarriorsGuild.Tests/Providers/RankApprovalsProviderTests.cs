@@ -26,6 +26,7 @@ using WarriorsGuild.Ranks.ViewModels;
 using WarriorsGuild.Storage;
 using WarriorsGuild.Storage.Models;
 using static WarriorsGuild.Tests.TestHelpers;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Providers
 {
@@ -104,14 +105,14 @@ namespace WarriorsGuild.Tests.Providers
                 ApprovedAt = DateTime.UtcNow,
                 Rank = new Rank { Name = "Squire" }
             };
-            mockRankRepository.Setup( m => m.GetRankApprovalByIdWithRankAsync( approval.Id ) ).ReturnsAsync( approval );
-            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( guardianId, warriorId ) ).ReturnsAsync( true );
-            mockUnitOfWork.Setup( m => m.SaveChangesAsync() ).ReturnsAsync( 1 );
-            mockAccountRepository.Setup( m => m.GetUserByIdAsync( warriorId ) ).ReturnsAsync( new ApplicationUser { Email = "warrior@example.com", FirstName = "Ada", LastName = "Lovelace" } );
-            mockAccountRepository.Setup( m => m.GetUserByIdAsync( guardianId ) ).ReturnsAsync( new ApplicationUser { FirstName = "Grace", LastName = "Hopper" } );
-            mockEmailProvider.Setup( m => m.SendAsync( It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), EmailView.Generic ) ).Returns( Task.CompletedTask );
+            mockRankRepository.Setup( m => m.GetRankApprovalByIdWithRankAsync( approval.Id, It.IsAny<CancellationToken>() ) ).ReturnsAsync( approval );
+            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( guardianId, warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( true );
+            mockUnitOfWork.Setup( m => m.SaveChangesAsync(It.IsAny<CancellationToken>()) ).ReturnsAsync( 1 );
+            mockAccountRepository.Setup( m => m.GetUserByIdAsync( warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new ApplicationUser { Email = "warrior@example.com", FirstName = "Ada", LastName = "Lovelace" } );
+            mockAccountRepository.Setup( m => m.GetUserByIdAsync( guardianId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new ApplicationUser { FirstName = "Grace", LastName = "Hopper" } );
+            mockEmailProvider.Setup( m => m.SendAsync( It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), EmailView.Generic, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
-            var result = await unitUnderTest.ReturnAsync( approval.Id, guardianId, "needs work" );
+            var result = await unitUnderTest.ReturnAsync( approval.Id, guardianId, "needs work", CancellationToken.None );
 
             Assert.IsTrue( result );
             Assert.IsNotNull( approval.ReturnedTs );
@@ -131,9 +132,9 @@ namespace WarriorsGuild.Tests.Providers
                 UserId = warriorId,
                 Rank = new Rank { Name = "Squire" }
             };
-            mockRankRepository.Setup( m => m.GetRankApprovalByIdWithRankAsync( approval.Id ) ).ReturnsAsync( approval );
+            mockRankRepository.Setup( m => m.GetRankApprovalByIdWithRankAsync( approval.Id, It.IsAny<CancellationToken>() ) ).ReturnsAsync( approval );
 
-            var result = await unitUnderTest.ReturnAsync( approval.Id, guardianId, "needs work" );
+            var result = await unitUnderTest.ReturnAsync( approval.Id, guardianId, "needs work", CancellationToken.None );
 
             Assert.IsFalse( result );
             Assert.IsNull( approval.ReturnedTs );
@@ -146,11 +147,11 @@ namespace WarriorsGuild.Tests.Providers
             // Arrange
             var unitUnderTest = this.CreateProvider();
             var userIdForStatuses = USERID;
-            mockRankRepository.Setup( m => m.GetPendingRankApprovalsWithRankAsync( userIdForStatuses ) ).ReturnsAsync( Array.Empty<RankApproval>() );
+            mockRankRepository.Setup( m => m.GetPendingRankApprovalsWithRankAsync( userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( Array.Empty<RankApproval>() );
 
             // Act
             var result = await unitUnderTest.GetPendingApprovalsAsync(
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Any() );
@@ -163,11 +164,11 @@ namespace WarriorsGuild.Tests.Providers
             // Arrange
             var unitUnderTest = this.CreateProvider();
             var userIdForStatuses = USERID;
-            mockRankRepository.Setup( m => m.GetPendingRankApprovalsWithRankAsync( userIdForStatuses ) ).ReturnsAsync( Array.Empty<RankApproval>() );
+            mockRankRepository.Setup( m => m.GetPendingRankApprovalsWithRankAsync( userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( Array.Empty<RankApproval>() );
 
             // Act
             var result = await unitUnderTest.GetPendingApprovalsAsync(
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Any() );
@@ -198,9 +199,9 @@ namespace WarriorsGuild.Tests.Providers
             var rank = _fixture.Build<Rank>().With( r => r.Id, approvalRelatedRankId ).Create();
             approvalRecord.Rank = rank;
             approvalRecord.RankId = approvalRelatedRankId;
-            mockRankRepository.Setup( m => m.GetPendingRankApprovalsWithRankAsync( userIdForStatuses ) ).ReturnsAsync( new[] { approvalRecord } );
+            mockRankRepository.Setup( m => m.GetPendingRankApprovalsWithRankAsync( userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { approvalRecord } );
             var pendingReqs = relatedRequirements.Skip( 3 ).Take( 3 ).ToArray();
-            mockRankRepository.Setup( m => m.GetPendingRequirementsWithStatusForApprovalAsync( approvalRelatedRankId, userIdForStatuses ) ).ReturnsAsync( (pendingReqs, unapprovedRelatedStatuses) );
+            mockRankRepository.Setup( m => m.GetPendingRequirementsWithStatusForApprovalAsync( approvalRelatedRankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( (pendingReqs, unapprovedRelatedStatuses) );
             var i = 0;
             var reqViewModels = new List<RankRequirementViewModel>();
             foreach ( var a in relatedRequirements.Skip( 3 ).Take( 3 ) )
@@ -210,7 +211,7 @@ namespace WarriorsGuild.Tests.Providers
                 {
                     a.RequireRing = true;
                     associatedRings =_fixture.Build<MinimalRingDetail>().CreateMany( 2 );
-                    mockRankStatusProvider.Setup( m => m.GetRingsForRankStatus( a.RankId, a.Id, userIdForStatuses ) ).Returns( Task.FromResult( associatedRings ) );
+                    mockRankStatusProvider.Setup( m => m.GetRingsForRankStatus( a.RankId, a.Id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( associatedRings ) );
                 }
                 else
                 {
@@ -226,7 +227,7 @@ namespace WarriorsGuild.Tests.Providers
 
             // Act
             var result = await unitUnderTest.GetPendingApprovalsAsync(
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( 1, result.Count() );
@@ -264,9 +265,9 @@ namespace WarriorsGuild.Tests.Providers
             var rank = _fixture.Build<Rank>().With( r => r.Id, approvalRelatedRankId ).Create();
             approvalRecord.Rank = rank;
             approvalRecord.RankId = approvalRelatedRankId;
-            mockRankRepository.Setup( m => m.GetPendingRankApprovalsWithRankAsync( userIdForStatuses ) ).ReturnsAsync( new[] { approvalRecord } );
+            mockRankRepository.Setup( m => m.GetPendingRankApprovalsWithRankAsync( userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { approvalRecord } );
             var pendingReqs = relatedRequirements.Skip( 3 ).Take( 3 ).ToArray();
-            mockRankRepository.Setup( m => m.GetPendingRequirementsWithStatusForApprovalAsync( approvalRelatedRankId, userIdForStatuses ) ).ReturnsAsync( (pendingReqs, unapprovedRelatedStatuses) );
+            mockRankRepository.Setup( m => m.GetPendingRequirementsWithStatusForApprovalAsync( approvalRelatedRankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( (pendingReqs, unapprovedRelatedStatuses) );
             var i = 0;
             var reqViewModels = new List<RankRequirementViewModel>();
             foreach ( var a in relatedRequirements.Skip( 3 ).Take( 3 ) )
@@ -276,7 +277,7 @@ namespace WarriorsGuild.Tests.Providers
                 {
                     a.RequireCross = true;
                     associatedCrosses =_fixture.Build<MinimalCrossDetail>().CreateMany( 2 );
-                    mockRankStatusProvider.Setup( m => m.GetCrossesForRankStatus( a.RankId, a.Id, userIdForStatuses ) ).Returns( Task.FromResult( associatedCrosses ) );
+                    mockRankStatusProvider.Setup( m => m.GetCrossesForRankStatus( a.RankId, a.Id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( associatedCrosses ) );
                 }
                 else
                 {
@@ -292,7 +293,7 @@ namespace WarriorsGuild.Tests.Providers
 
             // Act
             var result = await unitUnderTest.GetPendingApprovalsAsync(
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( 1, result.Count() );
@@ -330,9 +331,9 @@ namespace WarriorsGuild.Tests.Providers
             var rankAtt = _fixture.Build<Rank>().With( r => r.Id, approvalRelatedRankId ).Create();
             approvalRecordAtt.Rank = rankAtt;
             approvalRecordAtt.RankId = approvalRelatedRankId;
-            mockRankRepository.Setup( m => m.GetPendingRankApprovalsWithRankAsync( userIdForStatuses ) ).ReturnsAsync( new[] { approvalRecordAtt } );
+            mockRankRepository.Setup( m => m.GetPendingRankApprovalsWithRankAsync( userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { approvalRecordAtt } );
             var pendingReqsAtt = relatedRequirements.Skip( 3 ).Take( 3 ).ToArray();
-            mockRankRepository.Setup( m => m.GetPendingRequirementsWithStatusForApprovalAsync( approvalRelatedRankId, userIdForStatuses ) ).ReturnsAsync( (pendingReqsAtt, unapprovedRelatedStatuses) );
+            mockRankRepository.Setup( m => m.GetPendingRequirementsWithStatusForApprovalAsync( approvalRelatedRankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( (pendingReqsAtt, unapprovedRelatedStatuses) );
             var i = 0;
             var reqViewModels = new List<RankRequirementViewModel>();
             foreach ( var a in relatedRequirements.Skip( 3 ).Take( 3 ) )
@@ -342,7 +343,7 @@ namespace WarriorsGuild.Tests.Providers
                 {
                     a.RequireAttachment = true;
                     associatedAttachments =_fixture.Build<MinimalAttachmentDetail>().CreateMany( 2 );
-                    mockRankStatusProvider.Setup( m => m.GetAttachmentsForRankStatus( a.Id, userIdForStatuses ) ).Returns( Task.FromResult( associatedAttachments ) );
+                    mockRankStatusProvider.Setup( m => m.GetAttachmentsForRankStatus( a.Id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( associatedAttachments ) );
                 }
                 else
                 {
@@ -358,7 +359,7 @@ namespace WarriorsGuild.Tests.Providers
 
             // Act
             var result = await unitUnderTest.GetPendingApprovalsAsync(
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.AreEqual( 1, result.Count() );
@@ -465,14 +466,14 @@ namespace WarriorsGuild.Tests.Providers
             relatedApprovalRecord.Id = approvalRecordId;
             relatedApprovalRecord.UserId = userIdForStatuses;
 
-            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId ) ).ReturnsAsync( relatedApprovalRecord );
+            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( relatedApprovalRecord );
 
-            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses ) ).Returns( Task.FromResult( false ) );
+            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( false ) );
 
             // Act
             var result = await unitUnderTest.ApproveProgressAsync(
                 approvalRecordId,
-                myUserId );
+                myUserId, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -487,12 +488,12 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var approvalRecordId = Guid.NewGuid();
             var userIdForStatuses = USERID;
-            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId ) ).ReturnsAsync( (RankApproval)null );
+            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( (RankApproval)null );
 
             // Act
             var result = await unitUnderTest.ApproveProgressAsync(
                 approvalRecordId,
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -510,12 +511,12 @@ namespace WarriorsGuild.Tests.Providers
             var rankApprovals =_fixture.Build<RankApproval>().CreateMany( 3 );
             var relatedApprovalRecord = rankApprovals.Skip( 2 ).First();
             relatedApprovalRecord.Id = Guid.NewGuid();
-            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId ) ).ReturnsAsync( (RankApproval)null );
+            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( (RankApproval)null );
 
             // Act
             var result = await unitUnderTest.ApproveProgressAsync(
                 approvalRecordId,
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -537,12 +538,12 @@ namespace WarriorsGuild.Tests.Providers
             relatedApprovalRecord.UserId = userIdForStatuses;
             relatedApprovalRecord.ApprovedAt = DateTime.UtcNow;
 
-            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId ) ).ReturnsAsync( relatedApprovalRecord );
-            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( relatedApprovalRecord );
+            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
             // Act
             var result = await unitUnderTest.ApproveProgressAsync(
                 approvalRecordId,
-                myUserId );
+                myUserId, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );
@@ -563,7 +564,7 @@ namespace WarriorsGuild.Tests.Providers
             relatedApprovalRecord.Id = approvalRecordId;
             relatedApprovalRecord.ApprovedAt = null;
             relatedApprovalRecord.UserId = userIdForStatuses;
-            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId ) ).ReturnsAsync( relatedApprovalRecord );
+            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( relatedApprovalRecord );
 
             var requirementStatus =_fixture.Build<RankStatus>().With( rs => rs.RankId, relatedApprovalRecord.RankId ).With( rs => rs.UserId, userIdForStatuses ).CreateMany( 2 ).ToList();
             var unapprovedRequirements =_fixture.Build<RankStatus>()
@@ -579,23 +580,23 @@ namespace WarriorsGuild.Tests.Providers
             requirementStatus.AddRange( unapprovedRequirements );
             requirementStatus.AddRange( dummyStatuses );
             var unapprovedStatuses = requirementStatus.Skip( 2 ).Take( 3 ).ToArray();
-            mockRankRepository.Setup( m => m.GetUnapprovedRankStatusesAsync( relatedApprovalRecord.RankId, relatedApprovalRecord.UserId ) ).ReturnsAsync( unapprovedStatuses );
+            mockRankRepository.Setup( m => m.GetUnapprovedRankStatusesAsync( relatedApprovalRecord.RankId, relatedApprovalRecord.UserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( unapprovedStatuses );
 
             var currentDateTime = DateTime.UtcNow;
             mockDateTimeProvider.Setup( m => m.GetCurrentDateTime() ).Returns( currentDateTime );
 
-            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
 
             mockRpHelpers.Setup( m => m.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( relatedApprovalRecord.RankId,
                                                                                                     It.Is<IEnumerable<Guid>>( arg => unapprovedRequirements.Select( s => s.RankRequirementId ).SequenceEqual( arg ) ),
-                                                                                                    relatedApprovalRecord.UserId ) )
+                                                                                                    relatedApprovalRecord.UserId, It.IsAny<CancellationToken>() ) )
                         .Returns( Task.FromResult( true ) );
-            mockUnitOfWork.Setup( m => m.SaveChangesAsync() ).ReturnsAsync( 1 );
+            mockUnitOfWork.Setup( m => m.SaveChangesAsync(It.IsAny<CancellationToken>()) ).ReturnsAsync( 1 );
 
             // Act
             var result = await unitUnderTest.ApproveProgressAsync(
                 approvalRecordId,
-                myUserId );
+                myUserId, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result.Success );
@@ -628,7 +629,7 @@ namespace WarriorsGuild.Tests.Providers
             relatedApprovalRecord.Id = approvalRecordId;
             relatedApprovalRecord.ApprovedAt = null;
             relatedApprovalRecord.UserId = userIdForStatuses;
-            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId ) ).ReturnsAsync( relatedApprovalRecord );
+            mockRankRepository.Setup( m => m.GetRankApprovalByIdAsync( approvalRecordId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( relatedApprovalRecord );
 
             var requirementStatus =_fixture.Build<RankStatus>().With( rs => rs.RankId, relatedApprovalRecord.RankId ).With( rs => rs.UserId, userIdForStatuses ).CreateMany( 2 ).ToList();
             var unapprovedRequirements =_fixture.Build<RankStatus>()
@@ -641,19 +642,19 @@ namespace WarriorsGuild.Tests.Providers
                                                 .ToArray();
             requirementStatus.AddRange( unapprovedRequirements );
             var unapprovedStatusesList = requirementStatus.Skip( 2 ).Take( 3 ).ToArray();
-            mockRankRepository.Setup( m => m.GetUnapprovedRankStatusesAsync( relatedApprovalRecord.RankId, relatedApprovalRecord.UserId ) ).ReturnsAsync( unapprovedStatusesList );
+            mockRankRepository.Setup( m => m.GetUnapprovedRankStatusesAsync( relatedApprovalRecord.RankId, relatedApprovalRecord.UserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( unapprovedStatusesList );
 
-            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
+            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( myUserId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
 
             mockRpHelpers.Setup( m => m.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( relatedApprovalRecord.RankId,
                                                                                                     It.Is<IEnumerable<Guid>>( arg => unapprovedRequirements.Select( s => s.RankRequirementId ).SequenceEqual( arg ) ),
-                                                                                                    relatedApprovalRecord.UserId ) )
+                                                                                                    relatedApprovalRecord.UserId, It.IsAny<CancellationToken>() ) )
                         .Returns( Task.FromResult( false ) );
 
             // Act
             var result = await unitUnderTest.ApproveProgressAsync(
                 approvalRecordId,
-                myUserId );
+                myUserId, CancellationToken.None );
 
             // Assert
             Assert.IsFalse( result.Success );

@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using WarriorsGuild.Helpers.Handlers.Errors;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
 {
@@ -57,7 +58,7 @@ namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
             var originalException = new InvalidOperationException( "Stripe update failed" );
             var context = CreateExceptionContext( originalException );
             mockEnvironment.Setup( e => e.EnvironmentName ).Returns( "Development" );
-            mockExceptionNotifier.Setup( n => n.NotifyAsync( context.HttpContext, originalException, "/api/PriceOptions/1/Activate", "tech@warriorsguild.com", It.IsAny<string>() ) )
+            mockExceptionNotifier.Setup( n => n.NotifyAsync( context.HttpContext, originalException, "/api/PriceOptions/1/Activate", "tech@warriorsguild.com", It.IsAny<string>(), It.IsAny<CancellationToken>() ) )
                 .Returns( Task.CompletedTask );
 
             await unitUnderTest.OnExceptionAsync( context );
@@ -76,7 +77,7 @@ namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
             var originalException = new InvalidOperationException( "Stripe update failed" );
             var context = CreateExceptionContext( originalException );
             mockEnvironment.Setup( e => e.EnvironmentName ).Returns( "Production" );
-            mockExceptionNotifier.Setup( n => n.NotifyAsync( context.HttpContext, originalException, "/api/PriceOptions/1/Activate", "tech@warriorsguild.com", It.IsAny<string>() ) )
+            mockExceptionNotifier.Setup( n => n.NotifyAsync( context.HttpContext, originalException, "/api/PriceOptions/1/Activate", "tech@warriorsguild.com", It.IsAny<string>(), It.IsAny<CancellationToken>() ) )
                 .Returns( Task.CompletedTask );
 
             await unitUnderTest.OnExceptionAsync( context );
@@ -86,6 +87,24 @@ namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
             Assert.That( result, Is.Not.Null );
             Assert.That( result.StatusCode, Is.EqualTo( 500 ) );
             Assert.That( result.Value, Is.Null );
+        }
+
+        [Test]
+        public async Task OnExceptionAsync_RequestAborted_SkipsNotificationAndDoesNotHandle()
+        {
+            var unitUnderTest = CreateFilter();
+            var originalException = new OperationCanceledException();
+            var context = CreateExceptionContext( originalException );
+            using ( var cts = new CancellationTokenSource() )
+            {
+                cts.Cancel();
+                context.HttpContext.RequestAborted = cts.Token;
+
+                await unitUnderTest.OnExceptionAsync( context );
+
+                Assert.That( context.ExceptionHandled, Is.False );
+                Assert.That( context.Result, Is.Null );
+            }
         }
     }
 }

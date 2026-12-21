@@ -33,14 +33,14 @@ namespace WarriorsGuild.Areas.Guardian.Controllers
         }
 
         [HttpGet( "Warriors" )]
-        public async Task<ActionResult<IEnumerable<WarriorViewModel>>> GetWarriors()
+        public async Task<ActionResult<IEnumerable<WarriorViewModel>>> GetWarriors( CancellationToken cancellationToken )
         {
             var vm = new List<WarriorViewModel>();
             var myUserId = _userProvider.GetMyUserId( User );
-            var childUsers = await _userProvider.GetChildUsers( myUserId.ToString() );
+            var childUsers = await _userProvider.GetChildUsers( myUserId.ToString(), cancellationToken );
             foreach ( var w in childUsers )
             {
-                var avatar = (await _userManager.Users.Include( u => u.Avatar ).FirstAsync( u => u.Id == w.Id )).Avatar;
+                var avatar = (await _userManager.Users.Include( u => u.Avatar ).FirstAsync( u => u.Id == w.Id, cancellationToken )).Avatar;
                 if ( await _userManager.IsInRoleAsync( w, "Warrior" ) )
                 {
                     vm.Add( new WarriorViewModel()
@@ -57,18 +57,18 @@ namespace WarriorsGuild.Areas.Guardian.Controllers
 
         [Authorize( Policy = "MustBeSubscriber" )]
         [HttpGet( "CanAddWarrior" )]
-        public async Task<ActionResult<Boolean>> GetCanAddWarrior()
+        public async Task<ActionResult<Boolean>> GetCanAddWarrior( CancellationToken cancellationToken )
         {
             var canAdd = true;
             var myUserId = _userProvider.GetMyUserId( User );
-            //var mySub = await SubscriptionManager.GetMySubscriptionAsync( myUserId.ToString() );
+            //var mySub = await SubscriptionManager.GetMySubscriptionAsync( myUserId.ToString(), cancellationToken );
             //if ( mySub == null )
             //{
             //    return BadRequest( "No Subscription found" );
             //}
-            var myUser = await _userManager.Users.Include( u => u.ChildUsers ).FirstAsync( u => u.Id == myUserId.ToString() );
+            var myUser = await _userManager.Users.Include( u => u.ChildUsers ).FirstAsync( u => u.Id == myUserId.ToString(), cancellationToken );
             var warriorsInSession = myUser.ChildUsers;
-            //var warriorsInSession = (await SubscriptionManager.GetUsersOnSubscriptionAsync( mySub.BillingAgreement.Id )).Where( u => u.Role == Payments.Models.UserRole.Warrior ).ToArray();
+            //var warriorsInSession = (await SubscriptionManager.GetUsersOnSubscriptionAsync( mySub.BillingAgreement.Id, cancellationToken )).Where( u => u.Role == Payments.Models.UserRole.Warrior ).ToArray();
             var maxWarriors = 5; // mySub.BillingAgreement.AdditionalWarriors + mySub.BillingAgreement.PriceOption.NumberOfWarriors;
             if ( warriorsInSession.Count() == maxWarriors )
             {
@@ -78,27 +78,27 @@ namespace WarriorsGuild.Areas.Guardian.Controllers
         }
 
         [HttpGet( "summary" )]
-        public async Task<ActionResult<GuardianSummaryViewModel>> GetSummary()
+        public async Task<ActionResult<GuardianSummaryViewModel>> GetSummary( CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
             var viewModel = new GuardianSummaryViewModel();
-            var myUser = await _userManager.Users.Include( u => u.Avatar ).FirstAsync( u => u.Id == myUserId.ToString() );
+            var myUser = await _userManager.Users.Include( u => u.Avatar ).FirstAsync( u => u.Id == myUserId.ToString(), cancellationToken );
             viewModel.Id = myUser.Id;
             viewModel.Name = $"{myUser.FirstName} {myUser.LastName}";
             viewModel.Username = myUser.UserName;
             viewModel.HasAvatar = myUser.Avatar != null;
-            var sub = await SubscriptionManager.GetMySubscriptionAsync( myUserId.ToString() ); ;
+            var sub = await SubscriptionManager.GetMySubscriptionAsync( myUserId.ToString(), cancellationToken ); ;
             viewModel.SubscriptionDescription = sub?.BillingAgreement?.PriceOption?.Description;
             viewModel.SubscriptionExpires = sub?.BillingAgreement?.NextPaymentDue ?? DateTime.Now;
             return viewModel;
         }
 
         [HttpPost( "confirmVideoWatched" )]
-        public async Task<IActionResult> ConfirmVideoWatched()
+        public async Task<IActionResult> ConfirmVideoWatched( CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
 
-            await guardianIntroProvider.ConfirmVideoWatched( myUserId );
+            await guardianIntroProvider.ConfirmVideoWatched( myUserId, cancellationToken );
             return Ok();
         }
     }

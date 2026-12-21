@@ -63,48 +63,48 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         [HttpGet]
         //[Authorize]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<IQueryable<Cross>> GetCrosses()
+        public async Task<IQueryable<Cross>> GetCrosses( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
             var userIdGuid = userIdForStatuses != null ? userIdForStatuses : Guid.Empty;
 
-            var crosses = (await CrossProvider.ListAsync( userIdGuid )).AsQueryable();
+            var crosses = (await CrossProvider.ListAsync( userIdGuid, cancellationToken )).AsQueryable();
             return crosses;
         }
 
         // GET: api/Rings
         [HttpGet( "Public" )]
         [AllowAnonymous]
-        public async Task<CrossViewModel> GetPublicCross()
+        public async Task<CrossViewModel> GetPublicCross( CancellationToken cancellationToken )
         {
-            return await CrossProvider.GetPublicAsync();
+            return await CrossProvider.GetPublicAsync( cancellationToken );
         }
 
         // GET: api/Rings
         [HttpGet( "Completed" )]
-        public async Task<IEnumerable<CrossViewModel>> GetCompletedCrosses()
+        public async Task<IEnumerable<CrossViewModel>> GetCompletedCrosses( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            return (await CrossProvider.GetCompletedAsync( userIdForStatuses )).Select( CrossMapper.MapToViewModel );
+            return (await CrossProvider.GetCompletedAsync( userIdForStatuses, cancellationToken )).Select( CrossMapper.MapToViewModel );
         }
 
         // GET: api/Rings
         [HttpGet( "ByUser/{userId}/Completed" )]
-        public async Task<IEnumerable<CrossViewModel>> GetCompletedCrosses( Guid userId )
+        public async Task<IEnumerable<CrossViewModel>> GetCompletedCrosses( Guid userId, CancellationToken cancellationToken )
         {
-            return (await CrossProvider.GetCompletedAsync( userId )).Select( CrossMapper.MapToViewModel );
+            return (await CrossProvider.GetCompletedAsync( userId, cancellationToken )).Select( CrossMapper.MapToViewModel );
         }
 
         // GET: api/Rings/5
         [HttpGet( "{crossId}" )]
         [Authorize]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<CrossViewModel>> GetCross( Guid crossId )
+        public async Task<ActionResult<CrossViewModel>> GetCross( Guid crossId, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
             var userIdGuid = userIdForStatuses != null ? userIdForStatuses : Guid.Empty;
 
-            var result = await CrossProvider.GetAsync( crossId, userIdGuid );
+            var result = await CrossProvider.GetAsync( crossId, userIdGuid, cancellationToken );
 
             if ( result == null )
             {
@@ -117,12 +117,12 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         // GET: api/Rings/5
         [AllowAnonymous]
         [HttpGet( "{crossId}/questions" )]
-        public async Task<ActionResult<IEnumerable<CrossQuestion>>> GetCrossQuestions( Guid crossId )
+        public async Task<ActionResult<IEnumerable<CrossQuestion>>> GetCrossQuestions( Guid crossId, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
             var userIdGuid = userIdForStatuses != null ? userIdForStatuses : Guid.Empty;
 
-            var result = User.Identity.IsAuthenticated ? await CrossProvider.GetQuestionsAsync( crossId, userIdGuid ) : new CrossQuestionViewModel[ 0 ];
+            var result = User.Identity.IsAuthenticated ? await CrossProvider.GetQuestionsAsync( crossId, userIdGuid, cancellationToken ) : new CrossQuestionViewModel[ 0 ];
 
             if ( result == null )
             {
@@ -135,10 +135,10 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         // GET: api/Rings/5
         [HttpGet( "Pinned/active" )]
         //[Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<PinnedCross>>> GetActivePinnedCrosses()
+        public async Task<ActionResult<IEnumerable<PinnedCross>>> GetActivePinnedCrosses( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            var pinnedCrosses = await CrossProvider.GetActivePinnedCrosses( userIdForStatuses );
+            var pinnedCrosses = await CrossProvider.GetActivePinnedCrosses( userIdForStatuses, cancellationToken );
             var result = pinnedCrosses;
 
             if ( result == null )
@@ -152,10 +152,10 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         // GET: api/Rings/5
         [HttpGet( "Pinned" )]
         //[Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<PinnedCross>>> GetPinnedCrosses()
+        public async Task<ActionResult<IEnumerable<PinnedCross>>> GetPinnedCrosses( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            var pinnedCrosses = await CrossProvider.GetPinnedCrosses( userIdForStatuses );
+            var pinnedCrosses = await CrossProvider.GetPinnedCrosses( userIdForStatuses, cancellationToken );
             var result = pinnedCrosses;
 
             if ( result == null )
@@ -169,9 +169,9 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         // GET: api/Rings/5
         [HttpGet( "Byuser/{userId}/Pinned" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<Cross>>> GetPinnedCrosses( Guid userId )
+        public async Task<ActionResult<IEnumerable<Cross>>> GetPinnedCrosses( Guid userId, CancellationToken cancellationToken )
         {
-            var result = (await CrossProvider.GetActivePinnedCrosses( userId )).Select( r => r.Cross );
+            var result = (await CrossProvider.GetActivePinnedCrosses( userId, cancellationToken )).Select( r => r.Cross );
 
             if ( result == null )
             {
@@ -184,14 +184,14 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         // PUT: api/Rings/5
         [HttpPut( "{crossId}" )]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult> PutCross( Guid crossId, Cross cross )
+        public async Task<ActionResult> PutCross( Guid crossId, Cross cross, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
             }
 
-            await CrossProvider.UpdateAsync( crossId, cross );
+            await CrossProvider.UpdateAsync( crossId, cross, cancellationToken );
 
             return NoContent();
         }
@@ -214,13 +214,13 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         // POST: api/Rings
         [HttpPost]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult<Cross>> PostCross( CreateCrossModel input )
+        public async Task<ActionResult<Cross>> PostCross( CreateCrossModel input, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
             }
-            var cross = await CrossProvider.AddAsync( input );
+            var cross = await CrossProvider.AddAsync( input, cancellationToken );
 
             return CreatedAtRoute( "DefaultApi", new { id = cross.Id }, cross );
         }
@@ -229,9 +229,9 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         // DELETE: api/Rings/5
         [HttpDelete]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult<Cross>> DeleteCross( Guid crossId )
+        public async Task<ActionResult<Cross>> DeleteCross( Guid crossId, CancellationToken cancellationToken )
         {
-            var cross = await CrossProvider.DeleteAsync( crossId );
+            var cross = await CrossProvider.DeleteAsync( crossId, cancellationToken );
             if ( cross == null )
             {
                 return NotFound();
@@ -242,19 +242,19 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
         [HttpPost( "Order" )]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult<IEnumerable<Cross>>> UpdateCrossOrder( IEnumerable<GoalIndexEntry> request )
+        public async Task<ActionResult<IEnumerable<Cross>>> UpdateCrossOrder( IEnumerable<GoalIndexEntry> request, CancellationToken cancellationToken )
         {
-            var updatedCrossOrder = await CrossProvider.UpdateOrderAsync( request );
+            var updatedCrossOrder = await CrossProvider.UpdateOrderAsync( request, cancellationToken );
             return Ok( updatedCrossOrder );
         }
 
 
         [HttpGet( "Image/{crossId}" )]
-        public async Task<ActionResult<byte[]>> GetCrossImage( Guid crossId )
+        public async Task<ActionResult<byte[]>> GetCrossImage( Guid crossId, CancellationToken cancellationToken )
         {
             try
             {
-                var imageDetail = await CrossProvider.GetImageAsync( crossId );
+                var imageDetail = await CrossProvider.GetImageAsync( crossId, cancellationToken );
                 return new PhysicalFileResult( imageDetail.FilePath, imageDetail.ContentType ) { FileDownloadName = imageDetail.FileDownloadName };
             }
             catch ( Exception ex )
@@ -270,17 +270,17 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         [DisableFormValueModelBinding]
         [ProducesResponseType( StatusCodes.Status200OK )]
         [ProducesResponseType( typeof( string ), StatusCodes.Status400BadRequest )]
-        public async Task<IActionResult> UploadImage( Guid crossId )
+        public async Task<IActionResult> UploadImage( Guid crossId, CancellationToken cancellationToken )
         {
             string? relativePath = null;
             await _multipartFormReader.Read( Request, ModelState, new[] { ".png", ".jpg", ".gif" }, _fileSizeLimit, async requestData =>
             {
                 var fileData = requestData.FileData.First();
                 var trustedFileNameForFileStorage = crossId.ToString() + fileData.Extension;
-                var fileUploadResult = await _fileSystemProvider.SaveFileToContentImages( _webHost.WebRootPath, WarriorsGuildFileType.CrossImage, fileData, trustedFileNameForFileStorage );
+                var fileUploadResult = await _fileSystemProvider.SaveFileToContentImages( _webHost.WebRootPath, WarriorsGuildFileType.CrossImage, fileData, trustedFileNameForFileStorage, cancellationToken );
                 relativePath = fileUploadResult.Path;
-                await CrossProvider.UploadImageAsync( crossId, fileData.Extension, null, MimeTypeMap.GetMimeType( fileData.Extension ) );
-            } );
+                await CrossProvider.UploadImageAsync( crossId, fileData.Extension, null, MimeTypeMap.GetMimeType( fileData.Extension ), cancellationToken );
+            }, cancellationToken );
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
@@ -293,7 +293,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         [DisableFormValueModelBinding]
         [ProducesResponseType( StatusCodes.Status200OK )]
         [ProducesResponseType( typeof( string ), StatusCodes.Status400BadRequest )]
-        public async Task<ActionResult> UploadGuide( Guid crossId )
+        public async Task<ActionResult> UploadGuide( Guid crossId, CancellationToken cancellationToken )
         {
             await _multipartFormReader.Read( Request, ModelState, new[] { ".pdf" }, _fileSizeLimit, async requestData =>
             {
@@ -302,10 +302,10 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
                 var ext = Path.GetExtension( fileData.ContentDisposition.FileName.Value ).ToLowerInvariant();
 
-                await CrossProvider.UploadGuideAsync( crossId, ext, fileData.Content, MimeTypeMap.GetMimeType( ext ) );
+                await CrossProvider.UploadGuideAsync( crossId, ext, fileData.Content, MimeTypeMap.GetMimeType( ext ), cancellationToken );
                 _logger.LogInformation(
                     "Uploaded file '{TrustedFileNameForDisplay}'", fileData.ContentDisposition.FileName.Value );
-            } );
+            }, cancellationToken );
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
@@ -315,11 +315,11 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
         [HttpGet( "Guide/{crossId}" )]
         [AllowAnonymous]
-        public async Task<IActionResult> GetGuide( Guid crossId )
+        public async Task<IActionResult> GetGuide( Guid crossId, CancellationToken cancellationToken )
         {
             try
             {
-                var guideDetail = await CrossProvider.GetGuideAsync( crossId );
+                var guideDetail = await CrossProvider.GetGuideAsync( crossId, cancellationToken );
                 var result = new PhysicalFileResult( guideDetail.FilePath, guideDetail.ContentType );
                 result.FileDownloadName = crossId.ToString() + ".pdf";
                 return result;
@@ -335,7 +335,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
         // PUT: api/Rings/5
         [HttpPut( "{crossId}/answers" )]
-        public async Task<ActionResult> PutAnswers( Guid crossId, CrossAnswerViewModel[] answers )
+        public async Task<ActionResult> PutAnswers( Guid crossId, CrossAnswerViewModel[] answers, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
@@ -344,7 +344,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
                 return BadRequest( ModelState );
             }
 
-            await CrossProvider.SaveAnswersAsync( crossId, userIdForStatuses, answers );
+            await CrossProvider.SaveAnswersAsync( crossId, userIdForStatuses, answers, cancellationToken );
 
             return NoContent();
         }
@@ -352,7 +352,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
         // PUT: api/Rings/5
         [HttpPut( "{crossId}/day/{dayId}/answers" )]
-        public async Task<ActionResult> PutDayAnswers( Guid crossId, Guid dayId, CrossAnswerViewModel[] answers )
+        public async Task<ActionResult> PutDayAnswers( Guid crossId, Guid dayId, CrossAnswerViewModel[] answers, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
@@ -361,7 +361,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
                 return BadRequest( ModelState );
             }
 
-            await CrossProvider.SaveAnswersAsync( crossId, dayId, userIdForStatuses, answers );
+            await CrossProvider.SaveAnswersAsync( crossId, dayId, userIdForStatuses, answers, cancellationToken );
 
             return NoContent();
         }
@@ -369,13 +369,13 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
         // PUT: api/Rings/5
         [HttpGet( "{crossId}/days" )]
-        public async Task<ActionResult> GetDays( Guid crossId )
+        public async Task<ActionResult> GetDays( Guid crossId, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
             var myUserId = _userProvider.GetMyUserId( User );
-            var childUsers = await _userProvider.GetChildUsers( myUserId.ToString() );
+            var childUsers = await _userProvider.GetChildUsers( myUserId.ToString(), cancellationToken );
 
-            var days = await CrossProvider.GetDaysAsync( crossId, userIdForStatuses );
+            var days = await CrossProvider.GetDaysAsync( crossId, userIdForStatuses, cancellationToken );
             //remove answers if the warrior or guardian is not the one requesting the data
             if ( userIdForStatuses != myUserId && !childUsers.Any( u => u.Id == userIdForStatuses.ToString( "D" ) ) )
             {
@@ -388,7 +388,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
         // PUT: api/Rings/5
         [HttpPut( "{crossId}/days" )]
-        public async Task<ActionResult> PutDays( Guid crossId, IEnumerable<CrossDayViewModel> days )
+        public async Task<ActionResult> PutDays( Guid crossId, IEnumerable<CrossDayViewModel> days, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -401,42 +401,42 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
                 return BadRequest( $"The day weights must add up to 0 or 100.  Current sum is {totalWeight}" );
             }
 
-            days = await CrossProvider.SaveDaysAsync( crossId, days );
+            days = await CrossProvider.SaveDaysAsync( crossId, days, cancellationToken );
 
             return Ok( days );
         }
 
         // GET: api/RingStatus/5
         [HttpGet( "Unassigned" )]
-        public async Task<ActionResult<UnassignedCrossViewModel>> GetUnassigned()
+        public async Task<ActionResult<UnassignedCrossViewModel>> GetUnassigned( CancellationToken cancellationToken )
         {
-            var crossStatus = await CrossProvider.GetUnassigned();
+            var crossStatus = await CrossProvider.GetUnassigned( cancellationToken );
             return Ok( crossStatus );
         }
 
         [HttpGet( "questionsByTemplate/{templateName}" )]
-        public async Task<ActionResult<IEnumerable<CrossQuestionViewModel>>> GetTemplateQuestions( string templateName )
+        public async Task<ActionResult<IEnumerable<CrossQuestionViewModel>>> GetTemplateQuestions( string templateName, CancellationToken cancellationToken )
         {
-            IEnumerable<CrossQuestionViewModel> questions = await CrossProvider.GetTemplateQuestions( templateName );
+            IEnumerable<CrossQuestionViewModel> questions = await CrossProvider.GetTemplateQuestions( templateName, cancellationToken );
             return Ok( questions );
         }
 
         // PUT: api/Rings/5
         [HttpPost( "Pin/{id}" )]
-        public async Task<ActionResult> PinCross( Guid id )
+        public async Task<ActionResult> PinCross( Guid id, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            await CrossProvider.PinAsync( id, userIdForStatuses );
+            await CrossProvider.PinAsync( id, userIdForStatuses, cancellationToken );
 
             return NoContent();
         }
 
         // PUT: api/Rings/5
         [HttpPost( "Unpin/{id}" )]
-        public async Task<ActionResult> UnpinCross( Guid id )
+        public async Task<ActionResult> UnpinCross( Guid id, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            await CrossProvider.UnpinAsync( id, userIdForStatuses );
+            await CrossProvider.UnpinAsync( id, userIdForStatuses, cancellationToken );
 
             return NoContent();
         }

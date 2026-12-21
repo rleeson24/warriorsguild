@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Data.Models;
@@ -15,17 +16,17 @@ namespace WarriorsGuild.DataAccess
             _context = context;
         }
 
-        public async Task<string[]> GetGuardianEmailsForWarriorAsync( Guid warriorUserId )
+        public async Task<string[]> GetGuardianEmailsForWarriorAsync( Guid warriorUserId, CancellationToken cancellationToken )
         {
             return await _context.Users.AsNoTracking()
                 .Where( u => u.ChildUsers.Any( cu => cu.Id == warriorUserId.ToString() ) )
                 .Select( g => g.Email )
-                .ToArrayAsync();
+                .ToArrayAsync( cancellationToken );
         }
 
-        public async Task<ApplicationUser> GetUserByIdAsync( Guid userId )
+        public async Task<ApplicationUser> GetUserByIdAsync( Guid userId, CancellationToken cancellationToken )
         {
-            return await _context.Users.FindAsync( userId.ToString() );
+            return await _context.Users.FindAsync( new object[] { userId.ToString() }, cancellationToken );
         }
     }
 }

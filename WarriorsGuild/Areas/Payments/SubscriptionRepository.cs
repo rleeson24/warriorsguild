@@ -7,13 +7,13 @@ namespace WarriorsGuild.Areas.Payments
 {
     public interface ISubscriptionRepository
     {
-        Task CreateSubscription( BillingAgreement ba, IEnumerable<UserSubscription> newSubscriptions );
-        Task<BillingAgreement?> GetBillingAgreement( Guid id );
+        Task CreateSubscription( BillingAgreement ba, IEnumerable<UserSubscription> newSubscriptions, CancellationToken cancellationToken );
+        Task<BillingAgreement?> GetBillingAgreement( Guid id, CancellationToken cancellationToken );
         MySubscription? GetMySubscription( string userId );
-        Task<MySubscription?> GetMySubscriptionAsync( string userId );
-        Task<IEnumerable<UserSubscription>> GetUsersOnSubscriptionAsync( Guid billingAgreementId );
-        Task Unsubscribe( BillingAgreement billingAgreement, string userId );
-        Task AddUserToSubscription( string userId, Guid billingAgreementId, UserRole role );
+        Task<MySubscription?> GetMySubscriptionAsync( string userId, CancellationToken cancellationToken );
+        Task<IEnumerable<UserSubscription>> GetUsersOnSubscriptionAsync( Guid billingAgreementId, CancellationToken cancellationToken );
+        Task Unsubscribe( BillingAgreement billingAgreement, string userId, CancellationToken cancellationToken );
+        Task AddUserToSubscription( string userId, Guid billingAgreementId, UserRole role, CancellationToken cancellationToken );
     }
 
     public class SubscriptionRepository : ISubscriptionRepository
@@ -32,11 +32,11 @@ namespace WarriorsGuild.Areas.Payments
             return GetMySubscriptionQueryable( userId ).FirstOrDefault();
         }
 
-        public async Task<MySubscription?> GetMySubscriptionAsync( string userId )
+        public async Task<MySubscription?> GetMySubscriptionAsync( string userId, CancellationToken cancellationToken )
         {
             if ( _mySubscription == null )
             {
-                _mySubscription = await GetMySubscriptionQueryable( userId ).FirstOrDefaultAsync();
+                _mySubscription = await GetMySubscriptionQueryable( userId ).FirstOrDefaultAsync( cancellationToken );
             }
             return _mySubscription;
         }
@@ -49,25 +49,25 @@ namespace WarriorsGuild.Areas.Payments
                     ( inner, outer ) => new MySubscription { UserSubscription = outer, BillingAgreement = inner } ).OrderByDescending( m => m.BillingAgreement.Created );
         }
 
-        public async Task<BillingAgreement?> GetBillingAgreement( Guid id )
+        public async Task<BillingAgreement?> GetBillingAgreement( Guid id, CancellationToken cancellationToken )
         {
-            return await Db.BillingAgreements.FindAsync( id );
+            return await Db.BillingAgreements.FindAsync( new object[] { id }, cancellationToken );
         }
 
-        public async Task<IEnumerable<UserSubscription>> GetUsersOnSubscriptionAsync( Guid billingAgreementId )
+        public async Task<IEnumerable<UserSubscription>> GetUsersOnSubscriptionAsync( Guid billingAgreementId, CancellationToken cancellationToken )
         {
-            return await Db.UserSubscriptions.Where( us => us.BillingAgreementId == billingAgreementId && !us.Revised.HasValue && Db.Users.Any( u => u.Id == us.UserId.ToString() ) ).ToArrayAsync();
+            return await Db.UserSubscriptions.Where( us => us.BillingAgreementId == billingAgreementId && !us.Revised.HasValue && Db.Users.Any( u => u.Id == us.UserId.ToString() ) ).ToArrayAsync( cancellationToken );
         }
 
-        public async Task CreateSubscription( BillingAgreement ba, IEnumerable<UserSubscription> newSubscriptions )
+        public async Task CreateSubscription( BillingAgreement ba, IEnumerable<UserSubscription> newSubscriptions, CancellationToken cancellationToken )
         {
             Db.BillingAgreements.Add( ba );
             Db.UserSubscriptions.AddRange( newSubscriptions );
 
-            await Db.SaveChangesAsync();
+            await Db.SaveChangesAsync( cancellationToken );
         }
 
-        public async Task AddUserToSubscription( string userId, Guid billingAgreementId, UserRole role )
+        public async Task AddUserToSubscription( string userId, Guid billingAgreementId, UserRole role, CancellationToken cancellationToken )
         {
             var userSub = new UserSubscription()
             {
@@ -76,14 +76,14 @@ namespace WarriorsGuild.Areas.Payments
                 Role = role
             };
             Db.UserSubscriptions.Add( userSub );
-            await Db.SaveChangesAsync();
+            await Db.SaveChangesAsync( cancellationToken );
         }
 
-        public async Task Unsubscribe( BillingAgreement billingAgreement, string userId )
+        public async Task Unsubscribe( BillingAgreement billingAgreement, string userId, CancellationToken cancellationToken )
         {
             Db.Entry( billingAgreement ).CurrentValues.SetValues( new { NextPaymentDue = DateTime.UtcNow, Cancelled = DateTime.UtcNow } );
             //Db.UserSubscriptions.Where( s => s.BillingAgreementId == billingAgreement.Id ).ToList().ForEach( s => { s.Revised = DateTime.UtcNow; s.RevisedBy = new Guid( userId ); } );
-            await Db.SaveChangesAsync();
+            await Db.SaveChangesAsync( cancellationToken );
         }
 
         private bool BillingAgreementExists( Guid id )

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks;
@@ -22,44 +23,44 @@ namespace WarriorsGuild.Ranks
 
         void Add( Rank rank );
         void AddStatusEntry( RankStatus newValues );
-        Task DeleteRankAsync( Guid id );
+        Task DeleteRankAsync( Guid id, CancellationToken cancellationToken );
         void DeleteRankStatus( RankStatus rankStatus );
         Rank Get( Guid id, bool includeRequirements = false );
         IQueryable<Rank> List();
         IQueryable<RankStatus> RankStatuses();
         void Update( RankStatus existingChild );
         void Update( Guid id, Rank existingRank );
-        Task UpdateRequirementsAsync( Guid id, IEnumerable<RankRequirementViewModel> requirements, IEnumerable<RankRequirement> existingRequirements );
+        Task UpdateRequirementsAsync( Guid id, IEnumerable<RankRequirementViewModel> requirements, IEnumerable<RankRequirement> existingRequirements, CancellationToken cancellationToken );
         void SetHasImage( Rank rank, string fileExtension );
         void SetHasGuide( Rank rank, string fileExtension );
-        Task<RankStatus> GetRequirementStatusAsync( Guid rankId, Guid rankRequirementId, Guid userIdForStatuses );
-        Task<Rank> GetHighestRankWithCompletionsAsync( Guid userIdForStatuses );
+        Task<RankStatus> GetRequirementStatusAsync( Guid rankId, Guid rankRequirementId, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<Rank> GetHighestRankWithCompletionsAsync( Guid userIdForStatuses, CancellationToken cancellationToken );
         IQueryable<RankRequirement> GetRequirements( Guid rankId );
-        Task<Rank> GetRankByIndexAsync( int index, Guid userIdForStatuses );
-        Task<Rank> GetRankWithGuideAsync( Guid rankId );
+        Task<Rank> GetRankByIndexAsync( int index, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<Rank> GetRankWithGuideAsync( Guid rankId, CancellationToken cancellationToken );
         void UpdateOrder( IEnumerable<GoalIndexEntry> request );
-        Task<int> GetMaxRankIndexAsync();
+        Task<int> GetMaxRankIndexAsync( CancellationToken cancellationToken );
         void AddApprovalEntry( RankApproval approvalEntry );
-        Task<IEnumerable<MinimalCrossDetail>> CrossesForRankReq( Guid rankId, Guid requirementId );
-        Task<RankApproval> GetLatestPendingOrApprovedRankApprovalAsync( Guid rankId, Guid userId );
-        Task PostRankStatusAsync( RankStatus rankStatus );
-        Task<int> GetTotalCompletedPercentAsync( Guid rankId, Guid userIdForStatuses );
-        Task<bool> AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( Guid rankId, IEnumerable<Guid> requirementIds, Guid approvalRecordUserId );
-        Task<bool> AllPreviousRanksCompleteAsync( Guid rankId, Guid userId );
-        Task<RecordCompletionResponse> DeleteRankStatusWithRelatedAsync( RankStatusUpdateModel rankForStatus, Guid userIdForStatuses );
-        Task<ProofOfCompletionAttachment> GetProofOfCompletionAttachmentByIdAsync( Guid attachmentId );
-        Task SaveProofOfCompletionOneUseFileKeyAsync( Guid attachmentId, Guid fileKey );
-        Task<Guid> AddProofOfCompletionAttachmentAsync( ProofOfCompletionAttachment entity );
-        Task<ProofOfCompletionAttachment> GetAndConsumeProofOfCompletionByFileKeyAsync( Guid oneUseFileKey );
-        Task<IEnumerable<MinimalCrossDetail>> GetCrossesForRankStatusAsync( Guid rankId, Guid requirementId );
-        Task<IEnumerable<MinimalGoalDetail>> GetAttachmentsForRankStatusAsync( Guid requirementId, Guid userIdForStatuses );
-        Task<IEnumerable<MinimalRingDetail>> GetRingsForRankStatusAsync( Guid rankId, Guid requirementId, Guid userIdForStatuses );
-        Task<RankApproval[]> GetPendingRankApprovalsWithRankAsync( Guid userId );
-        Task<RankApproval[]> GetApprovalsForRankAsync( Guid rankId, Guid userIdForStatuses );
-        Task<RankApproval> GetRankApprovalByIdAsync( Guid approvalRecordId );
-        Task<RankApproval> GetRankApprovalByIdWithRankAsync( Guid approvalRecordId );
-        Task<RankStatus[]> GetUnapprovedRankStatusesAsync( Guid rankId, Guid userId );
-        Task<(RankRequirement[] Requirements, RankStatus[] Statuses)> GetPendingRequirementsWithStatusForApprovalAsync( Guid rankId, Guid userId );
+        Task<IEnumerable<MinimalCrossDetail>> CrossesForRankReq( Guid rankId, Guid requirementId, CancellationToken cancellationToken );
+        Task<RankApproval> GetLatestPendingOrApprovedRankApprovalAsync( Guid rankId, Guid userId, CancellationToken cancellationToken );
+        Task PostRankStatusAsync( RankStatus rankStatus, CancellationToken cancellationToken );
+        Task<int> GetTotalCompletedPercentAsync( Guid rankId, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<bool> AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( Guid rankId, IEnumerable<Guid> requirementIds, Guid approvalRecordUserId, CancellationToken cancellationToken );
+        Task<bool> AllPreviousRanksCompleteAsync( Guid rankId, Guid userId, CancellationToken cancellationToken );
+        Task<RecordCompletionResponse> DeleteRankStatusWithRelatedAsync( RankStatusUpdateModel rankForStatus, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<ProofOfCompletionAttachment> GetProofOfCompletionAttachmentByIdAsync( Guid attachmentId, CancellationToken cancellationToken );
+        Task SaveProofOfCompletionOneUseFileKeyAsync( Guid attachmentId, Guid fileKey, CancellationToken cancellationToken );
+        Task<Guid> AddProofOfCompletionAttachmentAsync( ProofOfCompletionAttachment entity, CancellationToken cancellationToken );
+        Task<ProofOfCompletionAttachment> GetAndConsumeProofOfCompletionByFileKeyAsync( Guid oneUseFileKey, CancellationToken cancellationToken );
+        Task<IEnumerable<MinimalCrossDetail>> GetCrossesForRankStatusAsync( Guid rankId, Guid requirementId, CancellationToken cancellationToken );
+        Task<IEnumerable<MinimalGoalDetail>> GetAttachmentsForRankStatusAsync( Guid requirementId, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<IEnumerable<MinimalRingDetail>> GetRingsForRankStatusAsync( Guid rankId, Guid requirementId, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<RankApproval[]> GetPendingRankApprovalsWithRankAsync( Guid userId, CancellationToken cancellationToken );
+        Task<RankApproval[]> GetApprovalsForRankAsync( Guid rankId, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<RankApproval> GetRankApprovalByIdAsync( Guid approvalRecordId, CancellationToken cancellationToken );
+        Task<RankApproval> GetRankApprovalByIdWithRankAsync( Guid approvalRecordId, CancellationToken cancellationToken );
+        Task<RankStatus[]> GetUnapprovedRankStatusesAsync( Guid rankId, Guid userId, CancellationToken cancellationToken );
+        Task<(RankRequirement[] Requirements, RankStatus[] Statuses)> GetPendingRequirementsWithStatusForApprovalAsync( Guid rankId, Guid userId, CancellationToken cancellationToken );
     }
     public class RankRepository : IRankRepository
     {
@@ -82,14 +83,14 @@ namespace WarriorsGuild.Ranks
             return _dbContext.Ranks.OrderBy( r => r.Index );
         }
 
-        public async Task<int> GetMaxRankIndexAsync()
+        public async Task<int> GetMaxRankIndexAsync( CancellationToken cancellationToken )
         {
             var rankIndexes = from rank in _dbContext.Ranks.AsNoTracking()
                               orderby rank.Index
                               select rank.Index;
-            if ( rankIndexes.Any() )
+            if ( await rankIndexes.AnyAsync( cancellationToken ) )
             {
-                return await rankIndexes.MaxAsync();
+                return await rankIndexes.MaxAsync( cancellationToken );
             }
             else
             {
@@ -120,7 +121,7 @@ namespace WarriorsGuild.Ranks
             return  _dbContext.RankRequirements.Where( rr => rr.RankId == rankId ).OrderBy( rr => rr.Index );
         }
 
-        public async Task UpdateRequirementsAsync( Guid id, IEnumerable<RankRequirementViewModel> requirements, IEnumerable<RankRequirement> existingRequirements )
+        public async Task UpdateRequirementsAsync( Guid id, IEnumerable<RankRequirementViewModel> requirements, IEnumerable<RankRequirement> existingRequirements, CancellationToken cancellationToken )
         {
             // Delete children
             foreach ( var existingChild in existingRequirements.ToList() )
@@ -131,7 +132,7 @@ namespace WarriorsGuild.Ranks
                 }
             }
 
-            var crossesToRemove = await _dbContext.RankCrosses.Where( rc => rc.RankId == id ).ToArrayAsync();
+            var crossesToRemove = await _dbContext.RankCrosses.Where( rc => rc.RankId == id ).ToArrayAsync( cancellationToken );
             _dbContext.RankCrosses.RemoveRange( crossesToRemove );
 
             // Update and Insert children
@@ -176,16 +177,16 @@ namespace WarriorsGuild.Ranks
             _dbContext.Entry( rank ).State = EntityState.Modified;
         }
 
-        public async Task DeleteRankAsync( Guid rankId )
+        public async Task DeleteRankAsync( Guid rankId, CancellationToken cancellationToken )
         {
-            Rank rank = await _dbContext.Ranks.FindAsync( rankId );
+            Rank rank = await _dbContext.Ranks.FindAsync( new object[] { rankId }, cancellationToken );
             if ( rank == null )
             {
                 return;
             }
 
             _dbContext.Ranks.Remove( rank );
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
         }
         #endregion
 
@@ -195,11 +196,11 @@ namespace WarriorsGuild.Ranks
             return _dbContext.RankStatuses.AsNoTracking();
         }
 
-        public async Task<RankStatus> GetRequirementStatusAsync( Guid rankId, Guid requirementId, Guid userId )
+        public async Task<RankStatus> GetRequirementStatusAsync( Guid rankId, Guid requirementId, Guid userId, CancellationToken cancellationToken )
         {
             return await _dbContext.RankStatuses.AsNoTracking().FirstOrDefaultAsync( rs => rs.RankId == rankId
                                                              && rs.RankRequirementId == requirementId
-                                                             && rs.UserId == userId && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue );
+                                                             && rs.UserId == userId && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue, cancellationToken );
         }
 
         public void AddStatusEntry( RankStatus status )
@@ -224,7 +225,7 @@ namespace WarriorsGuild.Ranks
 
         #endregion
 
-        public async Task<Rank> GetHighestRankWithCompletionsAsync( Guid userIdForStatuses )
+        public async Task<Rank> GetHighestRankWithCompletionsAsync( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
 //            var rank = await _dbContext.Ranks.FromSqlRaw( @"
 //SELECT * FROM Ranks r
@@ -234,7 +235,7 @@ namespace WarriorsGuild.Ranks
 //                    ON rs.rankid = rr.rankid
 //                WHERE rr.rankid = r.id AND rs.userid = {userIdForStatuses} AND rs.RecalledByWarriorTs IS NULL AND rs.returnedts IS NULL
 //)
-//", userIdForStatuses ).SingleOrDefaultAsync();
+//", userIdForStatuses, cancellationToken ).SingleOrDefaultAsync();
 //            return rank;
 
             //var rank2 = await _dbContext.Ranks.FromSqlRaw( @"
@@ -244,7 +245,7 @@ namespace WarriorsGuild.Ranks
             //    LEFT OUTER JOIN RankStatuses rs
             //        ON rs.rankid = rr.rankid
             //    WHERE rs.userid = {0} AND rs.RecalledByWarriorTs IS NULL AND rs.returnedts IS NULL
-            //", userIdForStatuses.ToString("D") ).SingleOrDefaultAsync();
+            //", userIdForStatuses.ToString("D"), cancellationToken ).SingleOrDefaultAsync();
             //return rank2;
             var query =
                 from p in _dbContext.Ranks.AsNoTrackingWithIdentityResolution()
@@ -254,7 +255,7 @@ namespace WarriorsGuild.Ranks
                 join rs in _dbContext.RankStatuses on p.Id equals rs.RankId into stats
                 from rs in stats.DefaultIfEmpty()
                 select new { Rank = p, p.Requirements, Status = p.Statuses.Where( s => s.UserId == userIdForStatuses && !s.RecalledByWarriorTs.HasValue && !s.ReturnedTs.HasValue ) };
-            var rank = await query.FirstOrDefaultAsync();
+            var rank = await query.FirstOrDefaultAsync( cancellationToken );
             if ( rank != null )
             {
                 return rank.Rank;
@@ -265,17 +266,17 @@ namespace WarriorsGuild.Ranks
             }
         }
 
-        public async Task<Rank> GetRankByIndexAsync( int index, Guid userIdForStatuses )
+        public async Task<Rank> GetRankByIndexAsync( int index, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             return (await _dbContext.Ranks.AsNoTracking()
                             .Where( r => r.Index == index )
-                            .ToArrayAsync())
+                            .ToArrayAsync( cancellationToken ))
                             .FirstOrDefault();
         }
 
-        public async Task<Rank> GetRankWithGuideAsync( Guid rankId )
+        public async Task<Rank> GetRankWithGuideAsync( Guid rankId, CancellationToken cancellationToken )
         {
-            return await _dbContext.Ranks.AsNoTracking().SingleOrDefaultAsync( r => r.Id == rankId && r.GuideUploaded.HasValue );
+            return await _dbContext.Ranks.AsNoTracking().SingleOrDefaultAsync( r => r.Id == rankId && r.GuideUploaded.HasValue, cancellationToken );
         }
 
         private Rank MapToRank( Rank rank, IEnumerable<RankStatus> statuses, IEnumerable<RankRequirement> reqs )
@@ -295,7 +296,7 @@ namespace WarriorsGuild.Ranks
             }
         }
 
-        public async Task<IEnumerable<MinimalCrossDetail>> CrossesForRankReq( Guid rankId, Guid requirementId )
+        public async Task<IEnumerable<MinimalCrossDetail>> CrossesForRankReq( Guid rankId, Guid requirementId, CancellationToken cancellationToken )
         {
             return await _dbContext.RankCrosses.AsNoTracking().Include( r => r.Cross ).Where( r => r.RankId == rankId && r.RankRequirementId == requirementId )
                                                 .Select( r => new MinimalCrossDetail()
@@ -304,34 +305,34 @@ namespace WarriorsGuild.Ranks
                                                     Name = r.Cross.Name,
                                                     ImageUploaded = r.Cross.ImageUploaded,
                                                     ImageExtension = r.Cross.ImageExtension
-                                                } ).ToArrayAsync();
+                                                } ).ToArrayAsync( cancellationToken );
         }
 
-        public async Task<RankApproval> GetLatestPendingOrApprovedRankApprovalAsync( Guid rankId, Guid userId )
+        public async Task<RankApproval> GetLatestPendingOrApprovedRankApprovalAsync( Guid rankId, Guid userId, CancellationToken cancellationToken )
         {
             return await _dbContext.RankApprovals.AsNoTracking().Where( ra => ra.UserId == userId && ra.RankId == rankId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue )
                 .OrderByDescending( r => r.CompletedAt )
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync( cancellationToken );
         }
 
-        public async Task PostRankStatusAsync( RankStatus rankStatus )
+        public async Task PostRankStatusAsync( RankStatus rankStatus, CancellationToken cancellationToken )
         {
             _dbContext.RankStatuses.Add( rankStatus );
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
         }
 
-        public async Task<int> GetTotalCompletedPercentAsync( Guid rankId, Guid userIdForStatuses )
+        public async Task<int> GetTotalCompletedPercentAsync( Guid rankId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            var requirements = await _dbContext.RankRequirements.AsNoTracking().Where( r => r.RankId == rankId ).Select( r => new { Id = r.Id.ToString(), r.Weight } ).ToArrayAsync();
-            var statusEntries = await _dbContext.RankStatuses.AsNoTracking().Where( rs => rs.RankId == rankId && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ).ToArrayAsync();
+            var requirements = await _dbContext.RankRequirements.AsNoTracking().Where( r => r.RankId == rankId ).Select( r => new { Id = r.Id.ToString(), r.Weight } ).ToArrayAsync( cancellationToken );
+            var statusEntries = await _dbContext.RankStatuses.AsNoTracking().Where( rs => rs.RankId == rankId && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ).ToArrayAsync( cancellationToken );
 
             var fullQuery = requirements.Join( statusEntries.Select( r => r.RankRequirementId.ToString() ), r => r.Id.ToLower(), s => s, ( r, s ) => r.Weight );
             return fullQuery.Sum();
         }
 
-        public async Task<bool> AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( Guid rankId, IEnumerable<Guid> requirementIds, Guid approvalRecordUserId )
+        public async Task<bool> AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( Guid rankId, IEnumerable<Guid> requirementIds, Guid approvalRecordUserId, CancellationToken cancellationToken )
         {
-            var reqs = await _dbContext.RankRequirements.AsNoTracking().Where( rr => rr.RankId == rankId && requirementIds.Contains( rr.Id ) ).ToArrayAsync();
+            var reqs = await _dbContext.RankRequirements.AsNoTracking().Where( rr => rr.RankId == rankId && requirementIds.Contains( rr.Id ) ).ToArrayAsync( cancellationToken );
             var selectedRingsAreApproved = true;
             var selectedCrossesAreApproved = true;
             foreach ( var req in reqs )
@@ -347,7 +348,7 @@ namespace WarriorsGuild.Ranks
                         int approvedAssociatedRingsCount = await _dbContext.RankStatusRings.AsNoTracking().CountAsync( r => r.RankId == req.RankId
                                                            && r.RankRequirementId == req.Id
                                                            && r.UserId == approvalRecordUserId
-                                                           && _dbContext.RingApprovals.Any( ra => ra.RingId == r.RingId && ra.UserId == approvalRecordUserId && ra.ApprovedAt.HasValue && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue ) );
+                                                           && _dbContext.RingApprovals.Any( ra => ra.RingId == r.RingId && ra.UserId == approvalRecordUserId && ra.ApprovedAt.HasValue && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue ), cancellationToken );
                         selectedRingsAreApproved = approvedAssociatedRingsCount == req.RequiredRingCount.Value;
                     }
                 }
@@ -362,7 +363,7 @@ namespace WarriorsGuild.Ranks
                         var approvedAssociatedCrossesCount = await _dbContext.RankStatusCrosses.AsNoTracking().CountAsync( r => r.RankId == req.RankId
                                                                     && r.RankRequirementId == req.Id
                                                                     && r.UserId == approvalRecordUserId
-                                                                    && _dbContext.CrossApprovals.Any( ra => ra.CrossId == r.CrossId && ra.UserId == approvalRecordUserId && !ra.DayId.HasValue && ra.ApprovedAt.HasValue && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue ) );
+                                                                    && _dbContext.CrossApprovals.Any( ra => ra.CrossId == r.CrossId && ra.UserId == approvalRecordUserId && !ra.DayId.HasValue && ra.ApprovedAt.HasValue && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue ), cancellationToken );
                         selectedCrossesAreApproved = approvedAssociatedCrossesCount == req.RequiredCrossCount.Value;
                     }
                 }
@@ -374,18 +375,18 @@ namespace WarriorsGuild.Ranks
             return selectedCrossesAreApproved && selectedRingsAreApproved;
         }
 
-        public async Task<bool> AllPreviousRanksCompleteAsync( Guid rankId, Guid userId )
+        public async Task<bool> AllPreviousRanksCompleteAsync( Guid rankId, Guid userId, CancellationToken cancellationToken )
         {
             var rankForStatus = _dbContext.Set<Rank>().AsNoTracking().First( r => r.Id == rankId ).Index;
-            var previousRankIds = await _dbContext.Set<Rank>().AsNoTracking().Where( r => r.Index < rankForStatus ).Select( r => r.Id ).ToArrayAsync();
-            var approvals = await _dbContext.Set<RankApproval>().AsNoTracking().Where( r => previousRankIds.Contains( r.RankId ) && r.UserId == userId && r.ApprovedAt.HasValue && r.PercentComplete == 100 ).Select( r => r.RankId ).Distinct().CountAsync();
+            var previousRankIds = await _dbContext.Set<Rank>().AsNoTracking().Where( r => r.Index < rankForStatus ).Select( r => r.Id ).ToArrayAsync( cancellationToken );
+            var approvals = await _dbContext.Set<RankApproval>().AsNoTracking().Where( r => previousRankIds.Contains( r.RankId ) && r.UserId == userId && r.ApprovedAt.HasValue && r.PercentComplete == 100 ).Select( r => r.RankId ).Distinct().CountAsync( cancellationToken );
             return approvals == previousRankIds.Count();
         }
 
-        public async Task<RecordCompletionResponse> DeleteRankStatusWithRelatedAsync( RankStatusUpdateModel rankForStatus, Guid userIdForStatuses )
+        public async Task<RecordCompletionResponse> DeleteRankStatusWithRelatedAsync( RankStatusUpdateModel rankForStatus, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             var response = new RecordCompletionResponse();
-            var rankStatus = await _dbContext.RankStatuses.FirstOrDefaultAsync( rs => rs.RankId == rankForStatus.RankId && rs.RankRequirementId == rankForStatus.RankRequirementId && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue );
+            var rankStatus = await _dbContext.RankStatuses.FirstOrDefaultAsync( rs => rs.RankId == rankForStatus.RankId && rs.RankRequirementId == rankForStatus.RankRequirementId && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue, cancellationToken );
             if ( rankStatus == null )
             {
                 response.Error = "The given requirement is not marked as complete";
@@ -397,72 +398,72 @@ namespace WarriorsGuild.Ranks
                 return response;
             }
             rankStatus.RecalledByWarriorTs = DateTime.UtcNow;
-            var pocToDelete = await _dbContext.ProofOfCompletionAttachments.Where( a => a.RequirementId == rankForStatus.RankRequirementId && a.UserId == userIdForStatuses ).ToArrayAsync();
+            var pocToDelete = await _dbContext.ProofOfCompletionAttachments.Where( a => a.RequirementId == rankForStatus.RankRequirementId && a.UserId == userIdForStatuses ).ToArrayAsync( cancellationToken );
             foreach ( var p in pocToDelete )
             {
                 _dbContext.SetDeleted( p );
             }
             var crossesToDelete = await _dbContext.RankStatusCrosses.Where( c => c.RankId == rankForStatus.RankId
                                                                         && c.RankRequirementId == rankForStatus.RankRequirementId
-                                                                        && c.UserId == userIdForStatuses ).ToArrayAsync();
+                                                                        && c.UserId == userIdForStatuses ).ToArrayAsync( cancellationToken );
             foreach ( var c in crossesToDelete )
             {
                 _dbContext.RankStatusCrosses.Remove( c );
             }
             var ringsToDelete = await _dbContext.RankStatusRings.Where( c => c.RankId == rankForStatus.RankId
                                                                         && c.RankRequirementId == rankForStatus.RankRequirementId
-                                                                        && c.UserId == userIdForStatuses ).ToArrayAsync();
+                                                                        && c.UserId == userIdForStatuses ).ToArrayAsync( cancellationToken );
             foreach ( var c in ringsToDelete )
             {
                 _dbContext.RankStatusRings.Remove( c );
             }
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             response.Success = true;
             return response;
         }
 
-        public async Task<ProofOfCompletionAttachment> GetProofOfCompletionAttachmentByIdAsync( Guid attachmentId )
+        public async Task<ProofOfCompletionAttachment> GetProofOfCompletionAttachmentByIdAsync( Guid attachmentId, CancellationToken cancellationToken )
         {
-            return await _dbContext.ProofOfCompletionAttachments.AsNoTracking().SingleOrDefaultAsync( a => a.Id == attachmentId );
+            return await _dbContext.ProofOfCompletionAttachments.AsNoTracking().SingleOrDefaultAsync( a => a.Id == attachmentId, cancellationToken );
         }
 
-        public async Task SaveProofOfCompletionOneUseFileKeyAsync( Guid attachmentId, Guid fileKey )
+        public async Task SaveProofOfCompletionOneUseFileKeyAsync( Guid attachmentId, Guid fileKey, CancellationToken cancellationToken )
         {
             _dbContext.SingleUseFileDownloadKey.Add( new SingleUseFileDownloadKey() { AttachmentId = attachmentId, Key = fileKey } );
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
         }
 
-        public async Task<Guid> AddProofOfCompletionAttachmentAsync( ProofOfCompletionAttachment entity )
+        public async Task<Guid> AddProofOfCompletionAttachmentAsync( ProofOfCompletionAttachment entity, CancellationToken cancellationToken )
         {
             _dbContext.ProofOfCompletionAttachments.Add( entity );
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             return entity.Id;
         }
 
-        public async Task<ProofOfCompletionAttachment> GetAndConsumeProofOfCompletionByFileKeyAsync( Guid oneUseFileKey )
+        public async Task<ProofOfCompletionAttachment> GetAndConsumeProofOfCompletionByFileKeyAsync( Guid oneUseFileKey, CancellationToken cancellationToken )
         {
             var attachment = await _dbContext.ProofOfCompletionAttachments.AsNoTracking()
-                .Where( poca => _dbContext.SingleUseFileDownloadKey.Any( a => a.Key == oneUseFileKey && a.AttachmentId == poca.Id ) ).SingleOrDefaultAsync();
+                .Where( poca => _dbContext.SingleUseFileDownloadKey.Any( a => a.Key == oneUseFileKey && a.AttachmentId == poca.Id ) ).SingleOrDefaultAsync( cancellationToken );
             if ( attachment == null )
                 return null;
-            var keyObject = await _dbContext.SingleUseFileDownloadKey.FindAsync( oneUseFileKey );
+            var keyObject = await _dbContext.SingleUseFileDownloadKey.FindAsync( new object[] { oneUseFileKey }, cancellationToken );
             _dbContext.SingleUseFileDownloadKey.Remove( keyObject );
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync( cancellationToken );
             return attachment;
         }
 
-        public async Task<IEnumerable<MinimalCrossDetail>> GetCrossesForRankStatusAsync( Guid rankId, Guid requirementId )
+        public async Task<IEnumerable<MinimalCrossDetail>> GetCrossesForRankStatusAsync( Guid rankId, Guid requirementId, CancellationToken cancellationToken )
         {
-            return await CrossesForRankReq( rankId, requirementId );
+            return await CrossesForRankReq( rankId, requirementId, cancellationToken );
         }
 
-        public async Task<IEnumerable<MinimalGoalDetail>> GetAttachmentsForRankStatusAsync( Guid requirementId, Guid userIdForStatuses )
+        public async Task<IEnumerable<MinimalGoalDetail>> GetAttachmentsForRankStatusAsync( Guid requirementId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             return await _dbContext.ProofOfCompletionAttachments.AsNoTracking().Where( r => r.RequirementId == requirementId && r.UserId == userIdForStatuses )
-                .Select( r => new MinimalAttachmentDetail() { Id = r.Id } ).ToArrayAsync();
+                .Select( r => new MinimalAttachmentDetail() { Id = r.Id } ).ToArrayAsync( cancellationToken );
         }
 
-        public async Task<IEnumerable<MinimalRingDetail>> GetRingsForRankStatusAsync( Guid rankId, Guid requirementId, Guid userIdForStatuses )
+        public async Task<IEnumerable<MinimalRingDetail>> GetRingsForRankStatusAsync( Guid rankId, Guid requirementId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             return await _dbContext.RankStatusRings.AsNoTracking().Include( r => r.Ring )
                 .Where( r => r.RankId == rankId && r.RankRequirementId == requirementId && r.UserId == userIdForStatuses )
@@ -472,51 +473,51 @@ namespace WarriorsGuild.Ranks
                     Name = r.Ring.Name,
                     ImageUploaded = r.Ring.ImageUploaded,
                     ImageExtension = r.Ring.ImageExtension
-                } ).ToArrayAsync();
+                } ).ToArrayAsync( cancellationToken );
         }
 
-        public async Task<RankApproval[]> GetPendingRankApprovalsWithRankAsync( Guid userId )
+        public async Task<RankApproval[]> GetPendingRankApprovalsWithRankAsync( Guid userId, CancellationToken cancellationToken )
         {
             return await _dbContext.RankApprovals.AsNoTracking().Include( ra => ra.Rank )
                 .Where( ra => ra.UserId == userId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue && !ra.ApprovedAt.HasValue )
-                .ToArrayAsync();
+                .ToArrayAsync( cancellationToken );
         }
 
-        public async Task<RankApproval[]> GetApprovalsForRankAsync( Guid rankId, Guid userIdForStatuses )
+        public async Task<RankApproval[]> GetApprovalsForRankAsync( Guid rankId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             return await _dbContext.RankApprovals.AsNoTracking()
                 .Where( ra => ra.RankId == rankId && ra.UserId == userIdForStatuses )
                 .OrderByDescending( r => r.CompletedAt )
-                .ToArrayAsync();
+                .ToArrayAsync( cancellationToken );
         }
 
-        public async Task<RankApproval> GetRankApprovalByIdAsync( Guid approvalRecordId )
+        public async Task<RankApproval> GetRankApprovalByIdAsync( Guid approvalRecordId, CancellationToken cancellationToken )
         {
-            return await _dbContext.RankApprovals.FirstOrDefaultAsync( ra => ra.Id == approvalRecordId );
+            return await _dbContext.RankApprovals.FirstOrDefaultAsync( ra => ra.Id == approvalRecordId, cancellationToken );
         }
 
-        public async Task<RankApproval> GetRankApprovalByIdWithRankAsync( Guid approvalRecordId )
+        public async Task<RankApproval> GetRankApprovalByIdWithRankAsync( Guid approvalRecordId, CancellationToken cancellationToken )
         {
             return await _dbContext.RankApprovals.Include( s => s.Rank )
-                .FirstOrDefaultAsync( c => c.Id == approvalRecordId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue );
+                .FirstOrDefaultAsync( c => c.Id == approvalRecordId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue, cancellationToken );
         }
 
-        public async Task<RankStatus[]> GetUnapprovedRankStatusesAsync( Guid rankId, Guid userId )
+        public async Task<RankStatus[]> GetUnapprovedRankStatusesAsync( Guid rankId, Guid userId, CancellationToken cancellationToken )
         {
             return await _dbContext.RankStatuses
                 .Where( rs => rs.RankId == rankId && rs.UserId == userId && !rs.GuardianCompleted.HasValue && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue )
-                .ToArrayAsync();
+                .ToArrayAsync( cancellationToken );
         }
 
-        public async Task<(RankRequirement[] Requirements, RankStatus[] Statuses)> GetPendingRequirementsWithStatusForApprovalAsync( Guid rankId, Guid userId )
+        public async Task<(RankRequirement[] Requirements, RankStatus[] Statuses)> GetPendingRequirementsWithStatusForApprovalAsync( Guid rankId, Guid userId, CancellationToken cancellationToken )
         {
             var statusEntries = await _dbContext.RankStatuses.AsNoTracking()
                 .Where( rs => rs.RankId == rankId && rs.UserId == userId && !rs.GuardianCompleted.HasValue && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue )
-                .ToArrayAsync();
+                .ToArrayAsync( cancellationToken );
             var requirementIds = statusEntries.Select( s => s.RankRequirementId ).Distinct().ToArray();
             var requirements = await _dbContext.RankRequirements.AsNoTracking()
                 .Where( rr => rr.RankId == rankId && requirementIds.Contains( rr.Id ) )
-                .ToArrayAsync();
+                .ToArrayAsync( cancellationToken );
             return (requirements, statusEntries);
         }
     }

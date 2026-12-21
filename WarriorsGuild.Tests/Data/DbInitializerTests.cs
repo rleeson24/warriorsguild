@@ -8,6 +8,7 @@ using WarriorsGuild.Crosses;
 using WarriorsGuild.Data;
 using WarriorsGuild.Data.Models.Crosses;
 using static WarriorsGuild.Tests.TestHelpers;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Data
 {
@@ -52,12 +53,12 @@ namespace WarriorsGuild.Tests.Data
             var initializer = this.CreateInitializer();
             var added = new List<Cross>();
             this.mockCrossRepository.Setup( m => m.GetTemplateCross( It.IsAny<Guid>() ) ).Returns( CreateAsyncQueryable( Array.Empty<Cross>() ) );
-            this.mockCrossRepository.Setup( m => m.AddAsync( It.IsAny<Cross>() ) ).ReturnsAsync( ( Cross cross ) =>
+            this.mockCrossRepository.Setup( m => m.AddAsync( It.IsAny<Cross>(), It.IsAny<CancellationToken>() ) ).ReturnsAsync( ( Cross cross, CancellationToken _ ) =>
             {
                 added.Add( cross );
                 return cross;
             } );
-            this.mockCrossRepository.Setup( m => m.AddQuestionsAsync( It.IsAny<Guid>(), It.IsAny<IEnumerable<CrossQuestion>>() ) ).Returns( Task.CompletedTask );
+            this.mockCrossRepository.Setup( m => m.AddQuestionsAsync( It.IsAny<Guid>(), It.IsAny<IEnumerable<CrossQuestion>>(), It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
             await initializer.SeedTemplateCrosses();
 

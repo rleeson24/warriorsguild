@@ -19,23 +19,23 @@ namespace WarriorsGuild.Providers
             this._sessionManager = sessionManager;
         }
 
-        public async Task<bool> UserIsRelatedToWarrior( Guid guardianUserId, Guid warriorUserId )
+        public async Task<bool> UserIsRelatedToWarrior( Guid guardianUserId, Guid warriorUserId, CancellationToken cancellationToken )
         {
-            return await _dbContext.Set<ApplicationUser>().AsNoTracking().Include( u => u.ChildUsers ).AnyAsync( u => u.Id == guardianUserId.ToString() && u.ChildUsers.Any( c => c.Id == warriorUserId.ToString() ) );
+            return await _dbContext.Set<ApplicationUser>().AsNoTracking().Include( u => u.ChildUsers ).AnyAsync( u => u.Id == guardianUserId.ToString() && u.ChildUsers.Any( c => c.Id == warriorUserId.ToString() ), cancellationToken );
         }
 
-        public async Task<IEnumerable<ApplicationUser>> GetChildUsers( string guardianUserId )
+        public async Task<IEnumerable<ApplicationUser>> GetChildUsers( string guardianUserId, CancellationToken cancellationToken )
         {
-            return (await _dbContext.Set<ApplicationUser>().AsNoTrackingWithIdentityResolution().Include( u => u.ChildUsers ).SingleAsync( u => u.Id == guardianUserId )).ChildUsers;
+            return (await _dbContext.Set<ApplicationUser>().AsNoTrackingWithIdentityResolution().Include( u => u.ChildUsers ).SingleAsync( u => u.Id == guardianUserId, cancellationToken )).ChildUsers;
         }
 
-        public async Task<String> ValidateUserId( string userId )
+        public async Task<String> ValidateUserId( string userId, CancellationToken cancellationToken )
         {
             if ( String.IsNullOrEmpty( userId ) )
             {
                 return "No user was supplied for status update.";
             }
-            else if ( await _dbContext.Set<ApplicationUser>().FindAsync( userId ) == null )
+            else if ( await _dbContext.Set<ApplicationUser>().FindAsync( new object[] { userId }, cancellationToken ) == null )
             {
                 return "Invalid user was supplied for status update.";
             }

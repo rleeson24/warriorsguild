@@ -31,6 +31,7 @@ using WarriorsGuild.Rings.Mappers;
 using WarriorsGuild.Rings.Models.Status;
 using static Org.BouncyCastle.Math.EC.ECCurve;
 using static WarriorsGuild.Tests.TestHelpers;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Areas.Rings.Controllers
 {
@@ -208,17 +209,18 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
         }
 
         [Test]
-        public void GetRingStatus_Returns_GetRingStatus_from_provider()
+        public async Task GetRingStatus_Returns_GetRingStatus_from_provider()
         {
             // Arrange
             var unitUnderTest = CreateRingStatusController();
-            var expectedResult = new[] { new RingStatus() }.AsQueryable();
-            mockRingsProvider.Setup( m => m.GetRingStatus() ).Returns( expectedResult );
+            var expectedResult = new[] { new RingStatus() };
+            mockRingsProvider.Setup( m => m.GetRingStatus() ).Returns( CreateAsyncQueryable( expectedResult ) );
             // Act
-            var result = unitUnderTest.GetRingStatus();
+            var result = await unitUnderTest.GetRingStatus( CancellationToken.None );
+            var contentResult = result.Result as OkObjectResult;
 
             // Assert
-            Assert.AreSame( expectedResult, result );
+            Assert.AreEqual( expectedResult, contentResult.Value );
         }
 
         [Test]
@@ -227,10 +229,10 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             // Arrange
             var unitUnderTest = CreateRingStatusController();
             Int32 id = 54;
-            mockRingsProvider.Setup( m => m.GetRingStatusAsync( id ) ).Returns( Task.FromResult( default( RingStatus ) ) );
+            mockRingsProvider.Setup( m => m.GetRingStatusAsync( id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( RingStatus ) ) );
 
             // Act
-            var result = await unitUnderTest.GetRingStatus( id );
+            var result = await unitUnderTest.GetRingStatus( id, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<NotFoundResult>( result.Result );
@@ -243,10 +245,10 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             var unitUnderTest = CreateRingStatusController();
             Int32 id = 54;
             var status = _fixture.Build<RingStatus>().Create();
-            mockRingsProvider.Setup( m => m.GetRingStatusAsync( id ) ).Returns( Task.FromResult( status ) );
+            mockRingsProvider.Setup( m => m.GetRingStatusAsync( id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( status ) );
 
             // Act
-            var result = await unitUnderTest.GetRingStatus( id );
+            var result = await unitUnderTest.GetRingStatus( id, CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -264,7 +266,7 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
 
             // Act
             var result = await unitUnderTest.RecordCompletion(
-                ringToUpdate );
+                ringToUpdate, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>( result );
@@ -283,10 +285,10 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             };
             ApplicationUser user = _fixture.Build<ApplicationUser>().With( u => u.ChildUsers, new List<ApplicationUser>() ).Create();
             mockUserProvider.Setup( m => m.GetMyUserId( unitUnderTest.HttpContext.User ) ).Returns( USER_ID );
-            mockRingsProvider.Setup( m => m.RecordCompletionAsync( ringToUpdate, USER_ID ) ).Returns( Task.FromResult( recordCompletionResponse ) );
+            mockRingsProvider.Setup( m => m.RecordCompletionAsync( ringToUpdate, USER_ID, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( recordCompletionResponse ) );
 
             // Act
-            var result = await unitUnderTest.RecordCompletion( ringToUpdate );
+            var result = await unitUnderTest.RecordCompletion( ringToUpdate, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<OkResult>( result );
@@ -308,9 +310,9 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             //mockApplicationUserManager.Setup( m => m.FindByIdAsync( USER_ID.ToString() ) ).Returns( Task.FromResult( user ) );
 
             mockUserProvider.Setup( m => m.GetMyUserId( unitUnderTest.HttpContext.User ) ).Returns( USER_ID );
-            mockRingsProvider.Setup( m => m.RecordCompletionAsync( ringToUpdate, USER_ID ) ).ReturnsAsync( recordCompletionResponse );
+            mockRingsProvider.Setup( m => m.RecordCompletionAsync( ringToUpdate, USER_ID, It.IsAny<CancellationToken>() ) ).ReturnsAsync( recordCompletionResponse );
             // Act
-            var result = await unitUnderTest.RecordCompletion( ringToUpdate );
+            var result = await unitUnderTest.RecordCompletion( ringToUpdate, CancellationToken.None );
             var contentResult = result as BadRequestObjectResult;
 
             // Assert
@@ -326,14 +328,14 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             var parsedRequest = _fixture.Create<MultipartParsedRequest>();
 
             mockUserProvider.Setup( x => x.GetMyUserId( unitUnderTest.User ) ).Returns( userId );
-            mockMultipartReader.Setup( x => x.Read( _request.Object, unitUnderTest.ModelState, It.Is<string[]>( i => i.SequenceEqual( new string[] { ".png", ".jpg", ".gif", ".pdf" } ) ), mockConfiguration.GetValue<long>( "FileSizeLimit" ), It.IsAny<Func<MultipartParsedRequest, Task>>() )).Returns(Task.CompletedTask)
-                .Callback( ( HttpRequest req, ModelStateDictionary modelState, string[] allowedExtensions, long fileSizeLimit, Func<MultipartParsedRequest, Task>  func) => {
+            mockMultipartReader.Setup( x => x.Read( _request.Object, unitUnderTest.ModelState, It.Is<string[]>( i => i.SequenceEqual( new string[] { ".png", ".jpg", ".gif", ".pdf" } ) ), mockConfiguration.GetValue<long>( "FileSizeLimit" ), It.IsAny<Func<MultipartParsedRequest, Task>>(), It.IsAny<CancellationToken>() )).Returns(Task.CompletedTask)
+                .Callback( ( HttpRequest req, ModelStateDictionary modelState, string[] allowedExtensions, long fileSizeLimit, Func<MultipartParsedRequest, Task>  func, CancellationToken cancellationToken) => {
                     //frmReader.Invoke(parsedRequest).GetAwaiter().GetResult();
                     //return Task.CompletedTask;
                     unitUnderTest.ModelState.AddModelError( "Request", "Any error" );
                     } );
             // Act
-            var result = await unitUnderTest.UploadProofOfCompletion();
+            var result = await unitUnderTest.UploadProofOfCompletion(CancellationToken.None);
             var contentResult = result.Result as BadRequestObjectResult;
 
             // Assert
@@ -354,11 +356,11 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             var parsedRequest = new MultipartParsedRequest { FormData = formData, FileData = Array.Empty<MultipartFileData>() };
 
             mockUserProvider.Setup( m => m.GetMyUserId( It.IsAny<ClaimsPrincipal>() ) ).Returns( USER_ID );
-            mockMultipartReader.Setup( m => m.Read( It.IsAny<HttpRequest>(), It.IsAny<ModelStateDictionary>(), It.IsAny<string[]>(), It.IsAny<long>(), It.IsAny<Func<MultipartParsedRequest, Task>>() ) )
-                .Callback<HttpRequest, ModelStateDictionary, string[], long, Func<MultipartParsedRequest, Task>>( ( req, ms, ext, lim, callback ) => callback( parsedRequest ).GetAwaiter().GetResult() )
+            mockMultipartReader.Setup( m => m.Read( It.IsAny<HttpRequest>(), It.IsAny<ModelStateDictionary>(), It.IsAny<string[]>(), It.IsAny<long>(), It.IsAny<Func<MultipartParsedRequest, Task>>(), It.IsAny<CancellationToken>() ) )
+                .Callback<HttpRequest, ModelStateDictionary, string[], long, Func<MultipartParsedRequest, Task>, CancellationToken>( ( req, ms, ext, lim, callback, token ) => callback( parsedRequest ).GetAwaiter().GetResult() )
                 .Returns( Task.CompletedTask );
 
-            Assert.ThrowsAsync( Is.InstanceOf<Exception>(), async () => await unitUnderTest.UploadProofOfCompletion() );
+            Assert.ThrowsAsync( Is.InstanceOf<Exception>(), async () => await unitUnderTest.UploadProofOfCompletion(CancellationToken.None) );
         }
 
         [Test]
@@ -374,15 +376,15 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
 
             var unitUnderTest = AddClaimToContoller( CreateRingStatusController() );
             mockUserProvider.Setup( m => m.GetMyUserId( It.IsAny<ClaimsPrincipal>() ) ).Returns( USER_ID );
-            mockMultipartReader.Setup( m => m.Read( It.IsAny<HttpRequest>(), It.IsAny<ModelStateDictionary>(), It.IsAny<string[]>(), It.IsAny<long>(), It.IsAny<Func<MultipartParsedRequest, Task>>() ) )
-                .Callback<HttpRequest, ModelStateDictionary, string[], long, Func<MultipartParsedRequest, Task>>( ( req, ms, ext, lim, callback ) => callback( parsedRequest ).GetAwaiter().GetResult() )
+            mockMultipartReader.Setup( m => m.Read( It.IsAny<HttpRequest>(), It.IsAny<ModelStateDictionary>(), It.IsAny<string[]>(), It.IsAny<long>(), It.IsAny<Func<MultipartParsedRequest, Task>>(), It.IsAny<CancellationToken>() ) )
+                .Callback<HttpRequest, ModelStateDictionary, string[], long, Func<MultipartParsedRequest, Task>, CancellationToken>( ( req, ms, ext, lim, callback, token ) => callback( parsedRequest ).GetAwaiter().GetResult() )
                 .Returns( Task.CompletedTask );
-            mockRecordRingCompletionProcess.Setup( m => m.UploadAttachmentsForRingReq( ringId, reqId, parsedRequest.FileData, USER_ID ) ).ReturnsAsync( attachmentIds );
+            mockRecordRingCompletionProcess.Setup( m => m.UploadAttachmentsForRingReq( ringId, reqId, parsedRequest.FileData, USER_ID, It.IsAny<CancellationToken>() ) ).ReturnsAsync( attachmentIds );
             mockRingMapper.Setup( m => m.CreateRingStatusUpdateModel( ringId, reqId ) ).Returns( updateModel );
-            mockRingsProvider.Setup( m => m.RecordCompletionAsync( updateModel, USER_ID ) ).ReturnsAsync( recordCompletionResponse );
+            mockRingsProvider.Setup( m => m.RecordCompletionAsync( updateModel, USER_ID, It.IsAny<CancellationToken>() ) ).ReturnsAsync( recordCompletionResponse );
             mockLogger.Setup( x => x.Log( It.IsAny<LogLevel>(), It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception>(), It.IsAny<Func<It.IsAnyType, Exception, string>>() ) );
 
-            var result = await unitUnderTest.UploadProofOfCompletion();
+            var result = await unitUnderTest.UploadProofOfCompletion(CancellationToken.None);
             Assert.IsInstanceOf<OkObjectResult>( result.Result );
             var contentResult = (OkObjectResult)result.Result;
             Assert.AreSame( attachmentIds, contentResult.Value );
@@ -401,15 +403,15 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
 
             var unitUnderTest = AddClaimToContoller( CreateRingStatusController() );
             mockUserProvider.Setup( m => m.GetMyUserId( It.IsAny<ClaimsPrincipal>() ) ).Returns( USER_ID );
-            mockMultipartReader.Setup( m => m.Read( It.IsAny<HttpRequest>(), It.IsAny<ModelStateDictionary>(), It.IsAny<string[]>(), It.IsAny<long>(), It.IsAny<Func<MultipartParsedRequest, Task>>() ) )
-                .Callback<HttpRequest, ModelStateDictionary, string[], long, Func<MultipartParsedRequest, Task>>( ( req, ms, ext, lim, callback ) => callback( parsedRequest ).GetAwaiter().GetResult() )
+            mockMultipartReader.Setup( m => m.Read( It.IsAny<HttpRequest>(), It.IsAny<ModelStateDictionary>(), It.IsAny<string[]>(), It.IsAny<long>(), It.IsAny<Func<MultipartParsedRequest, Task>>(), It.IsAny<CancellationToken>() ) )
+                .Callback<HttpRequest, ModelStateDictionary, string[], long, Func<MultipartParsedRequest, Task>, CancellationToken>( ( req, ms, ext, lim, callback, token ) => callback( parsedRequest ).GetAwaiter().GetResult() )
                 .Returns( Task.CompletedTask );
-            mockRecordRingCompletionProcess.Setup( m => m.UploadAttachmentsForRingReq( ringId, reqId, parsedRequest.FileData, USER_ID ) ).ReturnsAsync( attachmentIds );
+            mockRecordRingCompletionProcess.Setup( m => m.UploadAttachmentsForRingReq( ringId, reqId, parsedRequest.FileData, USER_ID, It.IsAny<CancellationToken>() ) ).ReturnsAsync( attachmentIds );
             mockRingMapper.Setup( m => m.CreateRingStatusUpdateModel( ringId, reqId ) ).Returns( updateModel );
-            mockRingsProvider.Setup( m => m.RecordCompletionAsync( updateModel, USER_ID ) ).ReturnsAsync( recordCompletionResponse );
+            mockRingsProvider.Setup( m => m.RecordCompletionAsync( updateModel, USER_ID, It.IsAny<CancellationToken>() ) ).ReturnsAsync( recordCompletionResponse );
             mockLogger.Setup( x => x.Log( It.IsAny<LogLevel>(), It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception>(), It.IsAny<Func<It.IsAnyType, Exception, string>>() ) );
 
-            var result = await unitUnderTest.UploadProofOfCompletion();
+            var result = await unitUnderTest.UploadProofOfCompletion(CancellationToken.None);
             Assert.IsInstanceOf<BadRequestObjectResult>( result.Result );
             var contentResult = (BadRequestObjectResult)result.Result;
             Assert.AreEqual( recordCompletionResponse.Error, contentResult.Value );
@@ -424,11 +426,11 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             
 
             // Act
-            var result = await unitUnderTest.ApproveProgress( Guid.NewGuid() );
+            var result = await unitUnderTest.ApproveProgress( Guid.NewGuid(), CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>( result );
-            mockRingsProvider.Verify( m => m.ApproveProgressAsync( It.IsAny<Guid>(), It.IsAny<Guid>() ), Times.Never() );
+            mockRingsProvider.Verify( m => m.ApproveProgressAsync( It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>() ), Times.Never() );
         }
 
         [Test]
@@ -445,11 +447,11 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             };
 
             mockUserProvider.Setup( m => m.GetMyUserId( unitUnderTest.HttpContext.User ) ).Returns( USER_ID );
-            mockRingsProvider.Setup( m => m.ApproveProgressAsync( ringToUpdate, USER_ID ) ).Returns( Task.FromResult( recordCompletionResponse ) );
+            mockRingsProvider.Setup( m => m.ApproveProgressAsync( ringToUpdate, USER_ID, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( recordCompletionResponse ) );
 
             // Act
             var result = await unitUnderTest.ApproveProgress(
-                ringToUpdate );
+                ringToUpdate, CancellationToken.None );
             var contentResult = result as BadRequestObjectResult;
 
             // Assert
@@ -468,11 +470,11 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             recordCompletionResponse.Success = true;
 
             mockUserProvider.Setup( m => m.GetMyUserId( unitUnderTest.HttpContext.User ) ).Returns( USER_ID );
-            mockRingsProvider.Setup( m => m.ApproveProgressAsync( ringToUpdate, USER_ID ) ).Returns( Task.FromResult( recordCompletionResponse ) );
+            mockRingsProvider.Setup( m => m.ApproveProgressAsync( ringToUpdate, USER_ID, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( recordCompletionResponse ) );
 
             // Act
             var result = await unitUnderTest.ApproveProgress(
-                ringToUpdate );
+                ringToUpdate, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<OkResult>( result );
@@ -489,7 +491,7 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
 
             // Act
             var result = await unitUnderTest.PostRingStatus(
-                ringStatus );
+                ringStatus, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>( result.Result );
@@ -503,11 +505,11 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             
             var ringStatus =_fixture.Build<RingStatus>().Create();
             var updatedStatus =_fixture.Build<RingStatus>().Create();
-            mockRingsProvider.Setup( m => m.PostRingStatusAsync( ringStatus ) ).Returns( Task.FromResult( updatedStatus ) );
+            mockRingsProvider.Setup( m => m.PostRingStatusAsync( ringStatus, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updatedStatus ) );
 
             // Act
             var result = await unitUnderTest.PostRingStatus(
-                ringStatus );
+                ringStatus, CancellationToken.None );
 
             // Assert
             var contentResult = result.Result as CreatedAtRouteResult;

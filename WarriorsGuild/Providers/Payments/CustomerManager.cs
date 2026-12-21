@@ -13,34 +13,34 @@ namespace WarriorsGuild.Providers.Payments
             StripeCustomers = stripeCustomers;
         }
 
-        public async Task<IEnumerable<PaymentMethodBase>> GetPaymentMethods( String stripeCustomerId )
+        public async Task<IEnumerable<PaymentMethodBase>> GetPaymentMethods( String stripeCustomerId, CancellationToken cancellationToken )
         {
-            return await StripeCustomers.GetPaymentMethodsAsync( stripeCustomerId );
+            return await StripeCustomers.GetPaymentMethodsAsync( stripeCustomerId, cancellationToken );
         }
 
-        public async Task DeletePaymentMethod( string stripeCustomerId, string id )
+        public async Task DeletePaymentMethod( string stripeCustomerId, string id, CancellationToken cancellationToken )
         {
-            await StripeCustomers.DeletePaymentMethod( stripeCustomerId, id );
+            await StripeCustomers.DeletePaymentMethod( stripeCustomerId, id, cancellationToken );
         }
 
-        public async Task<PaymentMethodBase> AddPaymentMethod( ApplicationUser user, string tokenId, UserManager<ApplicationUser> userManager )
+        public async Task<PaymentMethodBase> AddPaymentMethod( ApplicationUser user, string tokenId, UserManager<ApplicationUser> userManager, CancellationToken cancellationToken )
         {
             if ( String.IsNullOrEmpty( user.StripeCustomerId ) )
             {
-                var newCustomer = await StripeCustomers.CreateAsync( tokenId, user.Email );
+                var newCustomer = await StripeCustomers.CreateAsync( tokenId, user.Email, cancellationToken );
                 user.StripeCustomerId = newCustomer.Item1;
                 await userManager.UpdateAsync( user );
                 return newCustomer.Item2;
             }
             else
             {
-                return await StripeCustomers.AddPaymentMethodAsync( user.StripeCustomerId, tokenId );
+                return await StripeCustomers.AddPaymentMethodAsync( user.StripeCustomerId, tokenId, cancellationToken );
             }
         }
 
-        public async Task SetDefaultPaymentMethod( string stripeCustomerId, string id )
+        public async Task SetDefaultPaymentMethod( string stripeCustomerId, string id, CancellationToken cancellationToken )
         {
-            await StripeCustomers.SetDefaultPaymentMethodAsync( stripeCustomerId, id );
+            await StripeCustomers.SetDefaultPaymentMethodAsync( stripeCustomerId, id, cancellationToken );
         }
     }
 }

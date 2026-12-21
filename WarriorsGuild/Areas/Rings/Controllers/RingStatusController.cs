@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Rings.Status;
 using WarriorsGuild.Helpers.Filters;
@@ -68,17 +69,17 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // GET: api/RingStatus
         [HttpGet]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public IQueryable<RingStatus> GetRingStatus()
+        public async Task<ActionResult<IEnumerable<RingStatus>>> GetRingStatus( CancellationToken cancellationToken )
         {
-            return RingsProvider.GetRingStatus();
+            return Ok( await RingsProvider.GetRingStatus().ToListAsync( cancellationToken ) );
         }
 
         // GET: api/RingStatus/5
         [HttpGet( "{id}" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<RingStatus>> GetRingStatus( int id )
+        public async Task<ActionResult<RingStatus>> GetRingStatus( int id, CancellationToken cancellationToken )
         {
-            var ringStatus = await RingsProvider.GetRingStatusAsync( id );
+            var ringStatus = await RingsProvider.GetRingStatusAsync( id, cancellationToken );
             if ( ringStatus == null )
             {
                 return NotFound();
@@ -90,10 +91,10 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // GET: api/RingStatus/5
         [HttpGet( "Unassigned" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<UnassignedRingViewModel>>> GetUnassignedPendingOrApproved()
+        public async Task<ActionResult<IEnumerable<UnassignedRingViewModel>>> GetUnassignedPendingOrApproved( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            var ringStatus = await RingsProvider.GetUnassignedPendingOrApproved( userIdForStatuses );
+            var ringStatus = await RingsProvider.GetUnassignedPendingOrApproved( userIdForStatuses, cancellationToken );
             if ( ringStatus == null )
             {
                 return NotFound();
@@ -105,7 +106,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // PUT: api/RingStatus/5
         [HttpPost( "RecordCompletion" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult> RecordCompletion( RingStatusUpdateModel ringToUpdate )
+        public async Task<ActionResult> RecordCompletion( RingStatusUpdateModel ringToUpdate, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -113,7 +114,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }
             var userIdForStatuses = _userProvider.GetMyUserId( User );
 
-            var status = await RingsProvider.RecordCompletionAsync( ringToUpdate, userIdForStatuses );
+            var status = await RingsProvider.RecordCompletionAsync( ringToUpdate, userIdForStatuses, cancellationToken );
 
             if ( status.Success )
             {
@@ -128,7 +129,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         [Authorize( Policy = "MustBeSubscriber" )]
         [HttpPost( "ProofOfCompletion" )]
         [DisableFormValueModelBinding]
-        public async Task<ActionResult<IEnumerable<Guid>>> UploadProofOfCompletion()
+        public async Task<ActionResult<IEnumerable<Guid>>> UploadProofOfCompletion( CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
             var attachmentIds = new List<Guid>();
@@ -139,10 +140,10 @@ namespace WarriorsGuild.Areas.Rings.Controllers
                 var rankIdKey = requestData.FormData.Keys.Cast<String>().FirstOrDefault( s => s.StartsWith( "ringId" ) );
                 var ringId = Guid.Parse( requestData.FormData[ rankIdKey ]! );
                 var reqId = Guid.Parse( requestData.FormData[ reqIdKey ]! );
-                attachmentIds = await RecordCompletionProcess.UploadAttachmentsForRingReq( ringId, reqId, requestData.FileData, myUserId );
+                attachmentIds = await RecordCompletionProcess.UploadAttachmentsForRingReq( ringId, reqId, requestData.FileData, myUserId, cancellationToken );
                 var rankToUpdate = RingMapper.CreateRingStatusUpdateModel( ringId, reqId );
 
-                var status = await RingsProvider.RecordCompletionAsync( rankToUpdate, myUserId );
+                var status = await RingsProvider.RecordCompletionAsync( rankToUpdate, myUserId, cancellationToken );
 
                 if ( status.Success )
                 {
@@ -153,7 +154,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
                     _logger.LogInformation( "Proof of Completion upload failed" );
                     error = status.Error;
                 }
-            } );
+            }, cancellationToken );
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
@@ -169,7 +170,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         [HttpGet( "PendingApprovals/{userId}" )]
         [Authorize( Policy = "MustBeSubscriber" )]
         [Authorize( Roles = "Guardian" )]
-        public async Task<ActionResult<IEnumerable<PendingApprovalDetail>>> GetPendingApprovals( Guid userId )
+        public async Task<ActionResult<IEnumerable<PendingApprovalDetail>>> GetPendingApprovals( Guid userId, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -178,19 +179,19 @@ namespace WarriorsGuild.Areas.Rings.Controllers
 
             var myUserId = _userProvider.GetMyUserId( User );
 
-            if ( !(await _userProvider.UserIsRelatedToWarrior( myUserId, userId )) )
+            if ( !(await _userProvider.UserIsRelatedToWarrior( myUserId, userId, cancellationToken )) )
             {
                 return BadRequest( "Invalid user id." );
             }
 
-            var pendingApprovals = await RingsProvider.GetPendingApprovalsAsync( userId );
+            var pendingApprovals = await RingsProvider.GetPendingApprovalsAsync( userId, cancellationToken );
 
             return Ok( pendingApprovals );
         }
 
         [HttpGet( "{ringId}/PendingApproval" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<PendingApprovalDetail>> GetPendingApproval( Guid ringId )
+        public async Task<ActionResult<PendingApprovalDetail>> GetPendingApproval( Guid ringId, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -198,7 +199,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
-            var pendingApproval = await RingsProvider.GetPendingApprovalAsync( userIdForStatuses, ringId );
+            var pendingApproval = await RingsProvider.GetPendingApprovalAsync( userIdForStatuses, ringId, cancellationToken );
 
             return Ok( pendingApproval );
         }
@@ -207,18 +208,18 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // DELETE: api/Photos/5
         [HttpGet( "ProofOfCompletion/OneUseFileKey/{attachmentId}" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<Guid>> GetProofOfCompletionAttachmentOneUseFileKey( Guid attachmentId )
+        public async Task<ActionResult<Guid>> GetProofOfCompletionAttachmentOneUseFileKey( Guid attachmentId, CancellationToken cancellationToken )
         {
             try
             {
                 var requestorUserId = _userProvider.GetMyUserId( User );
-                var attachment = await RingsProvider.GetProofOfCompletionAttachmentByIdAsync( attachmentId );
+                var attachment = await RingsProvider.GetProofOfCompletionAttachmentByIdAsync( attachmentId, cancellationToken );
                 if ( attachment != null )
                 {
-                    if ( User.IsInRole( "Admin" ) || requestorUserId == attachment.UserId || await _userProvider.UserIsRelatedToWarrior( requestorUserId, attachment.UserId ) )
+                    if ( User.IsInRole( "Admin" ) || requestorUserId == attachment.UserId || await _userProvider.UserIsRelatedToWarrior( requestorUserId, attachment.UserId, cancellationToken ) )
                     {
                         var fileKey = Guid.NewGuid();
-                        await RingsProvider.SaveProofOfCompletionOneUseFileKeyAsync( attachmentId, fileKey );
+                        await RingsProvider.SaveProofOfCompletionOneUseFileKeyAsync( attachmentId, fileKey, cancellationToken );
                         return Ok( fileKey );
                     }
                     else
@@ -243,11 +244,11 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // DELETE: api/Photos/5
         [AllowAnonymous]
         [HttpGet( "ProofOfCompletion/{oneUseFileKey}" )]
-        public async Task<IActionResult> GetProofOfCompletionAttachment( Guid oneUseFileKey )
+        public async Task<IActionResult> GetProofOfCompletionAttachment( Guid oneUseFileKey, CancellationToken cancellationToken )
         {
             try
             {
-                var contentResult = await RingsProvider.GetProofOfCompletionAsync( oneUseFileKey );
+                var contentResult = await RingsProvider.GetProofOfCompletionAsync( oneUseFileKey, cancellationToken );
                 var fileResult = new PhysicalFileResult( contentResult.FilePath, contentResult.ContentType ) { FileDownloadName = contentResult.FileDownloadName };
                 fileResult.FileDownloadName = contentResult.FileDownloadName;
                 return fileResult;
@@ -262,7 +263,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
 
         [HttpPost( "{ringId}/SubmitForApproval" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<RingApproval>> PostSubmitForApproval( Guid ringId )
+        public async Task<ActionResult<RingApproval>> PostSubmitForApproval( Guid ringId, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -270,7 +271,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
-            var pendingApproval = await RingsProvider.SubmitForApprovalAsync( userIdForStatuses, ringId );
+            var pendingApproval = await RingsProvider.SubmitForApprovalAsync( userIdForStatuses, ringId, cancellationToken );
             if ( pendingApproval.Success )
             {
                 return Ok( pendingApproval.Approval );
@@ -284,7 +285,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // POST: api/Rings/5
         [HttpPost( "{approvalRecordId}/return" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult> PostReturn( Guid approvalRecordId, string? userReason )
+        public async Task<ActionResult> PostReturn( Guid approvalRecordId, string? userReason, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
@@ -293,7 +294,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
                 return BadRequest( ModelState );
             }
 
-            await RingsProvider.ReturnAsync( approvalRecordId, userIdForStatuses, userReason );
+            await RingsProvider.ReturnAsync( approvalRecordId, userIdForStatuses, userReason, cancellationToken );
 
             return NoContent();
         }
@@ -302,7 +303,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         [HttpPost( "{approvalRecordId}/ApproveProgress" )]
         [Authorize( Policy = "MustBeSubscriber" )]
         [Authorize( Roles = "Guardian" )]
-        public async Task<ActionResult> ApproveProgress( Guid approvalRecordId )
+        public async Task<ActionResult> ApproveProgress( Guid approvalRecordId, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -310,7 +311,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }
             var myUserId = _userProvider.GetMyUserId( User );
 
-            var status = await RingsProvider.ApproveProgressAsync( approvalRecordId, myUserId );
+            var status = await RingsProvider.ApproveProgressAsync( approvalRecordId, myUserId, cancellationToken );
 
             if ( status.Success )
             {
@@ -325,14 +326,14 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // POST: api/RingStatus
         [HttpPost]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<RingStatus>> PostRingStatus( RingStatus ringStatus )
+        public async Task<ActionResult<RingStatus>> PostRingStatus( RingStatus ringStatus, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
             }
 
-            var updatedStatus = await RingsProvider.PostRingStatusAsync( ringStatus );
+            var updatedStatus = await RingsProvider.PostRingStatusAsync( ringStatus, cancellationToken );
 
             return CreatedAtRoute( "DefaultApi", new { id = updatedStatus.Id }, updatedStatus );
         }
@@ -341,7 +342,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // DELETE: api/RankStatus/5
         [HttpDelete]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult> DeleteRingStatus( RingStatusUpdateModel ringToUpdate )
+        public async Task<ActionResult> DeleteRingStatus( RingStatusUpdateModel ringToUpdate, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
@@ -354,7 +355,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
                 return BadRequest( "Invalid user was supplied." );
             }
 
-            var status = await RingsProvider.DeleteRingStatusAsync( ringToUpdate, myUserId );
+            var status = await RingsProvider.DeleteRingStatusAsync( ringToUpdate, myUserId, cancellationToken );
 
             if ( status.Success )
             {

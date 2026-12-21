@@ -62,41 +62,41 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // GET: api/Rings
         [HttpGet]
         //[Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<IQueryable<Ring>> GetRingsAsync()
+        public async Task<IQueryable<Ring>> GetRingsAsync( CancellationToken cancellationToken )
         {
-            var rings = (await RingsProvider.GetListAsync()).AsQueryable();
+            var rings = (await RingsProvider.GetListAsync( cancellationToken )).AsQueryable();
             return rings;
         }
 
         // GET: api/Rings
         [HttpGet( "Public" )]
         [AllowAnonymous]
-        public async Task<Ring> GetPublicRingAsync()
+        public async Task<Ring> GetPublicRingAsync( CancellationToken cancellationToken )
         {
-            return await RingsProvider.GetPublicAsync();
+            return await RingsProvider.GetPublicAsync( cancellationToken );
         }
 
         // GET: api/Rings
         [HttpGet( "Completed" )]
-        public async Task<IEnumerable<Ring>> GetCompletedRings()
+        public async Task<IEnumerable<Ring>> GetCompletedRings( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            return await RingsProvider.GetCompletedAsync( userIdForStatuses );
+            return await RingsProvider.GetCompletedAsync( userIdForStatuses, cancellationToken );
         }
 
         // GET: api/Rings
         [HttpGet( "ByUser/{id}/Completed" )]
-        public async Task<IEnumerable<Ring>> GetCompletedRings( Guid id )
+        public async Task<IEnumerable<Ring>> GetCompletedRings( Guid id, CancellationToken cancellationToken )
         {
-            return await RingsProvider.GetCompletedAsync( id );
+            return await RingsProvider.GetCompletedAsync( id, cancellationToken );
         }
 
         // GET: api/Rings/5
         [HttpGet( "{id}" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<Ring>> GetRing( Guid id )
+        public async Task<ActionResult<Ring>> GetRing( Guid id, CancellationToken cancellationToken )
         {
-            var result = await RingsProvider.GetAsync( id );
+            var result = await RingsProvider.GetAsync( id, cancellationToken );
 
             if ( result == null )
             {
@@ -109,15 +109,15 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // GET: api/Ranks/5
         [AllowAnonymous]
         [HttpGet( "{ringId}/requirements" )]
-        public async Task<ActionResult<IEnumerable<RingRequirementViewModel>>> GetRingRequirements( Guid ringId )
+        public async Task<ActionResult<IEnumerable<RingRequirementViewModel>>> GetRingRequirements( Guid ringId, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
             //only allow getting requirements if the user is logged in or if the ring is public
-            if ( User.Identity != null && User.Identity.IsAuthenticated ) //|| (await RingsProvider.GetPublicAsync()).Id == id )
+            if ( User.Identity != null && User.Identity.IsAuthenticated ) //|| (await RingsProvider.GetPublicAsync( cancellationToken )).Id == id )
             {
-                var requirements = await RingsProvider.GetRequirementsAsync( ringId );
-                var statuses = await RingsProvider.GetStatusesAsync( ringId, userIdForStatuses );
+                var requirements = await RingsProvider.GetRequirementsAsync( ringId, cancellationToken );
+                var statuses = await RingsProvider.GetStatusesAsync( ringId, userIdForStatuses, cancellationToken );
                 if ( requirements == null )
                 {
                     return NotFound();
@@ -130,7 +130,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
                     IEnumerable<MinimalGoalDetail> attachments = new MinimalGoalDetail[ 0 ];
                     if ( requirement.RequireAttachment && status != null )
                     {
-                        attachments = await RingsProvider.GetAttachmentsForRingStatusAsync( requirement.Id, userIdForStatuses );
+                        attachments = await RingsProvider.GetAttachmentsForRingStatusAsync( requirement.Id, userIdForStatuses, cancellationToken );
                     }
                     result.Add( _ringMapper.CreateRequirementViewModel( requirement, status, attachments ) );
                 }
@@ -146,11 +146,11 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // GET: api/Rings/5
         [HttpGet( "Pinned/active" )]
         //[Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<PinnedRing>>> GetActivePinnedRings()
+        public async Task<ActionResult<IEnumerable<PinnedRing>>> GetActivePinnedRings( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
-            var result = (await RingsProvider.GetActivePinnedRings( userIdForStatuses ));
+            var result = (await RingsProvider.GetActivePinnedRings( userIdForStatuses, cancellationToken ));
 
             if ( result == null )
             {
@@ -163,11 +163,11 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // GET: api/Rings/5
         [HttpGet( "Pinned" )]
         //[Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<PinnedRing>>> GetPinnedRings()
+        public async Task<ActionResult<IEnumerable<PinnedRing>>> GetPinnedRings( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
-            var result = (await RingsProvider.GetPinnedRings( userIdForStatuses ));
+            var result = (await RingsProvider.GetPinnedRings( userIdForStatuses, cancellationToken ));
 
             if ( result == null )
             {
@@ -180,9 +180,9 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // GET: api/Rings/5
         [HttpGet( "Byuser/{userId}/Pinned" )]
         [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<Ring>>> GetPinnedRings( Guid userId )
+        public async Task<ActionResult<IEnumerable<Ring>>> GetPinnedRings( Guid userId, CancellationToken cancellationToken )
         {
-            var result = (await RingsProvider.GetActivePinnedRings( userId )).Select( r => r.Ring );
+            var result = (await RingsProvider.GetActivePinnedRings( userId, cancellationToken )).Select( r => r.Ring );
 
             if ( result == null )
             {
@@ -195,9 +195,9 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // PUT: api/Rings/5
         [HttpPut( "{id}" )]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult> PutRing( Guid id, Ring ring )
+        public async Task<ActionResult> PutRing( Guid id, Ring ring, CancellationToken cancellationToken )
         {
-            await RingsProvider.UpdateAsync( id, ring );
+            await RingsProvider.UpdateAsync( id, ring, cancellationToken );
 
             return NoContent();
         }
@@ -205,7 +205,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // PUT: api/Rings/5
         [HttpPut( "{id}/requirements" )]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult> PutRequirements( Guid id, IEnumerable<RingRequirement> requirements )
+        public async Task<ActionResult> PutRequirements( Guid id, IEnumerable<RingRequirement> requirements, CancellationToken cancellationToken )
         {
             var validationErrors = _validator.ValidateRequirements( requirements );
             if ( validationErrors.Any() )
@@ -213,7 +213,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
                 return BadRequest( validationErrors.First() );
             }
 
-            await RingsProvider.UpdateRequirementsAsync( id, requirements );
+            await RingsProvider.UpdateRequirementsAsync( id, requirements, cancellationToken );
 
             return NoContent();
         }
@@ -221,14 +221,14 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // POST: api/Rings
         [HttpPost]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult<Ring>> PostRing( Ring input )
+        public async Task<ActionResult<Ring>> PostRing( Ring input, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
             }
 
-            var ring = await RingsProvider.AddAsync( input );
+            var ring = await RingsProvider.AddAsync( input, cancellationToken );
 
             return CreatedAtRoute( "DefaultApi", new { id = ring.Id }, ring );
         }
@@ -236,9 +236,9 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         // DELETE: api/Rings/5
         [HttpDelete]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult<Ring>> DeleteRing( Guid id )
+        public async Task<ActionResult<Ring>> DeleteRing( Guid id, CancellationToken cancellationToken )
         {
-            var ring = await RingsProvider.DeleteRingAsync( id );
+            var ring = await RingsProvider.DeleteRingAsync( id, cancellationToken );
             if ( ring == null )
             {
                 return NotFound();
@@ -250,22 +250,22 @@ namespace WarriorsGuild.Areas.Rings.Controllers
 
         [HttpPost( "Order" )]
         [Authorize( Policy = "MustBeAdminApi" )]
-        public async Task<ActionResult<IEnumerable<Ring>>> UpdateRingOrder( IEnumerable<GoalIndexEntry> request )
+        public async Task<ActionResult<IEnumerable<Ring>>> UpdateRingOrder( IEnumerable<GoalIndexEntry> request, CancellationToken cancellationToken )
         {
             if ( !ModelState.IsValid )
             {
                 return BadRequest();
             }
-            var updatedRankOrder = await RingsProvider.UpdateRingOrderAsync( request );
+            var updatedRankOrder = await RingsProvider.UpdateRingOrderAsync( request, cancellationToken );
             return Ok( updatedRankOrder );
         }
 
         [HttpGet( "Image/{id}" )]
-        public async Task<ActionResult<Byte[]>> GetRingImage( Guid id )
+        public async Task<ActionResult<Byte[]>> GetRingImage( Guid id, CancellationToken cancellationToken )
         {
             try
             {
-                var imageDetail = await RingsProvider.GetImage( id );
+                var imageDetail = await RingsProvider.GetImage( id, cancellationToken );
                 return new PhysicalFileResult( imageDetail.FilePath, imageDetail.ContentType ) { FileDownloadName = imageDetail.FileDownloadName };
             }
             catch ( Exception ex )
@@ -281,17 +281,17 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         [DisableFormValueModelBinding]
         [ProducesResponseType( StatusCodes.Status200OK )]
         [ProducesResponseType( typeof( string ), StatusCodes.Status400BadRequest )]
-        public async Task<IActionResult> UploadImage( Guid ringId )
+        public async Task<IActionResult> UploadImage( Guid ringId, CancellationToken cancellationToken )
         {
             string? relativePath = null;
             await _multipartFormReader.Read( Request, ModelState, new[] { ".png", ".jpg", ".gif" }, _fileSizeLimit, async requestData =>
             {
                 var fileData = requestData.FileData.First();
                 var trustedFileNameForFileStorage = ringId.ToString() + fileData.Extension;
-                var fileUploadResult = await _fileSystemProvider.SaveFileToContentImages( _webHost.WebRootPath, WarriorsGuildFileType.RingImage, fileData, trustedFileNameForFileStorage );
+                var fileUploadResult = await _fileSystemProvider.SaveFileToContentImages( _webHost.WebRootPath, WarriorsGuildFileType.RingImage, fileData, trustedFileNameForFileStorage, cancellationToken );
                 relativePath = fileUploadResult.Path;
-                await RingsProvider.UploadImageAsync( ringId, fileData.Extension, null, MimeTypeMap.GetMimeType( fileData.Extension ) );
-            } );
+                await RingsProvider.UploadImageAsync( ringId, fileData.Extension, null, MimeTypeMap.GetMimeType( fileData.Extension ), cancellationToken );
+            }, cancellationToken );
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
@@ -302,7 +302,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         [HttpPost( "UploadGuide/{ringId}" )]
         [Authorize( Policy = "MustBeAdminApi" )]
         [DisableFormValueModelBinding]
-        public async Task<ActionResult> UploadGuide( Guid ringId )  //IFormFileCollection files )??????
+        public async Task<ActionResult> UploadGuide( Guid ringId, CancellationToken cancellationToken )  //IFormFileCollection files )??????
         {
             await _multipartFormReader.Read( Request, ModelState, new[] { ".pdf" }, _fileSizeLimit, async requestData =>
             {
@@ -311,10 +311,10 @@ namespace WarriorsGuild.Areas.Rings.Controllers
 
                 var ext = Path.GetExtension( fileData.ContentDisposition.FileName.Value ).ToLowerInvariant();
 
-                await RingsProvider.UploadGuideAsync( ringId, ext, fileData.Content, MimeTypeMap.GetMimeType( ext ) );
+                await RingsProvider.UploadGuideAsync( ringId, ext, fileData.Content, MimeTypeMap.GetMimeType( ext ), cancellationToken );
                 _logger.LogInformation(
                     "Uploaded file '{TrustedFileNameForDisplay}'", fileData.ContentDisposition.FileName.Value );
-            } );
+            }, cancellationToken );
             if ( !ModelState.IsValid )
             {
                 return BadRequest( ModelState );
@@ -341,11 +341,11 @@ namespace WarriorsGuild.Areas.Rings.Controllers
 
         [HttpGet( "Guide/{ringId}" )]
         [AllowAnonymous]
-        public async Task<IActionResult> GetGuide( Guid ringId )
+        public async Task<IActionResult> GetGuide( Guid ringId, CancellationToken cancellationToken )
         {
             try
             {
-                var guideDetail = await RingsProvider.GetGuideAsync( ringId );
+                var guideDetail = await RingsProvider.GetGuideAsync( ringId, cancellationToken );
                 var result = new PhysicalFileResult( guideDetail.FilePath, guideDetail.ContentType );
                 result.FileDownloadName = ringId.ToString() + ".pdf";
                 return result;
@@ -360,20 +360,20 @@ namespace WarriorsGuild.Areas.Rings.Controllers
 
         // PUT: api/Rings/5
         [HttpPost( "Pin/{id}" )]
-        public async Task<ActionResult> PinRing( Guid id )
+        public async Task<ActionResult> PinRing( Guid id, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            await RingsProvider.PinAsync( id, userIdForStatuses );
+            await RingsProvider.PinAsync( id, userIdForStatuses, cancellationToken );
 
             return NoContent();
         }
 
         // PUT: api/Rings/5
         [HttpPost( "Unpin/{id}" )]
-        public async Task<ActionResult> UnpinRing( Guid id )
+        public async Task<ActionResult> UnpinRing( Guid id, CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            await RingsProvider.UnpinAsync( id, userIdForStatuses );
+            await RingsProvider.UnpinAsync( id, userIdForStatuses, cancellationToken );
 
             return NoContent();
         }

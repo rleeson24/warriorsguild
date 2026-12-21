@@ -15,6 +15,7 @@ using WarriorsGuild.Data.Models.Crosses;
 using WarriorsGuild.Data.Models.Crosses.Status;
 using WarriorsGuild.Email;
 using WarriorsGuild.Storage;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Crosses
 {
@@ -68,10 +69,10 @@ namespace WarriorsGuild.Tests.Crosses
             var provider = this.CreateProvider();
             var crossId = Guid.NewGuid();
             var userId = Guid.NewGuid();
-            this.mockCrossRepository.Setup( m => m.SaveAnswersAsync( crossId, It.IsAny<IEnumerable<CrossAnswer>>() ) ).Returns( Task.CompletedTask );
-            this.mockCrossRepository.Setup( m => m.GetApprovalRecords( crossId, userId ) ).ReturnsAsync( Array.Empty<CrossApproval>() );
+            this.mockCrossRepository.Setup( m => m.SaveAnswersAsync( crossId, It.IsAny<IEnumerable<CrossAnswer>>(), It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
+            this.mockCrossRepository.Setup( m => m.GetApprovalRecords( crossId, userId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( Array.Empty<CrossApproval>() );
 
-            var result = await provider.CompleteAsync( crossId, userId, Array.Empty<CrossAnswerViewModel>() );
+            var result = await provider.CompleteAsync( crossId, userId, Array.Empty<CrossAnswerViewModel>(), CancellationToken.None );
 
             Assert.IsNull( result );
         }
@@ -84,12 +85,12 @@ namespace WarriorsGuild.Tests.Crosses
             var userId = Guid.NewGuid();
             var approved = new CrossApproval { CrossId = crossId, UserId = userId, DayId = Guid.NewGuid(), ApprovedAt = DateTime.UtcNow, CompletedAt = DateTime.UtcNow };
             var marked = new CrossApproval { CrossId = crossId, UserId = userId, PercentComplete = 100, CompletedAt = DateTime.UtcNow };
-            this.mockCrossRepository.Setup( m => m.SaveAnswersAsync( crossId, It.IsAny<IEnumerable<CrossAnswer>>() ) ).Returns( Task.CompletedTask );
-            this.mockCrossRepository.Setup( m => m.GetApprovalRecords( crossId, userId ) ).ReturnsAsync( new[] { approved } );
-            this.mockCrossRepository.Setup( m => m.MarkCompleteAsync( crossId, userId ) ).ReturnsAsync( marked );
+            this.mockCrossRepository.Setup( m => m.SaveAnswersAsync( crossId, It.IsAny<IEnumerable<CrossAnswer>>(), It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
+            this.mockCrossRepository.Setup( m => m.GetApprovalRecords( crossId, userId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { approved } );
+            this.mockCrossRepository.Setup( m => m.MarkCompleteAsync( crossId, userId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( marked );
             this.PrepareGuardianNotification( crossId, userId );
 
-            var result = await provider.CompleteAsync( crossId, userId, Array.Empty<CrossAnswerViewModel>() );
+            var result = await provider.CompleteAsync( crossId, userId, Array.Empty<CrossAnswerViewModel>(), CancellationToken.None );
 
             Assert.AreSame( marked, result );
         }
@@ -101,10 +102,10 @@ namespace WarriorsGuild.Tests.Crosses
             var crossId = Guid.NewGuid();
             var userId = Guid.NewGuid();
             var pending = new CrossApproval { CrossId = crossId, UserId = userId, DayId = Guid.NewGuid(), CompletedAt = DateTime.UtcNow };
-            this.mockCrossRepository.Setup( m => m.SaveAnswersAsync( crossId, It.IsAny<IEnumerable<CrossAnswer>>() ) ).Returns( Task.CompletedTask );
-            this.mockCrossRepository.Setup( m => m.GetApprovalRecords( crossId, userId ) ).ReturnsAsync( new[] { pending } );
+            this.mockCrossRepository.Setup( m => m.SaveAnswersAsync( crossId, It.IsAny<IEnumerable<CrossAnswer>>(), It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
+            this.mockCrossRepository.Setup( m => m.GetApprovalRecords( crossId, userId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { pending } );
 
-            var result = await provider.CompleteAsync( crossId, userId, Array.Empty<CrossAnswerViewModel>() );
+            var result = await provider.CompleteAsync( crossId, userId, Array.Empty<CrossAnswerViewModel>(), CancellationToken.None );
 
             Assert.IsNull( result );
         }
@@ -118,10 +119,10 @@ namespace WarriorsGuild.Tests.Crosses
             var userId = Guid.NewGuid();
             var marked = new CrossApproval { CrossId = crossId, UserId = userId, DayId = dayId, CompletedAt = DateTime.UtcNow };
             this.SetupDayCompletion( crossId, dayId, userId, isCheckpoint: true );
-            this.mockCrossRepository.Setup( m => m.MarkDayCompleteAsync( crossId, userId, dayId ) ).ReturnsAsync( marked );
+            this.mockCrossRepository.Setup( m => m.MarkDayCompleteAsync( crossId, userId, dayId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( marked );
             this.PrepareGuardianNotification( crossId, userId );
 
-            var result = await provider.CompleteDayAsync( crossId, userId, Array.Empty<CrossAnswerViewModel>(), dayId );
+            var result = await provider.CompleteDayAsync( crossId, userId, Array.Empty<CrossAnswerViewModel>(), dayId, CancellationToken.None );
 
             Assert.AreSame( marked, result );
         }
@@ -135,7 +136,7 @@ namespace WarriorsGuild.Tests.Crosses
             var userId = Guid.NewGuid();
             this.SetupDayCompletion( crossId, dayId, userId, isCheckpoint: false );
 
-            var result = await provider.CompleteDayAsync( crossId, userId, Array.Empty<CrossAnswerViewModel>(), dayId );
+            var result = await provider.CompleteDayAsync( crossId, userId, Array.Empty<CrossAnswerViewModel>(), dayId, CancellationToken.None );
 
             Assert.IsNull( result );
         }
@@ -158,12 +159,12 @@ namespace WarriorsGuild.Tests.Crosses
             this.database.Context.CrossApprovals.Add( approval );
             await this.database.Context.SaveChangesAsync();
 
-            await provider.ConfirmCompleteAsync( approval.Id, otherUserId );
+            await provider.ConfirmCompleteAsync( approval.Id, otherUserId, CancellationToken.None );
 
             var afterOtherUser = await this.database.Context.CrossApprovals.AsNoTracking().SingleAsync( a => a.Id == approval.Id );
             Assert.IsNull( afterOtherUser.ApprovedAt );
 
-            await provider.ConfirmCompleteAsync( approval.Id, warriorId );
+            await provider.ConfirmCompleteAsync( approval.Id, warriorId, CancellationToken.None );
 
             var afterWarrior = await this.database.Context.CrossApprovals.AsNoTracking().SingleAsync( a => a.Id == approval.Id );
             Assert.IsNotNull( afterWarrior.ApprovedAt );
@@ -202,7 +203,7 @@ namespace WarriorsGuild.Tests.Crosses
             this.database.Context.CrossApprovals.AddRange( older, newest, pending );
             await this.database.Context.SaveChangesAsync();
 
-            var returned = await provider.ReturnAsync( crossId, userId, "needs work" );
+            var returned = await provider.ReturnAsync( crossId, userId, "needs work", CancellationToken.None );
 
             Assert.IsTrue( returned );
             var rows = await this.database.Context.CrossApprovals.AsNoTracking().ToListAsync();
@@ -214,10 +215,10 @@ namespace WarriorsGuild.Tests.Crosses
 
         private void SetupDayCompletion( Guid crossId, Guid dayId, Guid userId, bool isCheckpoint )
         {
-            this.mockCrossRepository.Setup( m => m.GetApprovalRecords( crossId, userId ) ).ReturnsAsync( Array.Empty<CrossApproval>() );
-            this.mockCrossRepository.Setup( m => m.SaveDayAnswersAsync( crossId, dayId, userId, It.IsAny<IEnumerable<CrossDayAnswer>>() ) ).Returns( Task.CompletedTask );
-            this.mockCrossRepository.Setup( m => m.SaveDayStatusIfNotExists( crossId, dayId, userId ) ).Returns( Task.CompletedTask );
-            this.mockCrossRepository.Setup( m => m.GetDay( dayId ) ).ReturnsAsync( new CrossDay
+            this.mockCrossRepository.Setup( m => m.GetApprovalRecords( crossId, userId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( Array.Empty<CrossApproval>() );
+            this.mockCrossRepository.Setup( m => m.SaveDayAnswersAsync( crossId, dayId, userId, It.IsAny<IEnumerable<CrossDayAnswer>>(), It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
+            this.mockCrossRepository.Setup( m => m.SaveDayStatusIfNotExists( crossId, dayId, userId, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
+            this.mockCrossRepository.Setup( m => m.GetDay( dayId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new CrossDay
             {
                 DayId = dayId,
                 CrossId = crossId,
@@ -241,12 +242,12 @@ namespace WarriorsGuild.Tests.Crosses
                 BirthDate = new DateTime( 2010, 1, 1 )
             } );
             this.database.Context.SaveChanges();
-            this.mockCrossRepository.Setup( m => m.GetTotalCompletedPercent( crossId, userId ) ).ReturnsAsync( 40 );
+            this.mockCrossRepository.Setup( m => m.GetTotalCompletedPercent( crossId, userId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( 40 );
             var httpContext = new DefaultHttpContext();
             httpContext.Request.Scheme = "https";
             httpContext.Request.Host = new HostString( "guild.test" );
             this.mockHttpContextAccessor.Setup( m => m.HttpContext ).Returns( httpContext );
-            this.mockEmailProvider.Setup( m => m.SendAsync( It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), EmailView.Generic ) ).Returns( Task.CompletedTask );
+            this.mockEmailProvider.Setup( m => m.SendAsync( It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), EmailView.Generic, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
         }
     }
 }

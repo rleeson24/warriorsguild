@@ -15,23 +15,23 @@ namespace WarriorsGuild.Providers.Payments
             ProductService = stripeProductService;
         }
 
-        public async Task<StripeList<Stripe.Plan>> ListPlans()
+        public async Task<StripeList<Stripe.Plan>> ListPlans( CancellationToken cancellationToken )
         {
             var options = new PlanListOptions();
             options.AddExpand( $"data.{nameof( Stripe.Plan.Product ).ToLower()}" );
-            var planList = await PlanService.ListAsync( options );
+            var planList = await PlanService.ListAsync( options, null, cancellationToken );
             return planList;
         }
 
-        public async Task<Stripe.Plan> Get( string id )
+        public async Task<Stripe.Plan> Get( string id, CancellationToken cancellationToken )
         {
             var options = new PlanGetOptions();
             options.AddExpand( nameof( Stripe.Plan.Product ).ToLower() );
-            var plan = await PlanService.GetAsync( id, options );
+            var plan = await PlanService.GetAsync( id, options, null, cancellationToken );
             return plan;
         }
 
-        public async Task<CreatePlanResponse> Create( SaveBillingPlanRequest request )
+        public async Task<CreatePlanResponse> Create( SaveBillingPlanRequest request, CancellationToken cancellationToken )
         {
             var response = new CreatePlanResponse();
 
@@ -44,7 +44,7 @@ namespace WarriorsGuild.Providers.Payments
                     Name = request.PlanName,
                     Type = "service",
                 };
-                var productResponse = await ProductService.CreateAsync( stripeProductCreateOptions, requestOptions );
+                var productResponse = await ProductService.CreateAsync( stripeProductCreateOptions, requestOptions, cancellationToken );
                 response.ProductId = productResponse.Id;
             }
             catch ( StripeException e )
@@ -66,7 +66,7 @@ namespace WarriorsGuild.Providers.Payments
                     Product = response.ProductId
                 };
 
-                var createPlanResponse = await PlanService.CreateAsync( stripePlanCreateOptions, requestOptions );
+                var createPlanResponse = await PlanService.CreateAsync( stripePlanCreateOptions, requestOptions, cancellationToken );
                 response.PlanId = createPlanResponse.Id;
                 response.Success = true;
             }
@@ -79,7 +79,7 @@ namespace WarriorsGuild.Providers.Payments
             return response;
         }
 
-        public async Task<UpdatePlanResponse> Update( UpdateBillingPlanRequest request )
+        public async Task<UpdatePlanResponse> Update( UpdateBillingPlanRequest request, CancellationToken cancellationToken )
         {
             var response = new UpdatePlanResponse();
 
@@ -91,7 +91,7 @@ namespace WarriorsGuild.Providers.Payments
                 {
                     Active = request.Status == BillingPlanState.Active,
                 };
-                var productResponse = await ProductService.UpdateAsync( request.ProductId, stripeProductCreateOptions, requestOptions );
+                var productResponse = await ProductService.UpdateAsync( request.ProductId, stripeProductCreateOptions, requestOptions, cancellationToken );
                 productId = productResponse.Id;
             }
             catch ( StripeException e )
@@ -108,7 +108,7 @@ namespace WarriorsGuild.Providers.Payments
                     Active = request.Status == BillingPlanState.Active
                 };
 
-                var createPlanResponse = await PlanService.UpdateAsync( request.PlanId, stripePlanUpdateOptions, requestOptions );
+                var createPlanResponse = await PlanService.UpdateAsync( request.PlanId, stripePlanUpdateOptions, requestOptions, cancellationToken );
                 response.Success = true;
             }
             catch ( StripeException e )

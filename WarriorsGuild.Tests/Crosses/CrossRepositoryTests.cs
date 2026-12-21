@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using WarriorsGuild.Crosses;
 using WarriorsGuild.Data.Models.Crosses;
 using WarriorsGuild.Data.Models.Crosses.Status;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Crosses
 {
@@ -32,11 +33,11 @@ namespace WarriorsGuild.Tests.Crosses
                 await repository.SaveAnswersAsync( crossId, new[]
                 {
                     new CrossAnswer { CrossId = crossId, CrossQuestionId = questionId, UserId = firstUserId, Answer = "first" }
-                } );
+                }, CancellationToken.None );
                 await repository.SaveAnswersAsync( crossId, new[]
                 {
                     new CrossAnswer { CrossId = crossId, CrossQuestionId = questionId, UserId = secondUserId, Answer = "second" }
-                } );
+                }, CancellationToken.None );
 
                 var answers = await database.Context.CrossAnswers.AsNoTracking().Where( a => a.CrossId == crossId ).ToListAsync();
                 Assert.AreEqual( 2, answers.Count );
@@ -76,7 +77,7 @@ namespace WarriorsGuild.Tests.Crosses
                         UserId = secondUserId,
                         Answer = "added"
                     }
-                } );
+                }, CancellationToken.None );
 
                 var answers = await database.Context.CrossDayAnswers.AsNoTracking().Where( a => a.CrossId == crossId && a.DayId == dayId ).ToListAsync();
                 Assert.AreEqual( "kept", answers.Single( a => a.UserId == firstUserId ).Answer );
@@ -95,7 +96,7 @@ namespace WarriorsGuild.Tests.Crosses
                 database.Context.Crosses.Add( new Cross { Id = crossId, Name = "Faith", Description = "A cross", Index = 1 } );
                 await database.Context.SaveChangesAsync();
 
-                var result = await repository.MarkCompleteAsync( crossId, userId );
+                var result = await repository.MarkCompleteAsync( crossId, userId, CancellationToken.None );
 
                 Assert.AreEqual( crossId, result.CrossId );
                 Assert.AreEqual( userId, result.UserId );
@@ -119,7 +120,7 @@ namespace WarriorsGuild.Tests.Crosses
                 database.Context.CrossDays.Add( new CrossDay { DayId = dayId, CrossId = crossId, Passage = "John 1", Weight = 10, Index = 0, IsCheckpoint = true } );
                 await database.Context.SaveChangesAsync();
 
-                var result = await repository.MarkDayCompleteAsync( crossId, userId, dayId );
+                var result = await repository.MarkDayCompleteAsync( crossId, userId, dayId, CancellationToken.None );
 
                 Assert.AreEqual( crossId, result.CrossId );
                 Assert.AreEqual( userId, result.UserId );

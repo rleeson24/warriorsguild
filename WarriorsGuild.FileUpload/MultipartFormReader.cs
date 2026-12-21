@@ -15,6 +15,7 @@ using System.Text;
 using System.Threading.Tasks;
 using WarriorsGuild.Models;
 using WarriorsGuild.Processes.Models;
+using System.Threading;
 
 namespace WarriorsGuild.Helpers.Utilities.Files
 {
@@ -32,7 +33,7 @@ namespace WarriorsGuild.Helpers.Utilities.Files
         }
 
         public async Task Read( HttpRequest request, ModelStateDictionary ModelState, string[] permittedExtensions, long fileSizeLimit,
-                                                Func<MultipartParsedRequest, Task> FileOperation )
+                                                Func<MultipartParsedRequest, Task> FileOperation, CancellationToken cancellationToken )
         {
             if ( !MultipartRequestHelper.IsMultipartContentType( request.ContentType ) )
             {
@@ -48,7 +49,7 @@ namespace WarriorsGuild.Helpers.Utilities.Files
                 mediaType,
                 _defaultFormOptions.MultipartBoundaryLengthLimit );
             var reader = new MultipartReader( boundary, request.Body );
-            var section = await reader.ReadNextSectionAsync();
+            var section = await reader.ReadNextSectionAsync( cancellationToken );
 
             //var formAccumulator = new KeyValueAccumulator();
             var formAccumulator = new NameValueCollection();
@@ -74,7 +75,7 @@ namespace WarriorsGuild.Helpers.Utilities.Files
 
                         var streamedFileContent = await FileHelpers.ProcessStreamedFile(
                         section, contentDisposition, ModelState,
-                        permittedExtensions, fileSizeLimit );
+                        permittedExtensions, fileSizeLimit, cancellationToken );
 
                         if ( !ModelState.IsValid )
                         {
@@ -112,7 +113,7 @@ namespace WarriorsGuild.Helpers.Utilities.Files
                         {
                             // The value length limit is enforced by 
                             // MultipartBodyLengthLimit
-                            var value = await streamReader.ReadToEndAsync();
+                            var value = await streamReader.ReadToEndAsync( cancellationToken );
 
                             if ( string.Equals( value, "undefined",
                                 StringComparison.OrdinalIgnoreCase ) )
@@ -143,7 +144,7 @@ namespace WarriorsGuild.Helpers.Utilities.Files
 
                 // Drain any remaining section body that hasn't been consumed and
                 // read the headers for the next section.
-                section = await reader.ReadNextSectionAsync();
+                section = await reader.ReadNextSectionAsync( cancellationToken );
             }
             parsedRequest.FileData = fileAccumulator;
             parsedRequest.FormData = formAccumulator;
@@ -173,25 +174,25 @@ namespace WarriorsGuild.Helpers.Utilities.Files
             }
         }
 
-        public async Task<bool> ResolveFileDataAsync( HttpRequestMessage request, Func<MultipartFileData, Task> fileHandlerAsync )
+        public async Task<bool> ResolveFileDataAsync( HttpRequestMessage request, Func<MultipartFileData, Task> fileHandlerAsync, CancellationToken cancellationToken )
         {
             //var tmpFilePath = HttpContextManager.Current.Server.MapPath( "~/App_Data" );
             //var provider = new MultipartFormDataStreamProvider( tmpFilePath );
-            //var multipartData = await request.Content.ReadAsMultipartAsync( provider );
+            //var multipartData = await request.Content.ReadAsMultipartAsync( provider, cancellationToken );
             //foreach ( var fileData in multipartData.FileData )
             //{
-            //    await fileHandlerAsync( fileData );
+            //    await fileHandlerAsync( fileData, cancellationToken );
             //    File.Delete( fileData.LocalFileName );
             //}
             return true;
         }
 
-        public async Task<MultipartParseResult> ParseDataAsync( HttpRequestMessage request, Func<MultipartFormDataStreamProvider, Task<MultipartParseResult>> fileHandlerAsync )
+        public async Task<MultipartParseResult> ParseDataAsync( HttpRequestMessage request, Func<MultipartFormDataStreamProvider, Task<MultipartParseResult>> fileHandlerAsync, CancellationToken cancellationToken )
         {
             //var tmpFilePath = HttpContextManager.Current.Server.MapPath( "~/App_Data" );
             //var provider = new MultipartFormDataStreamProvider( tmpFilePath );
-            //var multipartData = await request.Content.ReadAsMultipartAsync( provider );
-            //return await fileHandlerAsync( multipartData );
+            //var multipartData = await request.Content.ReadAsMultipartAsync( provider, cancellationToken );
+            //return await fileHandlerAsync( multipartData, cancellationToken );
             return new MultipartParseResult();
         }
 

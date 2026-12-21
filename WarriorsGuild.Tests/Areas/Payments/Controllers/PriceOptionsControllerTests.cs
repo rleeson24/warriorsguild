@@ -11,6 +11,7 @@ using WarriorsGuild.Areas.Payments.Mappers;
 using WarriorsGuild.Data.Models.Payments;
 using WarriorsGuild.Models.Payments;
 using WarriorsGuild.Providers.Payments;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Areas.Payments.Controllers
 {
@@ -62,9 +63,9 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
         {
             // Arrange
             var unitUnderTest = CreatePriceOptionsController();
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions() ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
             // Act
-            var result = await unitUnderTest.GetManageablePriceOptions();
+            var result = await unitUnderTest.GetManageablePriceOptions(CancellationToken.None);
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -91,12 +92,12 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
                _fixture.Build<ManageablePriceOption>().Create()
             };
 
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions() ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
             mockPriceOptionMapper.Setup( m => m.MapToManageablePriceOption( priceOptions[ 0 ] ) ).Returns( mappedPriceOptions[ 0 ] );
             mockPriceOptionMapper.Setup( m => m.MapToManageablePriceOption( priceOptions[ 1 ] ) ).Returns( mappedPriceOptions[ 1 ] );
 
             // Act
-            var result = await unitUnderTest.GetManageablePriceOptions();
+            var result = await unitUnderTest.GetManageablePriceOptions(CancellationToken.None);
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -111,9 +112,9 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
         {
             // Arrange
             var unitUnderTest = CreatePriceOptionsController();
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions() ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
             // Act
-            var result = await unitUnderTest.GetSuscribeablePriceOptions();
+            var result = await unitUnderTest.GetSuscribeablePriceOptions(CancellationToken.None);
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -141,11 +142,11 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
                _fixture.Build<SubscribeablePriceOption>().Create()
             };
 
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions() ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
             mockPriceOptionMapper.Setup( m => m.MapToSubscribeablePriceOption( priceOptions[ 1 ] ) ).Returns( mappedPriceOptions[ 0 ] );
 
             // Act
-            var result = await unitUnderTest.GetSuscribeablePriceOptions();
+            var result = await unitUnderTest.GetSuscribeablePriceOptions(CancellationToken.None);
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -160,9 +161,9 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
         {
             // Arrange
             var unitUnderTest = CreatePriceOptionsController();
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions() ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
             // Act
-            var result = await unitUnderTest.GetSimplePriceOptions();
+            var result = await unitUnderTest.GetSimplePriceOptions(CancellationToken.None);
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -191,11 +192,11 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
                _fixture.Build<SimplePriceOption>().Create()
             };
 
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions() ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
             mockPriceOptionMapper.Setup( m => m.MapToSimplePriceOption( priceOptions[ 1 ] ) ).Returns( mappedPriceOptions[ 0 ] );
 
             // Act
-            var result = await unitUnderTest.GetSimplePriceOptions();
+            var result = await unitUnderTest.GetSimplePriceOptions(CancellationToken.None);
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -213,12 +214,12 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var id = "abc";
 
             // Act
-            var result = await unitUnderTest.GetPriceOption( id );
+            var result = await unitUnderTest.GetPriceOption( id, CancellationToken.None );
             var contentResult = result.Result as NotFoundResult;
 
             // Assert
             Assert.True( contentResult is NotFoundResult );
-            mockPriceOptionManager.Verify( m => m.GetPriceOption( It.IsAny<Guid>() ), Times.Never() );
+            mockPriceOptionManager.Verify( m => m.GetPriceOption( It.IsAny<Guid>(), It.IsAny<CancellationToken>() ), Times.Never() );
         }
 
         [Test]
@@ -229,10 +230,10 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var id = Guid.NewGuid().ToString();
 
             var expectedPo = _fixture.Build<PriceOption>().Create();
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id ) ) ).Returns( Task.FromResult( default( PriceOption ) ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( PriceOption ) ) );
 
             // Act
-            var result = await unitUnderTest.GetPriceOption( id );
+            var result = await unitUnderTest.GetPriceOption( id, CancellationToken.None );
             var contentResult = result.Result as NotFoundResult;
 
             // Assert
@@ -247,10 +248,10 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var id = Guid.NewGuid().ToString();
 
             var expectedPo = _fixture.Build<PriceOption>().Create();
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id ) ) ).Returns( Task.FromResult( expectedPo ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( expectedPo ) );
 
             // Act
-            var result = await unitUnderTest.GetPriceOption( id );
+            var result = await unitUnderTest.GetPriceOption( id, CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -270,7 +271,7 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             // Act
             var result = await unitUnderTest.PutPriceOption(
                 id,
-                request );
+                request, CancellationToken.None );
             var contentResult = result;
 
             // Assert
@@ -289,7 +290,7 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             // Act
             var result = await unitUnderTest.PutPriceOption(
                 id,
-                request );
+                request, CancellationToken.None );
             var contentResult = result as BadRequestResult;
 
             // Assert
@@ -304,12 +305,12 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
 
             var request = _fixture.Build<SavePriceOptionRequest>().Create();
             var id = request.Id.ToString();
-            mockPriceOptionManager.Setup( m => m.Update( request ) ).Returns( Task.CompletedTask );
+            mockPriceOptionManager.Setup( m => m.Update( request, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
             // Act
             var result = await unitUnderTest.PutPriceOption(
                 id,
-                request );
+                request, CancellationToken.None );
             var contentResult = result as OkResult;
 
             // Assert
@@ -327,7 +328,7 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             unitUnderTest.ModelState.AddModelError( "Description", "Description must not be empty" );
 
             // Act
-            var result = await unitUnderTest.PostPriceOption( request );
+            var result = await unitUnderTest.PostPriceOption( request, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>( result.Result );
@@ -343,11 +344,11 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var savedPriceOption = _fixture.Build<PriceOption>().Create();
             var createdBillingPlanResponse = _fixture.Build<CreateBillingPlanResponse>().Create();
             var mPriceOption = _fixture.Build<ManageablePriceOption>().Create();
-            mockBillingPlanManager.Setup( m => m.CreateBillingPlan( request ) ).Returns( Task.FromResult( createdBillingPlanResponse ) );
-            mockPriceOptionManager.Setup( m => m.Create( request, createdBillingPlanResponse ) ).Returns( Task.FromResult( savedPriceOption ) );
+            mockBillingPlanManager.Setup( m => m.CreateBillingPlan( request, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( createdBillingPlanResponse ) );
+            mockPriceOptionManager.Setup( m => m.Create( request, createdBillingPlanResponse, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( savedPriceOption ) );
             mockPriceOptionMapper.Setup( m => m.MapToManageablePriceOption( savedPriceOption ) ).Returns( mPriceOption );
             // Act
-            var result = await unitUnderTest.PostPriceOption( request );
+            var result = await unitUnderTest.PostPriceOption( request, CancellationToken.None );
             var contentResult = result.Result as CreatedAtActionResult;
 
             // Assert
@@ -361,15 +362,15 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             // Arrange
             var unitUnderTest = CreatePriceOptionsController();
             var id = new Guid();
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ) ) ).Returns( Task.FromResult( default( PriceOption ) ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( PriceOption ) ) );
 
             // Act
-            var result = await unitUnderTest.DeletePriceOption( id );
+            var result = await unitUnderTest.DeletePriceOption( id, CancellationToken.None );
             var contentResult = result.Result as NotFoundResult;
 
             // Assert
             Assert.IsInstanceOf<NotFoundResult>( result.Result );
-            mockPriceOptionManager.Verify( m => m.Delete( It.IsAny<PriceOption>() ), Times.Never() );
+            mockPriceOptionManager.Verify( m => m.Delete( It.IsAny<PriceOption>(), It.IsAny<CancellationToken>() ), Times.Never() );
         }
 
         [Test]
@@ -380,10 +381,10 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var id = new Guid();
 
             var priceOption = _fixture.Build<PriceOption>().Create();
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ) ) ).Returns( Task.FromResult( priceOption ) );
-            mockPriceOptionManager.Setup( m => m.Delete( priceOption ) ).Returns( Task.CompletedTask );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( priceOption ) );
+            mockPriceOptionManager.Setup( m => m.Delete( priceOption, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
             // Act
-            var result = await unitUnderTest.DeletePriceOption( id );
+            var result = await unitUnderTest.DeletePriceOption( id, CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -411,10 +412,10 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             // Arrange
             var unitUnderTest = CreatePriceOptionsController();
             var id = new Guid();
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ) ) ).Returns( Task.FromResult( default( PriceOption ) ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( PriceOption ) ) );
 
             // Act
-            var result = await unitUnderTest.Activate( id );
+            var result = await unitUnderTest.Activate( id, CancellationToken.None );
 
             // Assert
             Assert.IsInstanceOf<NotFoundResult>( result.Result );
@@ -435,21 +436,21 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             priceOption.AdditionalGuardianPlan = null;
             priceOption.AdditionalWarriorPlan = null;
 
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ) ) ).Returns( Task.FromResult( priceOption ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( priceOption ) );
             mockBillingPlanRequestMapper.Setup( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Active ) ).Returns( basePlanRequest );
-            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest ) ).Returns( Task.FromResult( updateBasePlanResult ) );
+            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updateBasePlanResult ) );
 
             // Act
-            var result = await unitUnderTest.Activate( id );
+            var result = await unitUnderTest.Activate( id, CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
             Assert.IsInstanceOf<OkObjectResult>( contentResult );
             Assert.AreSame( priceOption, contentResult.Value );
-            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>() ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>(), It.IsAny<CancellationToken>() ), Times.Once() );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( It.IsAny<String>(), It.IsAny<String>(), It.IsAny<BillingPlanState>() ), Times.Once() );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Active ), Times.Once() );
-            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ), Times.Once() );
         }
 
         [Test]
@@ -468,25 +469,25 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var updateWarriorPlanResult = _fixture.Build<UpdatePlanResponse>().Create();
             priceOption.AdditionalGuardianPlan = null;
 
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ) ) ).Returns( Task.FromResult( priceOption ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( priceOption ) );
             mockBillingPlanRequestMapper.Setup( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Active ) ).Returns( basePlanRequest );
-            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest ) ).Returns( Task.FromResult( updateBasePlanResult ) );
+            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updateBasePlanResult ) );
             mockBillingPlanRequestMapper.Setup( m => m.CreateUpdateBillingPlanRequest( priceOption.AdditionalWarriorPlan.StripePlanId, priceOption.AdditionalWarriorPlan.StripeProductId, BillingPlanState.Active ) ).Returns( warriorPlanRequest );
-            mockStripePlanProvider.Setup( m => m.Update( warriorPlanRequest ) ).Returns( Task.FromResult( updateWarriorPlanResult ) );
+            mockStripePlanProvider.Setup( m => m.Update( warriorPlanRequest, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updateWarriorPlanResult ) );
 
             // Act
-            var result = await unitUnderTest.Activate( id );
+            var result = await unitUnderTest.Activate( id, CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
             Assert.IsInstanceOf<OkObjectResult>( result.Result );
             Assert.AreSame( priceOption, contentResult.Value );
-            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>() ), Times.Exactly( 2 ) );
+            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>(), It.IsAny<CancellationToken>() ), Times.Exactly( 2 ) );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( It.IsAny<String>(), It.IsAny<String>(), It.IsAny<BillingPlanState>() ), Times.Exactly( 2 ) );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Active ), Times.Once() );
-            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ), Times.Once() );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( priceOption.AdditionalWarriorPlan.StripePlanId, priceOption.AdditionalWarriorPlan.StripeProductId, BillingPlanState.Active ), Times.Once() );
-            mockStripePlanProvider.Verify( m => m.Update( warriorPlanRequest ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( warriorPlanRequest, It.IsAny<CancellationToken>() ), Times.Once() );
         }
 
         [Test]
@@ -505,25 +506,25 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var updateWarriorPlanResult = _fixture.Build<UpdatePlanResponse>().Create();
             priceOption.AdditionalWarriorPlan = null;
 
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ) ) ).Returns( Task.FromResult( priceOption ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( priceOption ) );
             mockBillingPlanRequestMapper.Setup( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Active ) ).Returns( basePlanRequest );
-            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest ) ).Returns( Task.FromResult( updateBasePlanResult ) );
+            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updateBasePlanResult ) );
             mockBillingPlanRequestMapper.Setup( m => m.CreateUpdateBillingPlanRequest( priceOption.AdditionalGuardianPlan.StripePlanId, priceOption.AdditionalGuardianPlan.StripeProductId, BillingPlanState.Active ) ).Returns( guardianPlanRequest );
-            mockStripePlanProvider.Setup( m => m.Update( guardianPlanRequest ) ).Returns( Task.FromResult( updateGuardianPlanResult ) );
+            mockStripePlanProvider.Setup( m => m.Update( guardianPlanRequest, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updateGuardianPlanResult ) );
 
             // Act
-            var result = await unitUnderTest.Activate( id );
+            var result = await unitUnderTest.Activate( id, CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
             Assert.IsInstanceOf<OkObjectResult>( result.Result );
             Assert.AreSame( priceOption, contentResult.Value );
-            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>() ), Times.Exactly( 2 ) );
+            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>(), It.IsAny<CancellationToken>() ), Times.Exactly( 2 ) );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( It.IsAny<String>(), It.IsAny<String>(), It.IsAny<BillingPlanState>() ), Times.Exactly( 2 ) );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Active ), Times.Once() );
-            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ), Times.Once() );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( priceOption.AdditionalGuardianPlan.StripePlanId, priceOption.AdditionalGuardianPlan.StripeProductId, BillingPlanState.Active ), Times.Once() );
-            mockStripePlanProvider.Verify( m => m.Update( guardianPlanRequest ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( guardianPlanRequest, It.IsAny<CancellationToken>() ), Times.Once() );
         }
 
         [Test]
@@ -541,21 +542,21 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             priceOption.AdditionalGuardianPlan = null;
             priceOption.AdditionalWarriorPlan = null;
 
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ) ) ).Returns( Task.FromResult( priceOption ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( priceOption ) );
             mockBillingPlanRequestMapper.Setup( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Inactive ) ).Returns( basePlanRequest );
-            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest ) ).Returns( Task.FromResult( updateBasePlanResult ) );
+            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updateBasePlanResult ) );
 
             // Act
-            var result = await unitUnderTest.Deactivate( id );
+            var result = await unitUnderTest.Deactivate( id, CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
             Assert.IsInstanceOf<OkObjectResult>( result.Result );
             Assert.AreSame( priceOption, contentResult.Value );
-            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>() ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>(), It.IsAny<CancellationToken>() ), Times.Once() );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( It.IsAny<String>(), It.IsAny<String>(), It.IsAny<BillingPlanState>() ), Times.Once() );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Inactive ), Times.Once() );
-            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ), Times.Once() );
         }
 
         [Test]
@@ -574,25 +575,25 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var updateWarriorPlanResult = _fixture.Build<UpdatePlanResponse>().Create();
             priceOption.AdditionalGuardianPlan = null;
 
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ) ) ).Returns( Task.FromResult( priceOption ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( priceOption ) );
             mockBillingPlanRequestMapper.Setup( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Inactive ) ).Returns( basePlanRequest );
-            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest ) ).Returns( Task.FromResult( updateBasePlanResult ) );
+            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updateBasePlanResult ) );
             mockBillingPlanRequestMapper.Setup( m => m.CreateUpdateBillingPlanRequest( priceOption.AdditionalWarriorPlan.StripePlanId, priceOption.AdditionalWarriorPlan.StripeProductId, BillingPlanState.Inactive ) ).Returns( warriorPlanRequest );
-            mockStripePlanProvider.Setup( m => m.Update( warriorPlanRequest ) ).Returns( Task.FromResult( updateWarriorPlanResult ) );
+            mockStripePlanProvider.Setup( m => m.Update( warriorPlanRequest, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updateWarriorPlanResult ) );
 
             // Act
-            var result = await unitUnderTest.Deactivate( id );
+            var result = await unitUnderTest.Deactivate( id, CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
             Assert.IsInstanceOf<OkObjectResult>( result.Result );
             Assert.AreSame( priceOption, contentResult.Value );
-            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>() ), Times.Exactly( 2 ) );
+            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>(), It.IsAny<CancellationToken>() ), Times.Exactly( 2 ) );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( It.IsAny<String>(), It.IsAny<String>(), It.IsAny<BillingPlanState>() ), Times.Exactly( 2 ) );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Inactive ), Times.Once() );
-            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ), Times.Once() );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( priceOption.AdditionalWarriorPlan.StripePlanId, priceOption.AdditionalWarriorPlan.StripeProductId, BillingPlanState.Inactive ), Times.Once() );
-            mockStripePlanProvider.Verify( m => m.Update( warriorPlanRequest ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( warriorPlanRequest, It.IsAny<CancellationToken>() ), Times.Once() );
         }
 
         [Test]
@@ -611,25 +612,25 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var updateWarriorPlanResult = _fixture.Build<UpdatePlanResponse>().Create();
             priceOption.AdditionalWarriorPlan = null;
 
-            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ) ) ).Returns( Task.FromResult( priceOption ) );
+            mockPriceOptionManager.Setup( m => m.GetPriceOption( GuidParameterEqualToId( id.ToString() ), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( priceOption ) );
             mockBillingPlanRequestMapper.Setup( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Inactive ) ).Returns( basePlanRequest );
-            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest ) ).Returns( Task.FromResult( updateBasePlanResult ) );
+            mockStripePlanProvider.Setup( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updateBasePlanResult ) );
             mockBillingPlanRequestMapper.Setup( m => m.CreateUpdateBillingPlanRequest( priceOption.AdditionalGuardianPlan.StripePlanId, priceOption.AdditionalGuardianPlan.StripeProductId, BillingPlanState.Inactive ) ).Returns( guardianPlanRequest );
-            mockStripePlanProvider.Setup( m => m.Update( guardianPlanRequest ) ).Returns( Task.FromResult( updateGuardianPlanResult ) );
+            mockStripePlanProvider.Setup( m => m.Update( guardianPlanRequest, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updateGuardianPlanResult ) );
 
             // Act
-            var result = await unitUnderTest.Deactivate( id );
+            var result = await unitUnderTest.Deactivate( id, CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
             Assert.IsInstanceOf<OkObjectResult>( result.Result );
             Assert.AreSame( priceOption, contentResult.Value );
-            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>() ), Times.Exactly( 2 ) );
+            mockStripePlanProvider.Verify( m => m.Update( It.IsAny<UpdateBillingPlanRequest>(), It.IsAny<CancellationToken>() ), Times.Exactly( 2 ) );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( It.IsAny<String>(), It.IsAny<String>(), It.IsAny<BillingPlanState>() ), Times.Exactly( 2 ) );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( priceOption.StripePlanId, priceOption.StripeProductId, BillingPlanState.Inactive ), Times.Once() );
-            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( basePlanRequest, It.IsAny<CancellationToken>() ), Times.Once() );
             mockBillingPlanRequestMapper.Verify( m => m.CreateUpdateBillingPlanRequest( priceOption.AdditionalGuardianPlan.StripePlanId, priceOption.AdditionalGuardianPlan.StripeProductId, BillingPlanState.Inactive ), Times.Once() );
-            mockStripePlanProvider.Verify( m => m.Update( guardianPlanRequest ), Times.Once() );
+            mockStripePlanProvider.Verify( m => m.Update( guardianPlanRequest, It.IsAny<CancellationToken>() ), Times.Once() );
         }
 
         private static Guid GuidParameterEqualToId( string id )

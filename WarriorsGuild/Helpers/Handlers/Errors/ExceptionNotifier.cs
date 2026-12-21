@@ -5,7 +5,7 @@ namespace WarriorsGuild.Helpers.Handlers.Errors
 {
     public interface IExceptionNotifier
     {
-        Task NotifyAsync( HttpContext httpContext, Exception exception, string path, string recipient, string requestId );
+        Task NotifyAsync( HttpContext httpContext, Exception exception, string path, string recipient, string requestId, CancellationToken cancellationToken );
     }
 
     public class ExceptionNotifier : IExceptionNotifier
@@ -26,7 +26,7 @@ namespace WarriorsGuild.Helpers.Handlers.Errors
             _logger = logger;
         }
 
-        public async Task NotifyAsync( HttpContext httpContext, Exception exception, string path, string recipient, string requestId )
+        public async Task NotifyAsync( HttpContext httpContext, Exception exception, string path, string recipient, string requestId, CancellationToken cancellationToken )
         {
             _logger.LogError( exception, "Unhandled exception processing {Path}", path );
 
@@ -42,9 +42,9 @@ namespace WarriorsGuild.Helpers.Handlers.Errors
 
 UserId: {httpContext.User.FindFirstValue( claimType: "sub" )}
 RequestId: {requestId}";
-                message.HtmlBody = await emailProvider.RenderEmailViewToStringAsync( EmailView.Generic, message.TextBody );
+                message.HtmlBody = await emailProvider.RenderEmailViewToStringAsync( EmailView.Generic, message.TextBody, cancellationToken );
 
-                await emailProvider.SendAsync( message );
+                await emailProvider.SendAsync( message, cancellationToken );
             }
             catch ( Exception notifyEx )
             {

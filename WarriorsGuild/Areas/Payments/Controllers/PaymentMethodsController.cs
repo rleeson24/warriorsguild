@@ -40,28 +40,28 @@ namespace WarriorsGuild.Areas.Payments.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<PaymentMethodViewModel>> Get()
+        public async Task<ActionResult<PaymentMethodViewModel>> Get( CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
             var user = await UserManager.FindByIdAsync( myUserId.ToString() );
             var viewModel = new PaymentMethodViewModel();
             if ( !String.IsNullOrEmpty( user?.StripeCustomerId ) )
             {
-                var paymentMethodsForUser = await CustomerMgr.GetPaymentMethods( user.StripeCustomerId );
+                var paymentMethodsForUser = await CustomerMgr.GetPaymentMethods( user.StripeCustomerId, cancellationToken );
                 viewModel.PaymentMethods = paymentMethodsForUser.Select( p => MapToViewModel( p ) ).ToArray();
             }
             return Ok( viewModel );
         }
 
         [HttpGet( "{id}" )]
-        public async Task<ActionResult<PaymentMethodViewModelItem>> Get( string id )
+        public async Task<ActionResult<PaymentMethodViewModelItem>> Get( string id, CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
             var user = await UserManager.FindByIdAsync( myUserId.ToString() );
             PaymentMethodViewModelItem vm = null;
             if ( !String.IsNullOrEmpty( user?.StripeCustomerId ) )
             {
-                var paymentMethodsForUser = await CustomerMgr.GetPaymentMethods( user.StripeCustomerId );
+                var paymentMethodsForUser = await CustomerMgr.GetPaymentMethods( user.StripeCustomerId, cancellationToken );
                 vm = MapToViewModel( paymentMethodsForUser.Where( p => p.Id == id ).FirstOrDefault() );
             }
             return Ok( vm );
@@ -69,13 +69,13 @@ namespace WarriorsGuild.Areas.Payments.Controllers
 
         [HttpPost]
         [Authorize( Roles = "Admin, Guardian" )]
-        public async Task<ActionResult<Product>> Post( string token )
+        public async Task<ActionResult<Product>> Post( string token, CancellationToken cancellationToken )
         {
             try
             {
                 var myUserId = _userProvider.GetMyUserId( User );
                 var user = await UserManager.FindByIdAsync( myUserId.ToString() );
-                var result = await CustomerMgr.AddPaymentMethod( user, token, UserManager );
+                var result = await CustomerMgr.AddPaymentMethod( user, token, UserManager, cancellationToken );
                 return Ok( MapToViewModel( result ) );
             }
             catch ( StripeException ex )
@@ -85,13 +85,13 @@ namespace WarriorsGuild.Areas.Payments.Controllers
         }
 
         [HttpDelete]
-        public async Task<ActionResult<Product>> Delete( string id )
+        public async Task<ActionResult<Product>> Delete( string id, CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
             var user = await UserManager.FindByIdAsync( myUserId.ToString() );
             if ( !String.IsNullOrEmpty( user.StripeCustomerId ) )
             {
-                var paymentMethodsForUser = await CustomerMgr.GetPaymentMethods( user.StripeCustomerId );
+                var paymentMethodsForUser = await CustomerMgr.GetPaymentMethods( user.StripeCustomerId, cancellationToken );
                 if ( paymentMethodsForUser.Count() == 0 )
                 {
                     return NotFound();
@@ -102,7 +102,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
                 }
                 else
                 {
-                    await CustomerMgr.DeletePaymentMethod( user.StripeCustomerId, id );
+                    await CustomerMgr.DeletePaymentMethod( user.StripeCustomerId, id, cancellationToken );
                 }
                 return Ok();
             }
@@ -113,13 +113,13 @@ namespace WarriorsGuild.Areas.Payments.Controllers
         }
 
         [HttpPut( "{id}" )]
-        public async Task<ActionResult<Product>> MakeDefault( string id )
+        public async Task<ActionResult<Product>> MakeDefault( string id, CancellationToken cancellationToken )
         {
             try
             {
                 var myUserId = _userProvider.GetMyUserId( User );
                 var user = await UserManager.FindByIdAsync( myUserId.ToString() );
-                await CustomerMgr.SetDefaultPaymentMethod( user.StripeCustomerId, id );
+                await CustomerMgr.SetDefaultPaymentMethod( user.StripeCustomerId, id, cancellationToken );
                 return Ok();
             }
             catch ( StripeException ex )

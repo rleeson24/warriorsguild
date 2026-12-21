@@ -5,10 +5,10 @@ namespace WarriorsGuild.Providers.Payments
 {
     public interface IStripeCustomerProvider
     {
-        Task<IEnumerable<PaymentMethodBase>> GetPaymentMethodsAsync( string customerId );
-        Task DeletePaymentMethod( string stripeCustomerId, string id );
-        Task<CardPaymentMethod> AddPaymentMethodAsync( string stripeCustomerId, string tokenId );
-        Task SetDefaultPaymentMethodAsync( string stripeCustomerId, string paymentSourceId );
-        Task<Tuple<String, PaymentMethodBase>> CreateAsync( string tokenId, string emailAddress );
+        Task<IEnumerable<PaymentMethodBase>> GetPaymentMethodsAsync( string customerId, CancellationToken cancellationToken );
+        Task DeletePaymentMethod( string stripeCustomerId, string id, CancellationToken cancellationToken );
+        Task<CardPaymentMethod> AddPaymentMethodAsync( string stripeCustomerId, string tokenId, CancellationToken cancellationToken );
+        Task SetDefaultPaymentMethodAsync( string stripeCustomerId, string paymentSourceId, CancellationToken cancellationToken );
+        Task<Tuple<String, PaymentMethodBase>> CreateAsync( string tokenId, string emailAddress, CancellationToken cancellationToken );
     }
 }

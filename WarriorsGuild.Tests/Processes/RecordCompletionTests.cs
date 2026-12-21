@@ -12,6 +12,7 @@ using WarriorsGuild.Helpers.Utilities.Files;
 using WarriorsGuild.Ranks;
 using WarriorsGuild.Ranks.Models.Status;
 using WarriorsGuild.Storage.Models;
+using System.Threading;
 
 namespace WarriorsGuild.Tests.Processes
 {
@@ -69,10 +70,10 @@ namespace WarriorsGuild.Tests.Processes
                 Error = String.Empty,
                 Success = true
             };
-            mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankToUpdate.RankId, rankToUpdate.RankRequirementId ) ).Returns( Task.FromResult( dbRequirement ) );
-            mockRankStatusProvider.Setup( m => m.RecordCompletionAsync( rankToUpdate, USER_ID ) ).ReturnsAsync( recordCompletionResponse );
+            mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankToUpdate.RankId, rankToUpdate.RankRequirementId, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( dbRequirement ) );
+            mockRankStatusProvider.Setup( m => m.RecordCompletionAsync( rankToUpdate, USER_ID, It.IsAny<CancellationToken>() ) ).ReturnsAsync( recordCompletionResponse );
 
-            var result = await recordCompletion.RecordCompletionAsync( rankToUpdate, USER_ID );
+            var result = await recordCompletion.RecordCompletionAsync( rankToUpdate, USER_ID, CancellationToken.None );
 
             Assert.AreSame( recordCompletionResponse, result );
         }
@@ -89,16 +90,16 @@ namespace WarriorsGuild.Tests.Processes
             var userIdForStatuses = Guid.NewGuid();
             var req =_fixture.Create<RankRequirement>();
             var rank =_fixture.Create<Rank>();
-            mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankId, reqId ) ).Returns( Task.FromResult( req ) );
-            mockRanksProvider.Setup( m => m.GetAsync( req.RankId ) ).Returns( Task.FromResult( rank ) );
-            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankId, userIdForStatuses ) ).Returns( Task.FromResult( false ) );
+            mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankId, reqId, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( req ) );
+            mockRanksProvider.Setup( m => m.GetAsync( req.RankId, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( rank ) );
+            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( false ) );
 
             // Act
             var result = await recordCompletion.UploadAttachmentsForRankReq(
                 rankId,
                 reqId,
                 fileData,
-                userIdForStatuses );
+                userIdForStatuses, CancellationToken.None );
 
             // Assert
             Assert.IsTrue( result.Count() == 0 );
@@ -120,14 +121,14 @@ namespace WarriorsGuild.Tests.Processes
             var req = _fixture.Create<RankRequirement>();
             var rank = _fixture.Create<Rank>();
             var attachmentGuids = new List<Guid> { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
-            mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankId, reqId ) ).Returns( Task.FromResult( req ) );
-            mockRanksProvider.Setup( m => m.GetAsync( req.RankId ) ).Returns( Task.FromResult( rank ) );
-            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankId, userIdForStatuses ) ).Returns( Task.FromResult( true ) );
-            mockRankStatusProvider.Setup( m => m.UploadProofOfCompletionAsync( It.IsAny<string>(), It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<string>() ) ).ReturnsAsync( new FileUploadResult() );
+            mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankId, reqId, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( req ) );
+            mockRanksProvider.Setup( m => m.GetAsync( req.RankId, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( rank ) );
+            mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( true ) );
+            mockRankStatusProvider.Setup( m => m.UploadProofOfCompletionAsync( It.IsAny<string>(), It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<CancellationToken>() ) ).ReturnsAsync( new FileUploadResult() );
             var guidQueue = new Queue<Guid>( attachmentGuids );
-            mockRankStatusProvider.Setup( m => m.RecordProofOfCompletionDocumentAsync( req.Id, userIdForStatuses, It.IsAny<string>(), It.IsAny<string>() ) ).Returns( () => Task.FromResult( guidQueue.Dequeue() ) );
+            mockRankStatusProvider.Setup( m => m.RecordProofOfCompletionDocumentAsync( req.Id, userIdForStatuses, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>() ) ).Returns( () => Task.FromResult( guidQueue.Dequeue() ) );
 
-            var result = await recordCompletion.UploadAttachmentsForRankReq( rankId, reqId, fileData, userIdForStatuses );
+            var result = await recordCompletion.UploadAttachmentsForRankReq( rankId, reqId, fileData, userIdForStatuses, CancellationToken.None );
 
             Assert.IsTrue( attachmentGuids.SequenceEqual( result ) );
         }

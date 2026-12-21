@@ -25,9 +25,9 @@ namespace WarriorsGuild.Areas.Payments.Controllers
 
         // POST: api/StripeWebhookMessages
         [HttpPost]
-        public async Task<IResult> PostStripeWebhookMessage()
+        public async Task<IResult> PostStripeWebhookMessage( CancellationToken cancellationToken )
         {
-            var json = await new StreamReader( Request.Body ).ReadToEndAsync();
+            var json = await new StreamReader( Request.Body ).ReadToEndAsync( cancellationToken );
 
             var signingSecret = _config.GetValue<string>("Stripe:WebhookKey");
             try
@@ -38,7 +38,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
                     signingSecret
                 );
 
-                if ( StripeWebhookMessageExists( stripeEvent.Id ) )
+                if ( await StripeWebhookMessageExists( stripeEvent.Id, cancellationToken ) )
                 {
                     return Results.Ok();
                 }
@@ -59,11 +59,11 @@ namespace WarriorsGuild.Areas.Payments.Controllers
                     var sub = stripeEvent.Data.Object as Stripe.Subscription;
                     if ( sub != null )
                     {
-                        var subscription = _dbContext.BillingAgreements.FirstOrDefault( ba => ba.StripeSubscriptionId == sub.Id );
+                        var subscription = await _dbContext.BillingAgreements.FirstOrDefaultAsync( ba => ba.StripeSubscriptionId == sub.Id, cancellationToken );
                         if ( subscription != null && subscription.NextPaymentDue > DateTime.UtcNow )
                         {
                             subscription.NextPaymentDue = DateTime.UtcNow;
-                            await _dbContext.SaveChangesAsync();
+                            await _dbContext.SaveChangesAsync( cancellationToken );
                         }
                     }
                 }
@@ -72,14 +72,14 @@ namespace WarriorsGuild.Areas.Payments.Controllers
                     var invoice = stripeEvent.Data.Object as Stripe.Invoice;
                     if ( invoice != null )
                     {
-                        var subscription = _dbContext.BillingAgreements.Include( ba => ba.PriceOption ).FirstOrDefault( ba => ba.StripeSubscriptionId == invoice.SubscriptionId );
+                        var subscription = await _dbContext.BillingAgreements.Include( ba => ba.PriceOption ).FirstOrDefaultAsync( ba => ba.StripeSubscriptionId == invoice.SubscriptionId, cancellationToken );
                         if ( subscription?.PriceOption != null )
                         {
                             subscription.LastPaid = DateTime.UtcNow;
                             subscription.NextPaymentDue = subscription.PriceOption.Frequency == Data.Models.Payments.Frequency.Monthly
                                                                 ? subscription.NextPaymentDue.AddMonths( 1 )
                                                                 : subscription.NextPaymentDue.AddYears( 1 );
-                            await _dbContext.SaveChangesAsync();
+                            await _dbContext.SaveChangesAsync( cancellationToken );
                         }
                     }
                 }
@@ -99,11 +99,11 @@ namespace WarriorsGuild.Areas.Payments.Controllers
 
                 try
                 {
-                    await _dbContext.SaveChangesAsync();
+                    await _dbContext.SaveChangesAsync( cancellationToken );
                 }
                 catch ( DbUpdateException )
                 {
-                    if ( StripeWebhookMessageExists( stripeWebhookMessage.Id ) )
+                    if ( await StripeWebhookMessageExists( stripeWebhookMessage.Id, cancellationToken ) )
                     {
                         return Results.Conflict();
                     }
@@ -124,9 +124,9 @@ namespace WarriorsGuild.Areas.Payments.Controllers
             }
         }
 
-        private bool StripeWebhookMessageExists( string? id )
+        private async Task<bool> StripeWebhookMessageExists( string? id, CancellationToken cancellationToken )
         {
-            return _dbContext.StripeWebhookMessages.Any( e => e.Id == id );
+            return await _dbContext.StripeWebhookMessages.AnyAsync( e => e.Id == id, cancellationToken );
         }
     }
 }

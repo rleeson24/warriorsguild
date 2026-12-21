@@ -22,10 +22,15 @@ namespace WarriorsGuild.Helpers.Handlers.Errors
 
         public async Task OnExceptionAsync( ExceptionContext context )
         {
+            if ( context.Exception is OperationCanceledException && context.HttpContext.RequestAborted.IsCancellationRequested )
+            {
+                return;
+            }
+
             if ( context.Exception != null )
             {
                 var requestId = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
-                await exceptionNotifier.NotifyAsync( context.HttpContext, context.Exception, context.HttpContext.Request.Path, "tech@warriorsguild.com", requestId );
+                await exceptionNotifier.NotifyAsync( context.HttpContext, context.Exception, context.HttpContext.Request.Path, "tech@warriorsguild.com", requestId, context.HttpContext.RequestAborted );
 
                 var statusCode = 500;
                 if ( context.Exception is HttpResponseException exception )

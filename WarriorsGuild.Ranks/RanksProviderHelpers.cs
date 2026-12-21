@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace WarriorsGuild.Ranks
 {
     public interface IRanksProviderHelpers
     {
-        Task<int> GetTotalCompletedPercent( Guid rankId, Guid userIdForStatuses );
-        Task<bool> AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( Guid rankId, IEnumerable<Guid> requirementIds, Guid approvalRecordUserId );
-        Task<bool> AllPreviousRanksComplete( Guid rankId, Guid userId );
+        Task<int> GetTotalCompletedPercent( Guid rankId, Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<bool> AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( Guid rankId, IEnumerable<Guid> requirementIds, Guid approvalRecordUserId, CancellationToken cancellationToken );
+        Task<bool> AllPreviousRanksComplete( Guid rankId, Guid userId, CancellationToken cancellationToken );
     }
     public class RanksProviderHelpers : IRanksProviderHelpers
     {
@@ -19,13 +20,13 @@ namespace WarriorsGuild.Ranks
             _repo = repo;
         }
 
-        public Task<int> GetTotalCompletedPercent( Guid rankId, Guid userIdForStatuses )
-            => _repo.GetTotalCompletedPercentAsync( rankId, userIdForStatuses );
+        public Task<int> GetTotalCompletedPercent( Guid rankId, Guid userIdForStatuses, CancellationToken cancellationToken )
+            => _repo.GetTotalCompletedPercentAsync( rankId, userIdForStatuses, cancellationToken );
 
-        public Task<bool> AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( Guid rankId, IEnumerable<Guid> requirementIds, Guid approvalRecordUserId )
-            => _repo.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rankId, requirementIds, approvalRecordUserId );
+        public Task<bool> AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( Guid rankId, IEnumerable<Guid> requirementIds, Guid approvalRecordUserId, CancellationToken cancellationToken )
+            => _repo.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rankId, requirementIds, approvalRecordUserId, cancellationToken );
 
-        public Task<bool> AllPreviousRanksComplete( Guid rankId, Guid userId )
-            => _repo.AllPreviousRanksCompleteAsync( rankId, userId );
+        public Task<bool> AllPreviousRanksComplete( Guid rankId, Guid userId, CancellationToken cancellationToken )
+            => _repo.AllPreviousRanksCompleteAsync( rankId, userId, cancellationToken );
     }
 }

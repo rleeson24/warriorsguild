@@ -14,15 +14,15 @@ New repository methods stage changes and do not call `SaveChangesAsync`. The pro
 
 ## Committing changes
 
-Inject `IUnitOfWork` into the provider or process and call `SaveChangesAsync()` once after the repository work. Do this for a single repository (`RanksProvider.AddAsync`) and when several repositories share the change. `IUnitOfWork` uses the same scoped context as the repositories, so one call persists every staged change.
+Inject `IUnitOfWork` into the provider or process and call `SaveChangesAsync( cancellationToken )` once after the repository work. Do this for a single repository (`RanksProvider.AddAsync`) and when several repositories share the change. `IUnitOfWork` uses the same scoped context as the repositories, so one call persists every staged change.
 
 ```csharp
-public async Task<Rank> AddAsync( CreateRankModel input )
+public async Task<Rank> AddAsync( CreateRankModel input, CancellationToken cancellationToken )
 {
-    var maxIndexInDb = await _repo.GetMaxRankIndexAsync();
+    var maxIndexInDb = await _repo.GetMaxRankIndexAsync( cancellationToken );
     var rank = _rankMapper.CreateRank( input.Description, input.Name, maxIndexInDb + 1 );
     _repo.Add( rank );
-    await _uow.SaveChangesAsync();
+    await _uow.SaveChangesAsync( cancellationToken );
     return rank;
 }
 ```
@@ -61,9 +61,9 @@ public class RanksProvider : IRanksProvider
         _repo = repo;
     }
 
-    public async Task<IEnumerable<Rank>> GetListAsync( Guid userIdForStatuses )
+    public async Task<IEnumerable<Rank>> GetListAsync( Guid userIdForStatuses, CancellationToken cancellationToken )
     {
-        return await _repo.List().ToArrayAsync();
+        return await _repo.List().ToArrayAsync( cancellationToken );
     }
 }
 ```
@@ -75,7 +75,7 @@ public class SomeProvider : ISomeProvider
 {
     private readonly IGuildDbContext _dbContext;
     public SomeProvider( IGuildDbContext dbContext ) => _dbContext = dbContext;
-    public async Task DoWork() => await _dbContext.SomeSet.ToListAsync();
+    public async Task DoWork( CancellationToken cancellationToken ) => await _dbContext.SomeSet.ToListAsync( cancellationToken );
 }
 ```
 

@@ -202,7 +202,7 @@ namespace WarriorsGuild.Tests.DataAccess.Repositories
 
             // Act
             var result = await unitUnderTest.GetUsersOnSubscriptionAsync(
-                billingAgreementId );
+                billingAgreementId, CancellationToken.None );
 
             // Assert
             Assert.True( mySubscriptions.Except( new[] { subToExclude, subToExclude2 } ).SequenceEqual( result.ToArray() ) );
@@ -220,13 +220,13 @@ namespace WarriorsGuild.Tests.DataAccess.Repositories
             userSubscriptionsSet.Setup( m => m.AddRange( It.IsAny<IEnumerable<UserSubscription>>() ) );
             mockGuildDbContext.Setup( m => m.BillingAgreements ).Returns( billingAgreementSet.Object );
             mockGuildDbContext.Setup( m => m.UserSubscriptions ).Returns( userSubscriptionsSet.Object );
-            mockGuildDbContext.Setup( m => m.SaveChangesAsync() ).ReturnsAsync( 1 );
+            mockGuildDbContext.Setup( m => m.SaveChangesAsync( It.IsAny<CancellationToken>() ) ).ReturnsAsync( 1 );
 
-            await unitUnderTest.CreateSubscription( ba, newSubscriptions );
+            await unitUnderTest.CreateSubscription( ba, newSubscriptions, CancellationToken.None );
 
             billingAgreementSet.Verify( m => m.Add( ba ), Times.Once );
             userSubscriptionsSet.Verify( m => m.AddRange( It.Is<IEnumerable<UserSubscription>>( uss => uss.SequenceEqual( newSubscriptions ) ) ), Times.Once );
-            mockGuildDbContext.Verify( m => m.SaveChangesAsync(), Times.Once );
+            mockGuildDbContext.Verify( m => m.SaveChangesAsync( It.IsAny<CancellationToken>() ), Times.Once );
         }
 
         //[Test]

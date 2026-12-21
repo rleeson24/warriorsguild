@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace WarriorsGuild.Helpers.Utilities.Files
@@ -153,13 +154,13 @@ namespace WarriorsGuild.Helpers.Utilities.Files
 
         public static async Task<byte[]> ProcessStreamedFile(
             MultipartSection section, ContentDispositionHeaderValue contentDisposition,
-            ModelStateDictionary modelState, string[] permittedExtensions, long sizeLimit )
+            ModelStateDictionary modelState, string[] permittedExtensions, long sizeLimit, CancellationToken cancellationToken )
         {
             try
             {
                 using ( var memoryStream = new MemoryStream() )
                 {
-                    await section.Body.CopyToAsync( memoryStream );
+                    await section.Body.CopyToAsync( memoryStream, cancellationToken );
 
                     // Check if the file is empty or exceeds the size limit.
                     if ( memoryStream.Length == 0 )
