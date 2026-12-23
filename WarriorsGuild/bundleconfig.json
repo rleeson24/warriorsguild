@@ -31,6 +31,7 @@
 			"wwwroot/Scripts/app/utilities/baseservice.js",
 			"wwwroot/Scripts/app/app.datamodel.js",
 			"wwwroot/Scripts/app/services/profile.service.js",
+			"wwwroot/Scripts/app/services/guardian.service.js",
 			"wwwroot/Scripts/app/app.viewmodel.js",
 			"wwwroot/Scripts/app/intro.viewmodel.js",
 			"wwwroot/Scripts/app/_run.js"
@@ -62,6 +63,7 @@
 			"wwwroot/Scripts/app/services/profile.service.js",
 			"wwwroot/Scripts/app/app.viewmodel.js",
 			"wwwroot/Scripts/app/rings.datamodels.js",
+			"wwwroot/Scripts/app/services/ring.service.js",
 			"wwwroot/Scripts/app/rings.viewmodel.js",
 			"wwwroot/Scripts/app/_run.js"
 		],
@@ -84,6 +86,7 @@
 			"wwwroot/Scripts/app/utilities/dateConversion.js",
 			"wwwroot/Scripts/app/utilities/mapperConfigurations.js",
 			"wwwroot/Scripts/app/services/cross.service.js",
+			"wwwroot/Scripts/app/services/rank.service.js",
 			"wwwroot/Scripts/app/components/crosses/cross.component.js",
 			"wwwroot/Scripts/app/components/crosses/crossday.component.js",
 			"wwwroot/Scripts/app/components/crosses/crossDayQuestion.component.js",
@@ -117,6 +120,7 @@
 			"wwwroot/Scripts/app/ranks.datamodels.js",
 			"wwwroot/Scripts/app/services/rank.service.js",
 			"wwwroot/Scripts/app/services/profile.service.js",
+			"wwwroot/Scripts/app/services/guardian.service.js",
 			"wwwroot/Scripts/app/app.viewmodel.js",
 			"wwwroot/Scripts/app/profiles.viewmodel.js",
 			"wwwroot/Scripts/app/_run.js"
@@ -349,7 +353,9 @@
 			"wwwroot/Scripts/app/rings.datamodels.js",
 			"wwwroot/Scripts/app/crosses.datamodels.js",
 			"wwwroot/Scripts/app/services/cross.service.js",
+			"wwwroot/Scripts/app/services/ring.service.js",
 			"wwwroot/Scripts/app/services/rank.service.js",
+			"wwwroot/Scripts/app/services/guardian.service.js",
 			"wwwroot/Scripts/app/guardianDashboard.viewmodel.js",
 			"wwwroot/Scripts/app/_run.js"
 		],

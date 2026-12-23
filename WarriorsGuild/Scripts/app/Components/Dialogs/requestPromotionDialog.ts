@@ -30,23 +30,21 @@
         submitForPromotion = (): void => {
             var self = this;
             $('#requestPromotionPopup').modal('hide');
-            WarriorsGuild.serviceBase.post({
-                url: `/api/rankstatus/SubmitForApproval/${self.rank().id()}`,
-                contentType: "application/json; charset=utf-8",
-                success: function () {
+            var rankService = new WarriorsGuild.RankService();
+            rankService.submitForApproval(self.rank().id(),
+                () => {
                     BootstrapAlert.success({
                         title: "Action Success!",
                         message: "Rank submitted for promotion"
                     });
                     self.onSuccess();
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Action Failed!",
                         message: "Could not submit this Rank for promotion"
                     });
-                }
-            });
+                });
         }        
     }
 }

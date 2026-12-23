@@ -33,7 +33,7 @@
 
         retrieveTemplateQuestions = (success: (parm: CrossQuestion[]) => void): void => {
             WarriorsGuild.serviceBase.get({
-                url: `${this.crossUrl}/questionsByTemplate/dayquestions`,
+                url: `${this.crossUrl}/questionsbytemplate/dayquestions`,
                 success: success
             });
         }
@@ -111,7 +111,7 @@
 
         confirmCrossDayComplete(approvalRecordId: string, success: () => void, error: (err: JQueryXHR) => void) {
             WarriorsGuild.serviceBase.post({
-                url: `${this.crossStatusUrl}/${approvalRecordId}`,
+                url: `${this.crossStatusUrl}/${approvalRecordId}/confirmcomplete`,
                 success: success,
                 error: error
             });
@@ -119,7 +119,7 @@
 
         confirmCrossComplete = (approvalRecordId: string, success: (parm: any) => void, error: (parm: any) => void): void => {
             WarriorsGuild.serviceBase.post({
-                url: `${this.crossStatusUrl}/${approvalRecordId}/confirmComplete`,
+                url: `${this.crossStatusUrl}/${approvalRecordId}/confirmcomplete`,
                 success: success,
                 error: error
             });
@@ -127,7 +127,7 @@
 
         confirmCrossCheckpointComplete = (approvalRecordId: string, success: (parm: any) => void, error: (parm: any) => void): void => {
             WarriorsGuild.serviceBase.post({
-                url: `${this.crossStatusUrl}/${approvalRecordId}/confirmComplete`,
+                url: `${this.crossStatusUrl}/${approvalRecordId}/confirmcomplete`,
                 success: success,
                 error: error
             });
@@ -144,6 +144,14 @@
         getPendingApprovals = (crossId: string, success: (parm: PendingCrossApproval[]) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.crossStatusUrl}/pendingapprovalsbycross/${crossId}`,
+                success: success,
+                error: error
+            });
+        }
+
+        getPendingApprovalsForUser = (userId: string, success: (parm: PendingCrossApproval[]) => void, error: (parm: JQueryXHR) => void): void => {
+            WarriorsGuild.serviceBase.get({
+                url: `${this.crossStatusUrl}/pendingapprovals/${userId}`,
                 success: success,
                 error: error
             });
@@ -181,6 +189,22 @@
             });
         }
 
+        getActivePinnedCrosses = (success: (parm: PinnedCross[]) => void, error: (parm: JQueryXHR) => void) => {
+            WarriorsGuild.serviceBase.get({
+                url: `${this.crossUrl}/pinned/active`,
+                success: success,
+                error: error
+            });
+        }
+
+        getPinnedCrossesForUser = (warriorId: string, success: (parm: Cross[]) => void, error: (parm: JQueryXHR) => void) => {
+            WarriorsGuild.serviceBase.get({
+                url: `${this.crossUrl}/byuser/${warriorId}/pinned`,
+                success: success,
+                error: error
+            });
+        }
+
         pinCross(crossId: string, success: (ring: Cross) => void, error: (err: any) => void) {
             WarriorsGuild.serviceBase.post({
                 url: `${this.crossUrl}/pin/${crossId}`,
@@ -201,7 +225,7 @@
             WarriorsGuild.serviceBase.post({
                 async: false,
                 timeout: 5000,
-                url: `${this.crossUrl}/Order`,
+                url: `${this.crossUrl}/order`,
                 data: ko.toJSON(crossOrder),
                 error: error,
                 success: success
@@ -209,3 +233,5 @@
         }
 	}
 }
+(function __wgMerge__(g: any, ns: any) { g.WarriorsGuild = g.WarriorsGuild || {}; for (var k in ns) g.WarriorsGuild[k] = (ns as any)[k]; })(typeof globalThis !== 'undefined' ? globalThis : window, WarriorsGuild);
+export {};

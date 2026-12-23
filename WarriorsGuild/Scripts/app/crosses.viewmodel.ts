@@ -1,9 +1,4 @@
 declare var crossUrls: {
-    crossesUrl: string;
-    crossStatusUrl: string;
-    publicCrossUrl: string;
-    detailUrl: string;
-    recordCompletion: string;
     imageUploadBaseUrl: string;
     imageBaseUrl: string;
     uploadGuideUrl: string;
@@ -25,8 +20,6 @@ namespace WarriorsGuild {
         PreviewMode: KnockoutObservable<boolean>;
 
         dataModel: {
-            CrossesUrl: string;
-            crossDetailUrl: string;
             imageUploadUrl: string;
             imageBaseUrl: string;
             Crosses: KnockoutObservableArray<ObservableCross>;
@@ -46,8 +39,6 @@ namespace WarriorsGuild {
             this.crossService = new WarriorsGuild.CrossService();
             var self = this;
             this.dataModel = {
-                CrossesUrl: crossUrls.crossesUrl,
-                crossDetailUrl: crossUrls.detailUrl,
                 Crosses: ko.observableArray<ObservableCross>(),
                 Name: ko.observable(''),
                 Description: ko.observable(''),

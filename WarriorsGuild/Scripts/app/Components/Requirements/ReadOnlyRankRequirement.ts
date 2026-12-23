@@ -36,19 +36,17 @@
         requireAttachment = ko.computed(() => this.requirement.requireAttachment());
 
         downloadProofOfCompletionFile = (data: any): void => {
-            WarriorsGuild.serviceBase.get({
-                url: `/api/rankstatus/ProofOfCompletion/OneUseFileKey/${data.id}`,
-                contentType: "application/json; charset=utf-8",
-                success: function (oneTimeAccessToken: string) {
-                    window.open(`/api/rankstatus/ProofOfCompletion}/${oneTimeAccessToken}`);
+            var rankService = new WarriorsGuild.RankService();
+            rankService.getProofOfCompletionKey(data.id,
+                (oneTimeAccessToken: string) => {
+                    rankService.openProofOfCompletionFile(oneTimeAccessToken);
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Action Failed!",
                         message: "Could not download the attachment" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
-                }
-            });
+                });
         }
     }
 }

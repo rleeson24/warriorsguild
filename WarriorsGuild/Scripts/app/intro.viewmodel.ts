@@ -61,24 +61,18 @@
         confirmVideoWatched = (): void => {
             var self = this;
             (<HTMLButtonElement>document.getElementById('btnContinue')).disabled = true;
-            $.ajax({
-                method: 'post',
-                url: `/api/guardian/confirmVideoWatched`,
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function () {
+            var guardianService = new WarriorsGuild.GuardianService();
+            guardianService.confirmVideoWatched(
+                () => {
                     window.location.assign('/');
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     (<HTMLButtonElement>document.getElementById('btnContinue')).disabled = false;
                     BootstrapAlert.alert({
                         title: "Confirmation Failed!",
                         message: "Failed to confirm watching of video" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
-                },
-            });
+                });
         };
     }
 }

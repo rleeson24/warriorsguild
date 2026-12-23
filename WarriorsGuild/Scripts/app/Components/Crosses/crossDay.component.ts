@@ -4,7 +4,7 @@
         crossDay: WarriorsGuild.ObservableCrossDay;
         hasActiveSubscription: boolean;
         userIsWarrior: boolean;
-        baseUrl: string = '/api/crossStatus';
+        crossService: CrossService;
         currentDay: KnockoutComputed<ObservableCrossDay | null>
         lastDayCompleted: KnockoutComputed<ObservableCrossDay | null>
         nextDayToComplete: KnockoutComputed<ObservableCrossDay | null>
@@ -27,6 +27,7 @@
             this.userIsWarrior = params.userIsWarrior;
             this.pendingApproval = params.pendingApproval;
             this.answersSavedCallback = params.answersSavedCallback;
+            this.crossService = new WarriorsGuild.CrossService();
             this.isCollapsed(this.crossDay.warriorCompleted());
             this.showEntryField = ko.computed(() => {
                 return this.crossDay && (!this.crossDay.warriorCompleted() || this.crossDay.editing()) && this.hasActiveSubscription
@@ -73,23 +74,19 @@
                 if (value.id !== '') objToSave['Id'] = value.id;
                 answersToSave.push(objToSave);
             });
-            WarriorsGuild.serviceBase.put({
-                url: this.baseUrl + `/${self.cross().id()}/day/${this.crossDay.id}/answers`,
-                data: ko.toJSON(answersToSave),
-                contentType: "application/json; charset=utf-8",
-                success: function (data: Cross) {
+            this.crossService.savePassageAnswers(self.cross().id(), this.crossDay.id, answersToSave,
+                (data: Cross) => {
                     BootstrapAlert.success({
                         title: "Save Success!",
                         message: "Your answers have been saved"
                     });
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Save Failed!",
                         message: "Your answers could not be saved" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
-                }
-            });
+                });
         }
 
         completeDay = (): void => {
@@ -101,14 +98,12 @@
                 if (value.id !== '') objToSave['Id'] = value.id;
                 answersToSave.push(objToSave);
             });
-            WarriorsGuild.serviceBase.post({
-                url: `${this.baseUrl}/${self.cross().id()}/day/${this.crossDay.id}/complete`,
-                data: ko.toJSON(answersToSave),
-                contentType: "application/json; charset=utf-8",
-                success: function (result) {
+            this.crossService.completeCrossDay(self.cross().id(), this.crossDay.id, answersToSave,
+                () => {
                     self.crossDay.completedAt(new Date());
+                    var pendingApproval = null;
                     if (self.crossDay.isCheckpoint()) {
-                        var pendingApproval = new WarriorsGuild.PendingCrossApproval();
+                        pendingApproval = new WarriorsGuild.PendingCrossApproval();
                         pendingApproval.dayId = self.crossDay.id;
                     }
                     self.answersSavedCallback(pendingApproval);
@@ -118,13 +113,12 @@
                         message: "The day has been completed"
                     });
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Save Failed!",
                         message: "The day could not be completed" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
-                }
-            });
+                });
         }
 
         returnDay = (data: ObservableCrossDay): void => {

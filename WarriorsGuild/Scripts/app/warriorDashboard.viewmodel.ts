@@ -1,10 +1,6 @@
 declare var warriorDashboardViewModel: {
     readOnly: boolean;
     profileId: string;
-    getCurrentAndWorkingRank: string;
-    getPendingApproval: string;
-    markAsComplete: string;
-    rankImageBase: string;
     fullName: string;
     avatarSrc: string;
     favoriteVerse: string;
@@ -13,11 +9,6 @@ declare var warriorDashboardViewModel: {
     favoriteMovie: string;
     imageUploaded: Date;
     currentAndWorkingRank: WarriorsGuild.MyRankViewModel;
-    ranksUrl: string;
-    rankStatusUrl: string;
-    ringStatusUrl: string;
-    crossStatusUrl: string;
-    crossUrl: string;
     proofOfCompletionUrl: string;
 };
 
@@ -51,10 +42,17 @@ namespace WarriorsGuild {
         RetrievingPinnedRingsError: KnockoutObservable<boolean>;
         profileId: KnockoutObservable<string> = ko.observable<string>(null);
         rankService: RankService;
+        ringService: RingService;
+        crossService: CrossService;
         constructor(app: WarriorsGuild.AppViewModel, dataModel) {
             var self = this;
             self.app = app;
             this.rankService = new WarriorsGuild.RankService();
+            this.ringService = new WarriorsGuild.RingService();
+            this.crossService = new WarriorsGuild.CrossService();
+            if (warriorDashboardViewModel.profileId) {
+                this.profileId(warriorDashboardViewModel.profileId);
+            }
             this.dataModel = {
                 BlogEntries: ko.observableArray([]),
                 CompletedRank: ko.observable<ObservableRank>(new WarriorsGuild.ObservableRank()),
@@ -122,21 +120,14 @@ namespace WarriorsGuild {
             self.RetrievingRank(true);
             self.RetrievingPinnedRings(true);
             self.RetrievingPinnedCrosses(true);
-            //Make a call to the protected Web API by passing in a Bearer Authorization Header
-            $.ajax({
-                method: 'get',
-                url: warriorDashboardViewModel.getPendingApproval,
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function (data: PendingRankApproval) {
+            this.rankService.getPendingApprovalForUser(this.viewedUserId(),
+                (data: PendingRankApproval) => {
                     if (data != null) {
                         data.hasImage = data.rankImageUploaded != null;
                     }
                     self.dataModel.PendingRankApproval(data);
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     var errMessage = WarriorsGuild.ParseResponseError(err);
                     if (errMessage > '') {
                         BootstrapAlert.alert({
@@ -150,17 +141,10 @@ namespace WarriorsGuild {
                             message: "A problem has been occurred attempting to retrieve rank approval"
                         });
                     }
-                }
-            });
+                });
             this.getWorkingAndCompletedRank();
-            $.ajax({
-                method: 'get',
-                url: '/api/rings/pinned/active',
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function (data: PinnedRing[]) {
+            this.ringService.getActivePinnedRings(
+                (data: PinnedRing[]) => {
                     $.each(data, function (i, r) {
                         let m = new WarriorsGuild.MinimumRingDetail();
                         m.hasImage = r.imageUploaded !== null;
@@ -173,7 +157,7 @@ namespace WarriorsGuild {
                     });
                     self.RetrievingPinnedRings(false);
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     self.RetrievingPinnedRings(false);
                     var errMessage = WarriorsGuild.ParseResponseError(err);
                     if (errMessage > '') {
@@ -188,16 +172,9 @@ namespace WarriorsGuild {
                             message: "A problem has been occurred retrieving Pinned Rings"
                         });
                     }
-                }
-            });
-            $.ajax({
-                method: 'get',
-                url: '/api/rings/completed',
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function (data: Ring[]) {
+                });
+            this.ringService.getCompletedRings(
+                (data: Ring[]) => {
                     var silver = 'Silver', gold = 'Gold', platinum = 'Platinum';
                     $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
                         var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
@@ -214,7 +191,7 @@ namespace WarriorsGuild {
                         }
                     });
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     self.RetrievingPinnedRings(false);
                     var errMessage = WarriorsGuild.ParseResponseError(err);
                     if (errMessage > '') {
@@ -229,16 +206,9 @@ namespace WarriorsGuild {
                             message: "A problem has been occurred retrieving completed rings"
                         });
                     }
-                }
-            });
-            $.ajax({
-                method: 'get',
-                url: '/api/crosses/pinned/active',
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function (data: PinnedCross[]) {
+                });
+            this.crossService.getActivePinnedCrosses(
+                (data: PinnedCross[]) => {
                     $.each(data, function (i, c) {
                         let m = new WarriorsGuild.MinimumCrossDetail();
                         m.hasImage = c.cross.imageUploaded !== null;
@@ -251,7 +221,7 @@ namespace WarriorsGuild {
                     });
                     self.RetrievingPinnedCrosses(false);
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     self.RetrievingPinnedCrosses(false);
                     var errMessage = WarriorsGuild.ParseResponseError(err);
                     if (errMessage > '') {
@@ -266,22 +236,15 @@ namespace WarriorsGuild {
                             message: "A problem has been occurred retrieving Pinned Crosses"
                         });
                     }
-                }
-            });
-            $.ajax({
-                method: 'get',
-                url: '/api/crosses/completed',
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function (data: Cross[]) {
+                });
+            this.crossService.getCompletedCrosses(
+                (data: Cross[]) => {
                     $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
                         var oCross = <ObservableCross><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Cross>><any>new WarriorsGuild.ObservableCross());
                         self.dataModel.CompletedCrosses.push(oCross);
                     });
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     var errMessage = WarriorsGuild.ParseResponseError(err);
                     if (errMessage > '') {
                         BootstrapAlert.alert({
@@ -295,24 +258,21 @@ namespace WarriorsGuild {
                             message: "A problem has been occurred retrieving completed crosses"
                         });
                     }
-                }
-            });
+                });
         };
+
+        viewedUserId = (): string => {
+            return this.profileId() || warriorDashboardViewModel.profileId;
+        }
 
         getWorkingAndCompletedRank = (): void => {
             var self = this;
-            $.ajax({
-                method: 'get',
-                url: warriorDashboardViewModel.getCurrentAndWorkingRank,
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function (data: MyRankViewModel) {
+            this.rankService.getCurrentAndWorkingRankForUser(this.viewedUserId(),
+                (data: MyRankViewModel) => {
                     self.RetrievingRank(false);
                     self.setCurrentAndWorkingRanks(data);
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     self.RetrievingRank(false);
                     var errMessage = WarriorsGuild.ParseResponseError(err);
                     if (errMessage > '') {
@@ -327,8 +287,7 @@ namespace WarriorsGuild {
                             message: "A problem has been occurred attempting to retrieve your rank"
                         });
                     }
-                }
-            });
+                });
         }
 
         setCurrentAndWorkingRanks = (data: MyRankViewModel): void => {
@@ -459,14 +418,8 @@ namespace WarriorsGuild {
             self.dataModel.silverRingOptions.removeAll();
             self.dataModel.goldRingOptions.removeAll();
             self.dataModel.platinumRingOptions.removeAll();
-            $.ajax({
-                method: 'get',
-                url: warriorDashboardViewModel.ringStatusUrl + '/unassigned',
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function (data: MinimumRingDetail[]) {
+            this.ringService.getUnassignedRings(
+                (data: MinimumRingDetail[]) => {
                     $.each(data, (i, val) => {
                         switch (val.type) {
                             case "Silver":
@@ -481,38 +434,29 @@ namespace WarriorsGuild {
                         }
                     });
                 },
-                error: function (err) {
+                (err) => {
                     BootstrapAlert.alert({
                         title: "Unassigned Rings Retrieval Failed!",
                         message: "Could not retrieve unassigned rings"
                     });
-                    //self.actionFailureMessage( 'The Ring could not be saved' );
-                }
-            });
+                });
         }
 
         retrieveUnassignedCrosses = (): void => {
             var self = this;
             self.dataModel.crossOptions.removeAll();
-            $.ajax({
-                method: 'get',
-                url: warriorDashboardViewModel.crossUrl + '/unassigned',
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function (data: MinimumCrossDetail[]) {
+            this.crossService.getUnassignedCrosses(
+                (data: MinimumCrossDetail[]) => {
                     $.each(data, (i, val) => {
                         self.dataModel.crossOptions.push(val);
                     });
                 },
-                error: function (err) {
+                (err) => {
                     BootstrapAlert.alert({
                         title: "Unassigned Crosses Retrieval Failed!",
                         message: "Could not retrieve unassigned crosses"
                     });
-                }
-            });
+                });
         }
 
         nullableDate(dateString: string): Date {
@@ -521,14 +465,8 @@ namespace WarriorsGuild {
 
         retrieveApprovalStatus = (rank: ObservableRank): void => {
             var self = this;
-            $.ajax({
-                method: 'get',
-                url: warriorDashboardViewModel.rankStatusUrl + '/approvalsForRank/' + rank.id(),
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function (data: PendingRankApproval[]) {
+            this.rankService.getPendingApprovals(rank.id(),
+                (data: PendingRankApproval[]) => {
                     data = data.sort((a, b) => b.warriorCompletedTs.localeCompare(a.warriorCompletedTs));
                     let pendingApproval = data.filter(a => a.returnedTs == null && a.guardianApprovedTs == null);
                     if (pendingApproval.length) {
@@ -550,14 +488,12 @@ namespace WarriorsGuild {
                         rank.returnReason(rejectedApproval.returnReason);
                     }
                 },
-                error: function (err) {
+                (err) => {
                     BootstrapAlert.alert({
                         title: "Requirement Retrieval Failed!",
                         message: "Could not retrieve requirements"
                     });
-                    //self.actionFailureMessage( 'The Ring could not be saved' );
-                }
-            });
+                });
         }
 
         markAsComplete = (data: ObservableRankRequirement): void => {
@@ -656,37 +592,23 @@ namespace WarriorsGuild {
 
         downloadProofOfCompletionFile = (data: any): void => {
             var self = this;
-            $.ajax({
-                method: 'get',
-                url: warriorDashboardViewModel.proofOfCompletionUrl + '/OneUseFileKey/' + data.id(),
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
+            this.rankService.getProofOfCompletionKey(data.id(),
+                (oneTimeAccessToken: string) => {
+                    self.rankService.openProofOfCompletionFile(oneTimeAccessToken);
                 },
-                success: function (oneTimeAccessToken: string) {
-                    window.open(`${warriorDashboardViewModel.proofOfCompletionUrl}/${oneTimeAccessToken}`);
-                },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Action Failed!",
                         message: "Could not download the attachment" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
-                }
-            });
+                });
         }
 
 
         revertCompletion = (data: ObservableRankRequirement): void => {
             var self = this;
-            $.ajax({
-                method: 'delete',
-                url: warriorDashboardViewModel.rankStatusUrl,
-                data: ko.toJSON({ RankRequirementId: data.id, RankId: data.rankId }),
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function (rank: Rank) {
+            this.rankService.revertCompletion(data.rankId, data.id,
+                (rank: Rank) => {
                     BootstrapAlert.success({
                         title: "Action Success!",
                         message: "The requirement has been marked as incomplete"
@@ -698,13 +620,12 @@ namespace WarriorsGuild {
                     data.attachments.removeAll();
                     data.warriorCompletedTs(null);
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Action Failed!",
                         message: "Could not mark the given requirement as incomplete"
                     });
-                }
-            });
+                });
         }
 
         rankForPromotion: ObservableRank = null;
@@ -716,66 +637,46 @@ namespace WarriorsGuild {
         submitForPromotion = (): void => {
             var self = this;
             $('#requestPromotionPopup').modal('hide');
-            $.ajax({
-                method: 'post',
-                url: warriorDashboardViewModel.rankStatusUrl + '/SubmitForApproval/' + self.rankForPromotion.id(),
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function (rank: Rank) {
+            this.rankService.submitForApproval(self.rankForPromotion.id(),
+                (rank: Rank) => {
                     BootstrapAlert.success({
                         title: "Action Success!",
                         message: "Rank submitted for promotion"
                     });
                     self.getWorkingAndCompletedRank();
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Action Failed!",
                         message: "Could not submit this Rank for promotion"
                     });
-                }
-            });
+                });
         }
 
         recallRequestForPromotion = (data: ObservableRank): void => {
             var self = this;
-            $.ajax({
-                method: 'post',
-                url: warriorDashboardViewModel.rankStatusUrl + '/' + data.approvalRecordId() + '/return',
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function () {
+            this.rankService.recallRequest(data.approvalRecordId(),
+                () => {
                     self.getWorkingAndCompletedRank();
                     BootstrapAlert.success({
                         title: "Save Success!",
                         message: "This rank has been recalled"
                     });
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Save Failed!",
                         message: "The rank could not be recalled" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
-                }
-            });
+                });
         }
 
         returnCross = (data: ObservableCross): void => {
             var self = this;
             if (!data.warriorCompleted())
                 return;
-            $.ajax({
-                method: 'post',
-                url: `${warriorDashboardViewModel.crossStatusUrl}${data.id()}/return?reason=test`,
-                contentType: "application/json; charset=utf-8",
-                headers: {
-                    'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-                },
-                success: function () {
+            this.crossService.returnCross(data.id(),
+                () => {
                     data.completedAt(null);
                     self.dataModel.PendingCrossApprovals.removeAll();
                     BootstrapAlert.success({
@@ -783,13 +684,12 @@ namespace WarriorsGuild {
                         message: "This cross has been returned"
                     });
                 },
-                error: function (err: JQueryXHR) {
+                (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Save Failed!",
                         message: "The cross could not be returned" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
-                }
-            });
+                });
         }
 
         CreateObservableRankRequirement = (rankId: string, data: RankRequirement): ObservableRankRequirement => {

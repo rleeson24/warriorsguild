@@ -81,14 +81,9 @@ namespace WarriorsGuild {
 		}
 		registerNewUser = (): void => {
 			var self = this;
-			$.ajax( {
-				method: 'get',
-				url: '/api/guardian/CanAddWarrior',
-				contentType: "application/json; charset=utf-8",
-				headers: {
-					'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-				},
-				success: function ( data: Boolean ) {
+			var guardianService = new WarriorsGuild.GuardianService();
+			guardianService.canAddWarrior(
+				( data: Boolean ) => {
 					if ( data ) {
 						window.location.assign( self.dataModel.RegistrationUrl );
 					}
@@ -99,13 +94,12 @@ namespace WarriorsGuild {
 						} );
 					}
 				},
-				error: function ( jqXHR ) {
+				( jqXHR ) => {
 					BootstrapAlert.alert( {
 						title: "Unexpected error",
 						message: "You must update your subscription to add additional Warriors"
 					} );
-				}
-			} );
+				} );
 		};
 	}
 	class ManageProfilesModel {

@@ -145,6 +145,7 @@
 		<None Remove="Scripts\app\rings.datamodels.ts" />
 		<None Remove="Scripts\app\rings.viewmodel.ts" />
 		<None Remove="Scripts\app\Services\cross.service.ts" />
+		<None Remove="Scripts\app\Services\guardian.service.ts" />
 		<None Remove="Scripts\app\Services\profile.service.ts" />
 		<None Remove="Scripts\app\Services\rank.service.ts" />
 		<None Remove="Scripts\app\Services\ring.service.ts" />
@@ -224,6 +225,7 @@
 		<TypeScriptCompile Include="Scripts\app\rings.datamodels.ts" />
 		<TypeScriptCompile Include="Scripts\app\rings.viewmodel.ts" />
 		<TypeScriptCompile Include="Scripts\app\Services\cross.service.ts" />
+		<TypeScriptCompile Include="Scripts\app\Services\guardian.service.ts" />
 		<TypeScriptCompile Include="Scripts\app\Services\profile.service.ts" />
 		<TypeScriptCompile Include="Scripts\app\Services\rank.service.ts" />
 		<TypeScriptCompile Include="Scripts\app\Services\ring.service.ts" />

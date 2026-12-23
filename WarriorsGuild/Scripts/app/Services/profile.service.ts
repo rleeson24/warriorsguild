@@ -11,14 +11,14 @@ namespace WarriorsGuild {
 
 		setWarriorProfile = (warriorId: string): void => {
 			WarriorsGuild.serviceBase.post({
-				url: '/api/Profile/SetActiveWarrior',
+				url: '/api/profile/setactivewarrior',
 				data: `"${warriorId}"`,
 			});
 		}
 
 		togglePreviewMode = (success: () => void, error: (err: JQueryXHR) => void): void => {
 			WarriorsGuild.serviceBase.post({
-				url: '/api/Profile/TogglePreviewMode',
+				url: '/api/profile/togglepreviewmode',
 				success: success,
 				error: error
 			});

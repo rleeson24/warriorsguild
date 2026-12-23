@@ -1,14 +1,6 @@
 declare var rankUrls: {
-	ranksUrl: string;
-	rankStatusUrl: string;
-	publicRankUrl: string;
-	detailUrl: string;
-	recordCompletion: string;
 	imageUploadBaseUrl: string;
 	imageBaseUrl: string;
-	ringStatusUrl: string;
-	crossStatusUrl: string;
-	crossUrl: string;
 	uploadGuideUrl: string;
 	downloadGuideUrl: string;
 	proofOfCompletionUrl: string;
@@ -43,10 +35,14 @@ namespace WarriorsGuild {
 			CrossDays: KnockoutObservableArray<KnockoutObservableArray<ObservableCrossDay>>;
 		};
         rankService: RankService;
+		ringService: RingService;
+		crossService: CrossService;
 		constructor(app: WarriorsGuild.AppViewModel) {
 			this.app = app;
 			var self = this;
 			this.rankService = new WarriorsGuild.RankService();
+			this.ringService = new WarriorsGuild.RingService();
+			this.crossService = new WarriorsGuild.CrossService();
 			this.dataModel = {
 				Ranks: ko.observableArray<ObservableRank>(),
 				Name: ko.observable(''),
@@ -237,14 +233,8 @@ namespace WarriorsGuild {
 			self.dataModel.silverRingOptions.removeAll();
 			self.dataModel.goldRingOptions.removeAll();
 			self.dataModel.platinumRingOptions.removeAll();
-			$.ajax({
-				method: 'get',
-				url: rankUrls.ringStatusUrl + '/unassigned',
-				contentType: "application/json; charset=utf-8",
-				headers: {
-					'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-				},
-				success: function (data: MinimumRingDetail[]) {
+			this.ringService.getUnassignedRings(
+				(data: MinimumRingDetail[]) => {
 					$.each(data, (i, val) => {
 						switch (val.type) {
 							case "Silver":
@@ -259,40 +249,31 @@ namespace WarriorsGuild {
 						}
 					});
 				},
-				error: function (err) {
+				(err) => {
 					BootstrapAlert.alert({
 						title: "Unassigned Rings Retrieval Failed!",
 						message: "Could not retrieve unassigned rings" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
-					//self.actionFailureMessage( 'The Ring could not be saved' );
-				}
-			});
+				});
 		}
 
 		retrieveUnassignedCrosses = (): void => {
 			var self = this;
 			self.dataModel.crossOptions.removeAll();
-			$.ajax({
-				method: 'get',
-				url: rankUrls.crossUrl + '/unassigned',
-				contentType: "application/json; charset=utf-8",
-				headers: {
-					'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-				},
-				success: function (data: MinimumCrossDetail[]) {
+			this.crossService.getUnassignedCrosses(
+				(data: MinimumCrossDetail[]) => {
 					$.each(data, (i, val) => {
 						let g = new WarriorsGuild.MinimumCrossDetail();
 						g = { ...g, ...val };
 						self.dataModel.crossOptions.push(g);
 					});
 				},
-				error: function (err) {
+				(err) => {
 					BootstrapAlert.alert({
 						title: "Unassigned Crosses Retrieval Failed!",
 						message: "Could not retrieve unassigned crosses" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
-				}
-			});
+				});
 		}
 
 		nullableDate(dateString: string): Date {
@@ -448,21 +429,14 @@ namespace WarriorsGuild {
 				}
 			});
 			if (cancelUpdate) return;
-			$.ajax({
-				method: 'put',
-				url: this.ranksUrl + '/' + self.rankDetail.id() + '/requirements',
-				data: ko.toJSON(requirementsToSave),
-				contentType: "application/json; charset=utf-8",
-				headers: {
-					'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-				},
-				success: function (data: Rank) {
+			this.rankService.updateRequirements(self.rankDetail.id(), requirementsToSave,
+				() => {
 					BootstrapAlert.success({
 						title: "Save Success!",
 						message: "The Rank has been saved"
 					});
 				},
-				error: function (err: JQueryXHR) {
+				(err: JQueryXHR) => {
 					var responseMsg = ``;
 					if (!err.responseText ? '' : `. ${err.responseText}` > '') {
 						responseMsg += !err.responseText ? '' : `. ${err.responseText}`;
@@ -479,8 +453,7 @@ namespace WarriorsGuild {
 						title: "Save Failed!",
 						message: "The Rank could not be saved" + (responseMsg > `` ? '. ' + responseMsg : '')
 					});
-				}
-			});
+				});
 		}
 
 		markAsComplete = (data: ObservableRankRequirement, event: JQueryEventObject): void => {
@@ -490,15 +463,8 @@ namespace WarriorsGuild {
 				if (validationMessages.length === 0) {
 					//var selectedRings = data.selectedRings().map(ring => ring.ringId);
 					//var selectedCrosses = data.selectedCrosses().map(cross => cross.crossId);
-					$.ajax({
-						method: 'post',
-						url: rankUrls.recordCompletion,
-						data: ko.toJSON({ RankRequirementId: data.id, RankId: data.rankId }), //, Rings: selectedRings, Crosses: selectedCrosses }),
-						contentType: "application/json; charset=utf-8",
-						headers: {
-							'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-						},
-						success: function (rank: Rank) {
+					this.rankService.markRequirementComplete(data.rankId, data.id,
+						(rank: Rank) => {
 							BootstrapAlert.success({
 								title: "Action Success!",
 								message: "The requirement has been marked as complete"
@@ -521,20 +487,13 @@ namespace WarriorsGuild {
 							else {
 								data.guardianReviewedTs(new Date());
 							}
-							//self.dataModel.crossOptions.remove(i => $.grep(selectedCrosses, e => { return e === i.crossId; }).length > 0);
-							//$.each(selectedRings, (i, val) => {
-							//	self.dataModel.silverRingOptions.remove(i => i.ringId === val);
-							//	self.dataModel.goldRingOptions.remove(i => i.ringId === val);
-							//	self.dataModel.platinumRingOptions.remove(i => i.ringId === val);
-							//});
 						},
-						error: function (err: JQueryXHR) {
+						(err: JQueryXHR) => {
 							BootstrapAlert.alert({
 								title: "Action Failed!",
 								message: "Could not mark the given requirement as complete" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 							});
-						}
-					});
+						});
 				}
 				else {
 					BootstrapAlert.alert({
@@ -600,15 +559,8 @@ namespace WarriorsGuild {
 
 		revertCompletion = (data: ObservableRankRequirement, saveUrl: string): void => {
 			var self = this;
-			$.ajax({
-				method: 'delete',
-				url: rankUrls.rankStatusUrl,
-				data: ko.toJSON({ RankRequirementId: data.id, RankId: data.rankId }),
-				contentType: "application/json; charset=utf-8",
-				headers: {
-					'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-				},
-				success: function (rank: Rank) {
+			this.rankService.revertCompletion(data.rankId, data.id,
+				(rank: Rank) => {
 					BootstrapAlert.success({
 						title: "Action Success!",
 						message: "The requirement has been marked as incomplete"
@@ -620,13 +572,12 @@ namespace WarriorsGuild {
 					data.attachments.removeAll();
 					data.warriorCompletedTs(null);
 				},
-				error: function (err: JQueryXHR) {
+				(err: JQueryXHR) => {
 					BootstrapAlert.alert({
 						title: "Action Failed!",
 						message: "Could not mark the given requirement as incomplete" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
-				}
-			});
+				});
 		}
 
 		completionPercentUpdatedHandler = (data: ObservableRankRequirement, percentComplete: number): void => {
@@ -641,54 +592,40 @@ namespace WarriorsGuild {
 		submitForPromotion = (data: ObservableRank): void => {
 			var self = this;
 			$('#requestPromotionPopup').modal('hide');
-			$.ajax({
-				method: 'post',
-				url: rankUrls.rankStatusUrl + '/SubmitForApproval/' + data.id(),
-				contentType: "application/json; charset=utf-8",
-				headers: {
-					'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-				},
-				success: function (rank: Rank) {
+			this.rankService.submitForApproval(data.id(),
+				(rank: Rank) => {
 					BootstrapAlert.success({
 						title: "Action Success!",
 						message: "Rank submitted for promotion"
 					});
 					self.retrieveApprovalStatus(data.id());
 				},
-				error: function (err: JQueryXHR) {
+				(err: JQueryXHR) => {
 					BootstrapAlert.alert({
 						title: "Action Failed!",
 						message: "Could not submit this Rank for promotion" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
-				}
-			});
+				});
 		}
 
 		recallRequestForPromotion = (data: ObservableRank): void => {
 			var self = this;
 			if (!data.warriorCompleted())
 				return;
-			$.ajax({
-				method: 'post',
-				url: rankUrls.rankStatusUrl + '/' + data.approvalRecordId() + '/return',
-				contentType: "application/json; charset=utf-8",
-				headers: {
-					'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
-				},
-				success: function () {
+			this.rankService.recallRequest(data.approvalRecordId(),
+				() => {
 					self.retrieveApprovalStatus(data.id());
 					BootstrapAlert.success({
 						title: "Save Success!",
 						message: "This rank has been recalled"
 					});
 				},
-				error: function (err: JQueryXHR) {
+				(err: JQueryXHR) => {
 					BootstrapAlert.alert({
 						title: "Save Failed!",
 						message: "The rank could not be recalled" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
-				}
-			});
+				});
 		}
 
 		rankToReturn: ObservableRank = null;
@@ -742,23 +679,16 @@ namespace WarriorsGuild {
 
 		downloadProofOfCompletionFile = (data: any): void => {
 			var self = this;
-			$.ajax({
-				method: 'get',
-				url: rankUrls.proofOfCompletionUrl + '/OneUseFileKey/' + data.id(),
-				contentType: "application/json; charset=utf-8",
-				headers: {
-					'Authorization': 'Bearer ' + self.app.dataModel.getAccessToken()
+			this.rankService.getProofOfCompletionKey(data.id(),
+				(oneTimeAccessToken: string) => {
+					self.rankService.openProofOfCompletionFile(oneTimeAccessToken);
 				},
-				success: function (oneTimeAccessToken: string) {
-					window.open(`${rankUrls.proofOfCompletionUrl}/${oneTimeAccessToken}`);
-				},
-				error: function (err: JQueryXHR) {
+				(err: JQueryXHR) => {
 					BootstrapAlert.alert({
 						title: "Action Failed!",
 						message: "Could not download the attachment" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
-				}
-			});
+				});
 		}
 
 		CreateObservableRequirement = (rankId: string, data: RankRequirement): ObservableRankRequirement => {

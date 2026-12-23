@@ -258,6 +258,14 @@ namespace WarriorsGuild {
 				...options
 			})
         }
+
+		delete = (options) => {
+			$.ajax({
+				method: 'delete',
+				contentType: "application/json; charset=utf-8",
+				...options
+			})
+		}
     }
 
 	export const serviceBase = new BaseService();

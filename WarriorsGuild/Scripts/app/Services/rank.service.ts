@@ -2,6 +2,7 @@ namespace WarriorsGuild {
     export class RankService {
         rankUrl: string = '/api/ranks';
         rankStatusUrl: string = '/api/rankstatus';
+        proofOfCompletionUrl: string = '/api/rankstatus/proofofcompletion';
 
         getRanks = (success: (parm: Rank[]) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
@@ -14,7 +15,7 @@ namespace WarriorsGuild {
 
         getPublicRank = (success: (parm: Rank) => void, error: (parm: JQueryXHR) => void) => {
             WarriorsGuild.serviceBase.get({
-                url: rankUrls.publicRankUrl,
+                url: `${this.rankUrl}/public`,
                 contentType: "application/json; charset=utf-8",
                 success: success,
                 error: error
@@ -28,7 +29,16 @@ namespace WarriorsGuild {
                 success: success,
                 error: error
             });
-        }        
+        }
+
+        getCurrentAndWorkingRankForUser = (userId: string, success: (parm: MyRankViewModel) => void, error: (parm: JQueryXHR) => void): void => {
+            WarriorsGuild.serviceBase.get({
+                url: `${this.rankUrl}/byuser/${userId}`,
+                contentType: "application/json; charset=utf-8",
+                success: success,
+                error: error
+            });
+        }
 
         retrieveRankRequirements = (rankId: string, success: (parm: RankRequirement[]) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
@@ -41,7 +51,16 @@ namespace WarriorsGuild {
 
         getPendingApprovals = (rankId: string, success: (parm: PendingRankApproval[]) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
-                url: `${this.rankStatusUrl}/approvalsForRank/${rankId}`,
+                url: `${this.rankStatusUrl}/approvalsforrank/${rankId}`,
+                contentType: "application/json; charset=utf-8",
+                success: success,
+                error: error
+            });
+        }
+
+        getPendingApprovalForUser = (userId: string, success: (parm: PendingRankApproval) => void, error: (parm: JQueryXHR) => void): void => {
+            WarriorsGuild.serviceBase.get({
+                url: `${this.rankStatusUrl}/pendingapproval/${userId}`,
                 contentType: "application/json; charset=utf-8",
                 success: success,
                 error: error
@@ -50,7 +69,7 @@ namespace WarriorsGuild {
 
         markRequirementComplete = (rankId: string, rankRequirementId: string, success: (rank: Rank) => void, error: (parm: JQueryXHR) => void) => {
             WarriorsGuild.serviceBase.post({
-                url: `${this.rankStatusUrl}/RecordCompletion`,
+                url: `${this.rankStatusUrl}/recordcompletion`,
                 data: ko.toJSON({ RankRequirementId: rankRequirementId, RankId: rankId }),
                 contentType: "application/json; charset=utf-8",
                 success: success,
@@ -60,7 +79,17 @@ namespace WarriorsGuild {
 
         markRequirementCompleteByGuardian = (rankId: string, rankRequirementId: string, success: (rank: Rank) => void, error: (parm: JQueryXHR) => void) => {
             WarriorsGuild.serviceBase.post({
-                url: `${this.rankStatusUrl}/RecordCompletionAsGuardian`,
+                url: `${this.rankStatusUrl}/recordcompletionasguardian`,
+                data: ko.toJSON({ RankRequirementId: rankRequirementId, RankId: rankId }),
+                contentType: "application/json; charset=utf-8",
+                success: success,
+                error: error
+            });
+        }
+
+        revertCompletion = (rankId: string, rankRequirementId: string, success: (rank: Rank) => void, error: (parm: JQueryXHR) => void) => {
+            WarriorsGuild.serviceBase.delete({
+                url: this.rankStatusUrl,
                 data: ko.toJSON({ RankRequirementId: rankRequirementId, RankId: rankId }),
                 contentType: "application/json; charset=utf-8",
                 success: success,
@@ -97,11 +126,21 @@ namespace WarriorsGuild {
             });
         }
 
+        updateRequirements = (rankId: string, requirements: any[], success: () => void, error: (parm: JQueryXHR) => void) => {
+            WarriorsGuild.serviceBase.put({
+                url: `${this.rankUrl}/${rankId}/requirements`,
+                data: ko.toJSON(requirements),
+                contentType: "application/json; charset=utf-8",
+                success: success,
+                error: error
+            });
+        }
+
         saveNewRankOrder = (rankOrder: { Id: string, Index: number }[], success: () => void, error: (parm: JQueryXHR) => void) => {
             WarriorsGuild.serviceBase.post({
                 async: false,
                 timeout: 5000,
-                url: `${rankUrls.ranksUrl}/Order`,
+                url: `${this.rankUrl}/order`,
                 data: ko.toJSON(rankOrder),
                 contentType: "application/json; charset=utf-8",
                 success: success,
@@ -109,6 +148,14 @@ namespace WarriorsGuild {
             });
         }
 
+        submitForApproval = (rankId: string, success: (parm: any) => void, error: (parm: JQueryXHR) => void): void => {
+            WarriorsGuild.serviceBase.post({
+                url: `${this.rankStatusUrl}/submitforapproval/${rankId}`,
+                contentType: "application/json; charset=utf-8",
+                success: success,
+                error: error
+            });
+        }
 
         returnToWarrior = (approvalRecordId: string, reasonForReturn: string, success: () => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.post({
@@ -119,13 +166,35 @@ namespace WarriorsGuild {
             });
         }
 
-        confirmRankCompletion = (approvalRecordId: string, success: () => void, error: (parm: JQueryXHR) => void): void => {
+        recallRequest = (approvalRecordId: string, success: () => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.post({
-                url: `${this.rankStatusUrl}/${approvalRecordId}/ApproveProgress`,
+                url: `${this.rankStatusUrl}/${approvalRecordId}/return`,
                 contentType: "application/json; charset=utf-8",
                 success: success,
                 error: error
             });
+        }
+
+        confirmRankCompletion = (approvalRecordId: string, success: () => void, error: (parm: JQueryXHR) => void): void => {
+            WarriorsGuild.serviceBase.post({
+                url: `${this.rankStatusUrl}/${approvalRecordId}/approveprogress`,
+                contentType: "application/json; charset=utf-8",
+                success: success,
+                error: error
+            });
+        }
+
+        getProofOfCompletionKey = (attachmentId: string, success: (oneTimeAccessToken: string) => void, error: (parm: JQueryXHR) => void): void => {
+            WarriorsGuild.serviceBase.get({
+                url: `${this.proofOfCompletionUrl}/oneusefilekey/${attachmentId}`,
+                contentType: "application/json; charset=utf-8",
+                success: success,
+                error: error
+            });
+        }
+
+        openProofOfCompletionFile = (oneTimeAccessToken: string): void => {
+            window.open(`${this.proofOfCompletionUrl}/${oneTimeAccessToken}`);
         }
     }
 }

@@ -50,7 +50,7 @@
         getCompletedRings = () => {
             let self = this;
 
-            this.ringService.getCompletedRings(this.profileId,
+            this.ringService.getCompletedRingsForUser(this.profileId,
                 (data: Ring[]) => {
                     var silver = 'Silver', gold = 'Gold', platinum = 'Platinum';
                     $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
