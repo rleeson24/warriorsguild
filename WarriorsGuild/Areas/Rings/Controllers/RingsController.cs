@@ -62,7 +62,8 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         //[Authorize( Policy = "MustBeSubscriber" )]
         public async Task<IQueryable<Ring>> GetRingsAsync( CancellationToken cancellationToken )
         {
-            var rings = (await RingsProvider.GetListAsync( cancellationToken )).AsQueryable();
+            var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
+            var rings = (await RingsProvider.GetListAsync( userIdForStatuses, cancellationToken )).AsQueryable();
             return rings;
         }
 
@@ -76,6 +77,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
 
         // GET: api/Rings
         [HttpGet( "Completed" )]
+        [Authorize( Policy = "MustBeSubscriber" )]
         public async Task<IEnumerable<Ring>> GetCompletedRings( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
@@ -141,37 +143,12 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }
         }
 
-        // GET: api/Rings/5
-        [HttpGet( "Pinned/active" )]
-        //[Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<PinnedRing>>> GetActivePinnedRings( CancellationToken cancellationToken )
-        {
-            var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-
-            var result = (await RingsProvider.GetActivePinnedRings( userIdForStatuses, cancellationToken ));
-
-            if ( result == null )
-            {
-                return NotFound();
-            }
-
-            return Ok( result );
-        }
-
-        // GET: api/Rings/5
         [HttpGet( "Pinned" )]
-        //[Authorize( Policy = "MustBeSubscriber" )]
+        [Authorize( Policy = "MustBeSubscriber" )]
         public async Task<ActionResult<IEnumerable<PinnedRing>>> GetPinnedRings( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-
-            var result = (await RingsProvider.GetPinnedRings( userIdForStatuses, cancellationToken ));
-
-            if ( result == null )
-            {
-                return NotFound();
-            }
-
+            var result = await RingsProvider.GetActivePinnedRings( userIdForStatuses, cancellationToken );
             return Ok( result );
         }
 

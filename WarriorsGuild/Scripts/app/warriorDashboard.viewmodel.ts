@@ -120,7 +120,10 @@ namespace WarriorsGuild {
             self.RetrievingRank(true);
             self.RetrievingPinnedRings(true);
             self.RetrievingPinnedCrosses(true);
-            this.rankService.getPendingApprovalForUser(this.viewedUserId(),
+            var loadPendingApproval = warriorDashboardViewModel.readOnly
+                ? (success, error) => this.rankService.getPendingApprovalForUser(this.viewedUserId(), success, error)
+                : (success, error) => this.rankService.getPendingApproval(success, error);
+            loadPendingApproval(
                 (data: PendingRankApproval) => {
                     if (data != null) {
                         data.hasImage = data.rankImageUploaded != null;
@@ -143,7 +146,7 @@ namespace WarriorsGuild {
                     }
                 });
             this.getWorkingAndCompletedRank();
-            this.ringService.getActivePinnedRings(
+            this.ringService.getPinnedRings(
                 (data: PinnedRing[]) => {
                     $.each(data, function (i, r) {
                         let m = new WarriorsGuild.MinimumRingDetail();
@@ -207,7 +210,7 @@ namespace WarriorsGuild {
                         });
                     }
                 });
-            this.crossService.getActivePinnedCrosses(
+            this.crossService.getPinnedCrosses(
                 (data: PinnedCross[]) => {
                     $.each(data, function (i, c) {
                         let m = new WarriorsGuild.MinimumCrossDetail();
@@ -267,7 +270,10 @@ namespace WarriorsGuild {
 
         getWorkingAndCompletedRank = (): void => {
             var self = this;
-            this.rankService.getCurrentAndWorkingRankForUser(this.viewedUserId(),
+            var loadRank = warriorDashboardViewModel.readOnly
+                ? (success, error) => this.rankService.getCurrentAndWorkingRankForUser(this.viewedUserId(), success, error)
+                : (success, error) => this.rankService.getCurrentAndWorkingRank(success, error);
+            loadRank(
                 (data: MyRankViewModel) => {
                     self.RetrievingRank(false);
                     self.setCurrentAndWorkingRanks(data);

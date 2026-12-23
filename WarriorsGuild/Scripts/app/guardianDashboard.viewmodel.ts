@@ -43,7 +43,7 @@ namespace WarriorsGuild {
 			Sammy(function () {
 				this.get('#home', function () {
 					self.RetrievingPinnedRings(true);
-					self.ringService.getActivePinnedRings(
+					self.ringService.getPinnedRings(
 						(data: PinnedRing[]) => {
 							$.each(data, function (i, r) {
 								let m = new WarriorsGuild.MinimumRingDetail();

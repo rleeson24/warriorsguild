@@ -189,14 +189,6 @@
             });
         }
 
-        getActivePinnedCrosses = (success: (parm: PinnedCross[]) => void, error: (parm: JQueryXHR) => void) => {
-            WarriorsGuild.serviceBase.get({
-                url: `${this.crossUrl}/pinned/active`,
-                success: success,
-                error: error
-            });
-        }
-
         getPinnedCrossesForUser = (warriorId: string, success: (parm: Cross[]) => void, error: (parm: JQueryXHR) => void) => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.crossUrl}/byuser/${warriorId}/pinned`,

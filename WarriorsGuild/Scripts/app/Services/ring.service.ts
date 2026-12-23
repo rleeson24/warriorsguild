@@ -67,15 +67,6 @@
             });
         }
 
-        getActivePinnedRings = (success: (parm: PinnedRing[]) => void, error: (parm: JQueryXHR) => void): void => {
-            WarriorsGuild.serviceBase.get({
-                url: `${this.ringUrl}/pinned/active`,
-                contentType: "application/json; charset=utf-8",
-                success: success,
-                error: error
-            });
-        }
-
         getPinnedRingsForUser = (warriorId: string, success: (parm: Ring[]) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.ringUrl}/byuser/${warriorId}/pinned`,

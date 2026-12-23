@@ -68,6 +68,34 @@ namespace WarriorsGuild.Tests.Crosses
         }
 
         [Test]
+        public async Task ListAsync_SetsPinAndCompleteFlagsFromRawRows()
+        {
+            var provider = this.CreateProvider();
+            var userId = Guid.NewGuid();
+            var pinned = new Cross { Name = "Pinned", Description = "A cross", Index = 1 };
+            var completed = new Cross { Name = "Completed", Description = "A cross", Index = 2 };
+            this.database.Context.Crosses.AddRange( pinned, completed );
+            await this.database.Context.SaveChangesAsync();
+            this.database.Context.PinnedCrosses.Add( new PinnedCross { UserId = userId, CrossId = pinned.Id, Cross = pinned } );
+            this.database.Context.CrossApprovals.Add( new CrossApproval
+            {
+                UserId = userId,
+                CrossId = completed.Id,
+                ApprovedAt = DateTime.UtcNow,
+                CompletedAt = DateTime.UtcNow,
+                PercentComplete = 100
+            } );
+            await this.database.Context.SaveChangesAsync();
+
+            var result = (await provider.ListAsync( userId, CancellationToken.None )).ToArray();
+
+            Assert.IsTrue( result.Single( c => c.Id == pinned.Id ).IsPinned );
+            Assert.IsFalse( result.Single( c => c.Id == pinned.Id ).IsCompleted );
+            Assert.IsTrue( result.Single( c => c.Id == completed.Id ).IsCompleted );
+            Assert.IsFalse( result.Single( c => c.Id == completed.Id ).IsPinned );
+        }
+
+        [Test]
         public async Task CompleteAsync_WithNoApprovalRows_DoesNotMarkComplete()
         {
             var provider = this.CreateProvider();

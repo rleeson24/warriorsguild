@@ -12,6 +12,8 @@ namespace WarriorsGuild {
 		approvedAt: Date | null;
 		days: CrossDay[];
 		imageExtension: string;
+		isPinned: boolean;
+		isCompleted: boolean;
 	}
 
 	export class PinnedCross {

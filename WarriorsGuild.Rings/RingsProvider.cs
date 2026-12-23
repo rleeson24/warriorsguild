@@ -28,7 +28,7 @@ namespace WarriorsGuild.Rings
         Task<Ring> GetPublicAsync( CancellationToken cancellationToken );
         Task<Ring> DeleteRingAsync( Guid id, CancellationToken cancellationToken );
         Task<FileDetail> GetImage( Guid id, CancellationToken cancellationToken );
-        Task<IEnumerable<Ring>> GetListAsync( CancellationToken cancellationToken );
+        Task<IEnumerable<Ring>> GetListAsync( Guid userIdForStatuses, CancellationToken cancellationToken );
         Task<Ring> AddAsync( Ring ring, CancellationToken cancellationToken );
         Task UpdateAsync( Guid id, Ring ring, CancellationToken cancellationToken );
         Task UpdateRequirementsAsync( Guid id, IEnumerable<RingRequirement> requirements, CancellationToken cancellationToken );
@@ -95,9 +95,23 @@ namespace WarriorsGuild.Rings
             Logger = logger;
         }
 
-        public async Task<IEnumerable<Ring>> GetListAsync( CancellationToken cancellationToken )
+        public async Task<IEnumerable<Ring>> GetListAsync( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Queries.ToArrayAsync( Repo.Rings.OrderBy( r => r.Index ), cancellationToken );
+            var rings = await Queries.ToArrayAsync( Repo.Rings.OrderBy( r => r.Index ), cancellationToken );
+            if ( userIdForStatuses == Guid.Empty )
+            {
+                return rings;
+            }
+
+            var pinnedIds = await Queries.ToArrayAsync( Repo.PinnedRings.Where( p => p.UserId == userIdForStatuses ).Select( p => p.RingId ), cancellationToken );
+            var completedIds = await Queries.ToArrayAsync( Repo.RingApprovals.Where( ra => ra.UserId == userIdForStatuses && ra.ApprovedAt.HasValue ).Select( ra => ra.RingId ), cancellationToken );
+            foreach ( var ring in rings )
+            {
+                ring.IsPinned = pinnedIds.Contains( ring.Id );
+                ring.IsCompleted = completedIds.Contains( ring.Id );
+            }
+
+            return rings;
         }
 
         public async Task<Ring> GetPublicAsync( CancellationToken cancellationToken )

@@ -104,8 +104,6 @@ namespace WarriorsGuild {
                                     oCross.unpin = self.unpin;
                                     self.dataModel.Crosses.push(oCross);
                                 });
-                                self.retrievePinnedCrosses();
-                                self.retrieveCompletedCrosses();
                             });
                         self.DetailView(false);
                     }
@@ -220,50 +218,6 @@ namespace WarriorsGuild {
                         title: "Retrieve Failure!",
                         message: "A problem has been occurred attempting to retrieve the pending cross approvals" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
-                }
-            );
-        }
-
-        retrievePinnedCrosses = (): void => {
-            var self = this;
-            this.crossService.getPinnedCrosses((data: PinnedCross[]) => {
-                    $.each(data, (i, val) => {
-                        $.each(self.dataModel.Crosses(), (j, cross: ObservableCross) => {
-                            if (cross.id() === val.crossId) {
-                                cross.isPinned(true);
-                                return false;
-                            }
-                        });
-                    });
-                },
-                (err: JQueryXHR) => {
-                    BootstrapAlert.alert({
-                        title: "Pins Retrieval Failed!",
-                        message: "Could not retrieve pins"
-                    });
-                    //self.actionFailureMessage( 'The Ring could not be saved' );
-                }
-            );
-        }
-
-        retrieveCompletedCrosses = (): void => {
-            var self = this;
-            this.crossService.getCompletedCrosses((data: Cross[]) => {
-                    $.each(data, (i, val: Cross) => {
-                        $.each(self.dataModel.Crosses(), (j, cross: ObservableCross) => {
-                            if (cross.id() === val.id) {
-                                cross.isCompleted(true);
-                                return false;
-                            }
-                        });
-                    });
-                },
-                (err: JQueryXHR) => {
-                    BootstrapAlert.alert({
-                        title: "Completed Ring Retrieval Failed!",
-                        message: "Could not retrieve completed crosses"
-                    });
-                    //self.actionFailureMessage( 'The Ring could not be saved' );
                 }
             );
         }

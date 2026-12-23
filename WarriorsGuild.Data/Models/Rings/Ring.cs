@@ -25,6 +25,9 @@ namespace WarriorsGuild.Data.Models.Rings
         [NotMapped]
         public bool IsPinned { get; set; }
 
+        [NotMapped]
+        public bool IsCompleted { get; set; }
+
         public ICollection<RingStatus> Statuses { get; set; } = new List<RingStatus>();
 
         [Required]

@@ -87,9 +87,30 @@ namespace WarriorsGuild.Tests.Providers
             var expectedResult = _fixture.Build<Ring>().With( r => r.IsPinned, false ).With( r => r.Requirements, new List<RingRequirement>() ).CreateMany( 8 ).ToArray();
             mockRingRepository.Setup( m => m.Rings ).Returns( CreateAsyncQueryable( expectedResult ) );
 
-            var result = await unitUnderTest.GetListAsync( CancellationToken.None );
+            var result = await unitUnderTest.GetListAsync( Guid.Empty, CancellationToken.None );
 
             Assert.IsTrue( expectedResult.OrderBy( r => r.Index ).SequenceEqual( result ) );
+        }
+
+        [Test]
+        public async Task GetListAsync_SetsPinAndCompleteFlagsFromRawRows()
+        {
+            var unitUnderTest = this.CreateProvider();
+            var pinned = new Ring { Id = Guid.NewGuid(), Name = "Pinned", Index = 1, Requirements = new List<RingRequirement>() };
+            var completed = new Ring { Id = Guid.NewGuid(), Name = "Completed", Index = 2, Requirements = new List<RingRequirement>() };
+            mockRingRepository.Setup( m => m.Rings ).Returns( CreateAsyncQueryable( new[] { pinned, completed } ) );
+            mockRingRepository.Setup( m => m.PinnedRings ).Returns( CreateAsyncQueryable( new[] { new PinnedRing { UserId = USERID, RingId = pinned.Id } } ) );
+            mockRingRepository.Setup( m => m.RingApprovals ).Returns( CreateAsyncQueryable( new[]
+            {
+                new RingApproval { UserId = USERID, RingId = completed.Id, ApprovedAt = DateTime.UtcNow, CompletedAt = DateTime.UtcNow }
+            } ) );
+
+            var result = (await unitUnderTest.GetListAsync( USERID, CancellationToken.None )).ToArray();
+
+            Assert.IsTrue( result.Single( r => r.Id == pinned.Id ).IsPinned );
+            Assert.IsFalse( result.Single( r => r.Id == pinned.Id ).IsCompleted );
+            Assert.IsTrue( result.Single( r => r.Id == completed.Id ).IsCompleted );
+            Assert.IsFalse( result.Single( r => r.Id == completed.Id ).IsPinned );
         }
 
         [Test]

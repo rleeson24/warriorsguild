@@ -95,7 +95,21 @@ namespace WarriorsGuild.Crosses
 
         public async Task<IEnumerable<Cross>> ListAsync( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Queries.ToArrayAsync( UserCrosses(), cancellationToken );
+            var crosses = await Queries.ToArrayAsync( UserCrosses(), cancellationToken );
+            if ( userIdForStatuses == Guid.Empty )
+            {
+                return crosses;
+            }
+
+            var pinnedIds = await Queries.ToArrayAsync( Repo.PinnedCrosses.Where( p => p.UserId == userIdForStatuses ).Select( p => p.CrossId ), cancellationToken );
+            var completedIds = await Queries.ToArrayAsync( Repo.CrossApprovals.Where( a => a.UserId == userIdForStatuses && a.ApprovedAt.HasValue && !a.DayId.HasValue ).Select( a => a.CrossId ), cancellationToken );
+            foreach ( var cross in crosses )
+            {
+                cross.IsPinned = pinnedIds.Contains( cross.Id );
+                cross.IsCompleted = completedIds.Contains( cross.Id );
+            }
+
+            return crosses;
         }
 
         public async Task<CrossViewModel> GetPublicAsync( CancellationToken cancellationToken )

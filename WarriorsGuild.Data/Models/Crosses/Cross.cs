@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace WarriorsGuild.Data.Models.Crosses
 {
@@ -25,5 +26,11 @@ namespace WarriorsGuild.Data.Models.Crosses
         [Required]
         public int Index { get; set; }
         public string ImageExtension { get; set; }
+
+        [NotMapped]
+        public bool IsPinned { get; set; }
+
+        [NotMapped]
+        public bool IsCompleted { get; set; }
     }
 }

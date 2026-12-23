@@ -306,6 +306,14 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         }
 
         [Authorize( Policy = "MustBeSubscriber" )]
+        [HttpGet( "PendingApproval" )]
+        public async Task<ActionResult<PendingApprovalDetail>> GetPendingApproval( CancellationToken cancellationToken )
+        {
+            var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
+            return await GetPendingApproval( userIdForStatuses, cancellationToken );
+        }
+
+        [Authorize( Policy = "MustBeSubscriber" )]
         [HttpGet( "PendingApproval/{userId}" )]
         public async Task<ActionResult<PendingApprovalDetail>> GetPendingApproval( Guid userId, CancellationToken cancellationToken )
         {

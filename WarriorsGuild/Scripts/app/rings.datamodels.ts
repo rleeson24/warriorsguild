@@ -11,6 +11,8 @@
 		}];
 		statuses: RingStatus[];
 		imageExtension: string;
+		isPinned: boolean;
+		isCompleted: boolean;
 	}
 
 	export class PinnedRing {

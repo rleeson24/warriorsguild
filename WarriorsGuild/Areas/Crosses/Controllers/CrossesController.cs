@@ -82,6 +82,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
         // GET: api/Rings
         [HttpGet( "Completed" )]
+        [Authorize( Policy = "MustBeSubscriber" )]
         public async Task<IEnumerable<CrossViewModel>> GetCompletedCrosses( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
@@ -132,37 +133,12 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
             return Ok( result );
         }
 
-        // GET: api/Rings/5
-        [HttpGet( "Pinned/active" )]
-        //[Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<PinnedCross>>> GetActivePinnedCrosses( CancellationToken cancellationToken )
-        {
-            var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            var pinnedCrosses = await CrossProvider.GetActivePinnedCrosses( userIdForStatuses, cancellationToken );
-            var result = pinnedCrosses;
-
-            if ( result == null )
-            {
-                return NotFound();
-            }
-
-            return Ok( result );
-        }
-
-        // GET: api/Rings/5
         [HttpGet( "Pinned" )]
-        //[Authorize( Policy = "MustBeSubscriber" )]
+        [Authorize( Policy = "MustBeSubscriber" )]
         public async Task<ActionResult<IEnumerable<PinnedCross>>> GetPinnedCrosses( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            var pinnedCrosses = await CrossProvider.GetPinnedCrosses( userIdForStatuses, cancellationToken );
-            var result = pinnedCrosses;
-
-            if ( result == null )
-            {
-                return NotFound();
-            }
-
+            var result = await CrossProvider.GetActivePinnedCrosses( userIdForStatuses, cancellationToken );
             return Ok( result );
         }
 

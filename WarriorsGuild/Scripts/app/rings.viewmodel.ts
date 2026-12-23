@@ -70,8 +70,6 @@ namespace WarriorsGuild {
 									oRing.unpin = self.unpin;
 									self.dataModel.Rings.push(oRing);
 								});
-								self.retrievePinnedRings();
-								self.retrieveCompletedRings();
 							},
 							(err) => {
 								BootstrapAlert.alert({
@@ -225,48 +223,6 @@ namespace WarriorsGuild {
 					BootstrapAlert.alert({
 						title: "Requirement Retrieval Failed!",
 						message: "Could not retrieve ring status"
-					});
-				});
-		}
-
-		retrievePinnedRings = (): void => {
-			var self = this;
-			this.ringService.getPinnedRings(
-				(data: PinnedRing[]) => {
-					$.each(data, (i, val) => {
-						$.each(self.dataModel.Rings(), (j, ring: ObservableRing) => {
-							if (ring.id() === val.ringId) {
-								ring.isPinned(true);
-								return false;
-							}
-						});
-					});
-				},
-				(err) => {
-					BootstrapAlert.alert({
-						title: "Pins Retrieval Failed!",
-						message: "Could not retrieve pins"
-					});
-				});
-		}
-
-		retrieveCompletedRings = (): void => {
-			var self = this;
-			this.ringService.getCompletedRings(
-				(data: Ring[]) => {
-					$.each(data, (i, val: Ring) => {
-						$.each(self.dataModel.Rings(), (j, ring: ObservableRing) => {
-							if (ring.id() === val.id) {
-								ring.isCompleted(true);
-								return false;
-							}
-						});
-					});
-				},
-				(err) => {
-					BootstrapAlert.alert({
-						title: "Completed Ring Retrieval Failed!",
-						message: "Could not retrieve completed rings"
 					});
 				});
 		}
