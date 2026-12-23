@@ -302,7 +302,7 @@
 									<!-- ko if: requireAttachment() && !warriorCompleted() -->
 									<form data-bind="imageUploader: { key: 'POC' + id,
 												id: id,
-												postUrl: warriorDashboardViewModel.proofOfCompletionUrl,
+												postUrl: guardianDashboardViewModel.proofOfCompletionUrl,
 												fileClass: 'pdf',
 												maxSize: 5000000,
 												successCallBack: function(respData) { $data.addAttachment(respData); $data.warriorCompletedTs(new Date()); } }, uniqueName: true" action="" method="post" enctype="multipart/form-data">
@@ -332,17 +332,7 @@
 	var guardianDashboardViewModel = @Html.Raw( Newtonsoft.Json.JsonConvert.SerializeObject(new
 								{
 									BlogUrl = "https://public-api.wordpress.com/rest/v1.1/sites/warriorsguild.blog/posts/?number=2",
-									WarriorListUrl = "/api/guardian/warriors",
-									RanksByUserUrl = "/api/ranks/byuser/",
-									RingsByUserUrl = "/api/rings/byuser/",
-									CrossesByUserUrl = "/api/crosses/byuser/",
-									RankPendingApprovalUrl = "/api/RankStatus/pendingapproval/",
-									RingsPendingApprovalUrl = "/api/RingStatus/pendingapprovals/",
-									CrossesPendingApprovalUrl = "/api/Crossstatus/pendingapprovals/",
-									RanksUrl = "/api/ranks/",
-									RankStatusUrl = "/api/rankStatus",
-									RankApprovalUrl = "/api/rankstatus/approveprogress",
-									ProofOfCompletionUrl = "/api/rankstatus/proofOfCompletion"
+									ProofOfCompletionUrl = "/api/rankstatus/proofofcompletion"
 								},
 	new Newtonsoft.Json.JsonSerializerSettings
 	{
