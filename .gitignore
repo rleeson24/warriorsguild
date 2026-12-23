@@ -67,3 +67,4 @@ WarriorsGuild/wwwroot/bundles/
 *.csproj.user
 *.js.map
 PublishProfiles/
+trace.nettrace
