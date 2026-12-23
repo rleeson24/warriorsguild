@@ -17,7 +17,7 @@ namespace WarriorsGuild.Helpers.Utilities
             builder.Remove( "Password" );
             builder.Remove( "Integrated Security" );
 
-            var clientId = configuration["AzureSql:ManagedIdentityClientId"];
+            var clientId = configuration[ "AzureSql:ManagedIdentityClientId" ];
             if ( !string.IsNullOrWhiteSpace( clientId ) )
             {
                 builder.UserID = clientId;

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Moq;
 using NUnit.Framework;
 using System;
 using System.Linq;
@@ -16,7 +17,6 @@ using WarriorsGuild.Ranks;
 using WarriorsGuild.Ranks.Mappers;
 using WarriorsGuild.Ranks.Models.Status;
 using WarriorsGuild.Storage;
-using Moq;
 using static WarriorsGuild.Tests.TestHelpers;
 
 namespace WarriorsGuild.Tests.Ranks

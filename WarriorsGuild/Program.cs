@@ -1,31 +1,21 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Net.Mime;
-using System.Text.Json;
-
 using Azure.Extensions.AspNetCore.Configuration.Secrets;
 using Azure.Identity;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Azure.Security.KeyVault.Secrets;
-
 using IdentityServer4;
 using Lamar;
 using Lamar.Microsoft.DependencyInjection;
-
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
-
 using NLog.Web;
-
 using Stripe;
-
+using System.IdentityModel.Tokens.Jwt;
+using System.Net.Mime;
+using System.Text.Json;
 using WarriorsGuild;
 using WarriorsGuild.Authorization.CustomTokenProviders;
 using WarriorsGuild.Authorization.MustBeSubscriber;
@@ -37,7 +27,6 @@ using WarriorsGuild.Helpers.Filters;
 using WarriorsGuild.Helpers.Handlers.Errors;
 using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Helpers.Utilities.Models;
-using WarriorsGuild.Providers.Payments;
 
 // -----------------------------------------------------------------------------
 // Application setup
@@ -53,7 +42,7 @@ builder.Host
         {
             var builtConfig = config.Build();
             var secretClient = new SecretClient(
-                new Uri( $"https://{builtConfig["KeyVaultName"]}.vault.azure.net/" ),
+                new Uri( $"https://{builtConfig[ "KeyVaultName" ]}.vault.azure.net/" ),
                 new DefaultAzureCredential() );
             config.AddAzureKeyVault( secretClient, new KeyVaultSecretManager() );
         }
@@ -167,7 +156,7 @@ void ConfigureServices( IServiceCollection services, IWebHostEnvironment env )
     services.AddSwaggerGen( options => options.CustomSchemaIds( x => x.FullName ) );
 
     // Application Insights
-    var aiConn = builder.Configuration["ApplicationInsights:ConnectionString"]
+    var aiConn = builder.Configuration[ "ApplicationInsights:ConnectionString" ]
         ?? Environment.GetEnvironmentVariable( "APPLICATIONINSIGHTS_CONNECTION_STRING" );
     if ( !string.IsNullOrWhiteSpace( aiConn ) )
     {
@@ -272,9 +261,9 @@ void Configure( WebApplication app, IDbInitializer dbInitializer )
             var path = ctx.Request.Path + ctx.Request.QueryString;
             var method = ctx.Request.Method;
             await next();
-            var controller = ctx.Request.RouteValues["controller"]?.ToString();
-            var action = ctx.Request.RouteValues["action"]?.ToString();
-            var routeInfo = string.IsNullOrEmpty( controller ) ? ( ctx.GetEndpoint()?.DisplayName ?? "static" ) : $"{controller}/{action}";
+            var controller = ctx.Request.RouteValues[ "controller" ]?.ToString();
+            var action = ctx.Request.RouteValues[ "action" ]?.ToString();
+            var routeInfo = string.IsNullOrEmpty( controller ) ? (ctx.GetEndpoint()?.DisplayName ?? "static") : $"{controller}/{action}";
             var logger = ctx.RequestServices.GetRequiredService<ILogger<Program>>();
             logger.LogInformation( "Request: {Method} {Path} -> {RouteInfo} -> {StatusCode}", method, path, routeInfo ?? "-", ctx.Response.StatusCode );
         } );
@@ -297,7 +286,7 @@ void Configure( WebApplication app, IDbInitializer dbInitializer )
         await next();
     } );
 
-    StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];
+    StripeConfiguration.ApiKey = builder.Configuration[ "Stripe:SecretKey" ];
 
     app.MapControllerRoute( "default", "{controller=Home}/{action=Index}/{id?}" );
     app.MapControllerRoute( "DefaultApi", "api/{controller=Home}/{action=Index}/{id?}" );
@@ -311,8 +300,8 @@ file static class ServiceExtensions
 {
     public static void ConfigureAuthentication( this IServiceCollection services, IConfiguration configuration, IWebHostEnvironment env, IGuildDataServices guildDataServices )
     {
-        var host = configuration["Authentication:IdentityServer:Host"]
-            ?? ( env.IsDevelopment() ? "https://localhost:5000" : null );
+        var host = configuration[ "Authentication:IdentityServer:Host" ]
+            ?? (env.IsDevelopment() ? "https://localhost:5000" : null);
 
         var identityBuilder = services.AddIdentity<ApplicationUser, IdentityRole>( opt =>
         {
@@ -353,22 +342,22 @@ file static class ServiceExtensions
         {
             options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
             var section = configuration.GetSection( "Authentication:Google" );
-            options.ClientId = section["ClientId"];
-            options.ClientSecret = section["ClientSecret"];
+            options.ClientId = section[ "ClientId" ];
+            options.ClientSecret = section[ "ClientSecret" ];
             options.Scope.Add( "email" );
         } )
         .AddFacebook( options =>
         {
             options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
-            options.AppId = configuration["Authentication:Facebook:AppId"];
-            options.AppSecret = configuration["Authentication:Facebook:AppSecret"];
+            options.AppId = configuration[ "Authentication:Facebook:AppId" ];
+            options.AppSecret = configuration[ "Authentication:Facebook:AppSecret" ];
         } )
         .AddOpenIdConnect( "oidc", options =>
         {
             options.SignInScheme = "oidc.cookie";
             options.Authority = host;
             options.ClientId = "warriorsGuildMVC";
-            options.ClientSecret = configuration["Authentication:IdentityServer:SecretKey"];
+            options.ClientSecret = configuration[ "Authentication:IdentityServer:SecretKey" ];
             options.Scope.Add( "role" );
             options.TokenValidationParameters.NameClaimType = "name";
             options.TokenValidationParameters.RoleClaimType = "role";

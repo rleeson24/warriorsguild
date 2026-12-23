@@ -8,12 +8,12 @@ namespace WarriorsGuild.Email
     {
         private readonly IEnumerable<AttachmentDetail> detail;
 
-        public AttachmentCollection( IEnumerable<AttachmentDetail> detail)
+        public AttachmentCollection( IEnumerable<AttachmentDetail> detail )
         {
             this.detail = detail;
         }
 
-        public AttachmentDetail this[int index] { get { return detail.ElementAtOrDefault( index ); } }
+        public AttachmentDetail this[ int index ] { get { return detail.ElementAtOrDefault( index ); } }
 
         public IEnumerator<AttachmentDetail> GetEnumerator()
         {

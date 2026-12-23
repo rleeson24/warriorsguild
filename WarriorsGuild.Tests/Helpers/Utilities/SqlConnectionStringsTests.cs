@@ -49,11 +49,11 @@ namespace WarriorsGuild.Tests.Helpers.Utilities
         {
             var values = new Dictionary<string, string>
             {
-                ["ConnectionStrings:DefaultConnection"] = connectionString
+                [ "ConnectionStrings:DefaultConnection" ] = connectionString
             };
             if ( clientId != null )
             {
-                values["AzureSql:ManagedIdentityClientId"] = clientId;
+                values[ "AzureSql:ManagedIdentityClientId" ] = clientId;
             }
 
             return new ConfigurationBuilder().AddInMemoryCollection( values ).Build();

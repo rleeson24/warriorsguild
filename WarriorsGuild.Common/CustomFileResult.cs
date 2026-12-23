@@ -20,7 +20,7 @@ namespace WarriorsGuild.Models
         public DateTimeOffset? LastModified { get; set; }
         public EntityTagHeaderValue EntityTag { get; set; }
         public bool EnableRangeProcessing { get; set; }
-        
+
         public readonly string FilePath;
 
         public FileDetail( string filePath, string fileName = null, string contentType = null )

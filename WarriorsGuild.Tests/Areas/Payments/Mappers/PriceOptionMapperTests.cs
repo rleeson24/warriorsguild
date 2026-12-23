@@ -41,8 +41,8 @@ namespace WarriorsGuild.Tests.Areas.Payments.Mappers
         {
             // Arrange
             var unitUnderTest = CreatePriceOptionMapper();
-            
-            PriceOption r =_fixture.Build<PriceOption>().Create();
+
+            PriceOption r = _fixture.Build<PriceOption>().Create();
             r.Stripe.Active = active;
 
             // Act
@@ -74,8 +74,8 @@ namespace WarriorsGuild.Tests.Areas.Payments.Mappers
         {
             // Arrange
             var unitUnderTest = CreatePriceOptionMapper();
-            
-            PriceOption r =_fixture.Build<PriceOption>().Create();
+
+            PriceOption r = _fixture.Build<PriceOption>().Create();
             r.Stripe.Active = active;
 
             // Act
@@ -103,8 +103,8 @@ namespace WarriorsGuild.Tests.Areas.Payments.Mappers
         {
             // Arrange
             var unitUnderTest = CreatePriceOptionMapper();
-            
-            PriceOption r =_fixture.Build<PriceOption>().Create();
+
+            PriceOption r = _fixture.Build<PriceOption>().Create();
 
             // Act
             var result = unitUnderTest.MapToSimplePriceOption( r );

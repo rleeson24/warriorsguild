@@ -6,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Payments;
-using WarriorsGuild.DataAccess;
 
 namespace WarriorsGuild.DataAccess
 {

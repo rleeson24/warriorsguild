@@ -13,10 +13,8 @@ using WarriorsGuild.Crosses.Mappers;
 using WarriorsGuild.Crosses.Models;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Crosses;
-using WarriorsGuild.Data.Models.Crosses.Status;
 using WarriorsGuild.DataAccess;
 using WarriorsGuild.Email;
-using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Storage;
 using static WarriorsGuild.Tests.TestHelpers;
 

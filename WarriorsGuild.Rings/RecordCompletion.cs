@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Helpers.Utilities.Files;
 using WarriorsGuild.Rings.Models.Status;
-using System.Threading;
 
 namespace WarriorsGuild.Rings
 {

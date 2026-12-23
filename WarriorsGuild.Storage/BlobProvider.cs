@@ -4,9 +4,9 @@ using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Storage.Models;
-using System.Threading;
 
 namespace WarriorsGuild.Storage
 {

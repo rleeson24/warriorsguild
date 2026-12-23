@@ -50,7 +50,8 @@ namespace WarriorsGuild.Areas.Guardian.Controllers
                         AvatarSrc = avatar != null && avatar.Data.Length > 0 ? $"data:{avatar.ContentType};base64,{Convert.ToBase64String( avatar?.Data )}" : String.Empty
                     } );
                 }
-            };
+            }
+            ;
             return Ok( vm );
         }
 

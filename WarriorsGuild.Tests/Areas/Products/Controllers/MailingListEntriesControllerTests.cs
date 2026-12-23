@@ -3,15 +3,13 @@ using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NUnit.Framework;
 using System;
-using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Areas.Products;
 using WarriorsGuild.Areas.Products.Controllers;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Models;
 using WarriorsGuild.Providers;
-using System.Threading;
-using static WarriorsGuild.Tests.TestHelpers;
 
 namespace WarriorsGuild.Tests.Areas.Products.Controllers
 {
@@ -47,7 +45,7 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
         {
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
-            
+
             var mailingList = new MailingListEntry[]
                 {
                    _fixture.Build<MailingListEntry>().Create(),
@@ -85,8 +83,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
             string id = "asd";
-            
-            var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
+
+            var mailingListEntry = _fixture.Build<MailingListEntry>().Create();
             mockMailingListProvider.Setup( m => m.GetMailingListEntry( id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( mailingListEntry ) );
 
             // Act
@@ -103,8 +101,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             var unitUnderTest = CreateMailingListEntriesController();
             unitUnderTest.ModelState.AddModelError( "EmailAddress", "sdfasd" );
             string id = "dsafasd";
-            
-            var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
+
+            var mailingListEntry = _fixture.Build<MailingListEntry>().Create();
 
             // Act
             var result = await unitUnderTest.PutMailingListEntry(
@@ -121,8 +119,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
             string id = "dsafasd";
-            
-            var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
+
+            var mailingListEntry = _fixture.Build<MailingListEntry>().Create();
 
             // Act
             var result = await unitUnderTest.PutMailingListEntry(
@@ -138,8 +136,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
         {
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
-            
-            var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
+
+            var mailingListEntry = _fixture.Build<MailingListEntry>().Create();
             string id = mailingListEntry.EmailAddress;
             mockMailingListProvider.Setup( m => m.PutMailingListEntry( id, mailingListEntry, It.IsAny<CancellationToken>() ) ).Throws<ConflictException>();
 
@@ -157,10 +155,10 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
         {
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
-            
-            var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
+
+            var mailingListEntry = _fixture.Build<MailingListEntry>().Create();
             string id = mailingListEntry.EmailAddress;
-            var savedEntry =_fixture.Build<MailingListEntry>().Create();
+            var savedEntry = _fixture.Build<MailingListEntry>().Create();
             mockMailingListProvider.Setup( m => m.PutMailingListEntry( id, mailingListEntry, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( savedEntry ) );
 
             // Act
@@ -179,8 +177,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
             unitUnderTest.ModelState.AddModelError( "EmailAddress", "sdfasd" );
-            
-            var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
+
+            var mailingListEntry = _fixture.Build<MailingListEntry>().Create();
 
             // Act
             var result = await unitUnderTest.PostMailingListEntry( mailingListEntry, CancellationToken.None );
@@ -194,8 +192,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
         {
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
-            
-            var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
+
+            var mailingListEntry = _fixture.Build<MailingListEntry>().Create();
             string id = mailingListEntry.EmailAddress;
             mockMailingListProvider.Setup( m => m.PostMailingListEntry( mailingListEntry, It.IsAny<CancellationToken>() ) ).Throws<ConflictException>();
 
@@ -211,9 +209,9 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
         {
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
-            
-            var mailingListEntry =_fixture.Build<MailingListEntry>().Create();
-            var savedEntry =_fixture.Build<MailingListEntry>().Create();
+
+            var mailingListEntry = _fixture.Build<MailingListEntry>().Create();
+            var savedEntry = _fixture.Build<MailingListEntry>().Create();
             mockMailingListProvider.Setup( m => m.PostMailingListEntry( mailingListEntry, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( savedEntry ) );
 
             // Act
@@ -246,8 +244,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
             string id = "asdfds";
-            
-            var entry =_fixture.Build<MailingListEntry>().Create();
+
+            var entry = _fixture.Build<MailingListEntry>().Create();
             mockMailingListProvider.Setup( m => m.GetMailingListEntry( id, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( entry ) );
             mockMailingListProvider.Setup( m => m.DeleteMailingListEntry( entry, It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
 
@@ -266,8 +264,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
             string emailAddress = "asdfsd";
-            
-            var entry =_fixture.Build<MailingListEntry>().Create();
+
+            var entry = _fixture.Build<MailingListEntry>().Create();
             entry.FreeReportSent = true;
             mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( entry ) );
 
@@ -285,9 +283,9 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
             string emailAddress = "asdfsd";
-            
-            var entry =_fixture.Build<MailingListEntry>().Create();
-            var frResponse =_fixture.Build<PostFreeReportResponse>().Create();
+
+            var entry = _fixture.Build<MailingListEntry>().Create();
+            var frResponse = _fixture.Build<PostFreeReportResponse>().Create();
             entry.FreeReportSent = false;
             mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( entry ) );
             mockMailingListProvider.Setup( m => m.PostFreeReportRequest( entry, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( frResponse ) );
@@ -307,8 +305,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
             string emailAddress = "asdfsd";
-            
-            var frResponse =_fixture.Build<PostFreeReportResponse>().Create();
+
+            var frResponse = _fixture.Build<PostFreeReportResponse>().Create();
             mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( MailingListEntry ) ) );
             mockMailingListProvider.Setup( m => m.PostFreeReportRequest( emailAddress, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( frResponse ) );
 
@@ -327,8 +325,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
             // Arrange
             var unitUnderTest = CreateMailingListEntriesController();
             string emailAddress = "asdfsd";
-            
-            var frResponse =_fixture.Build<PostFreeReportResponse>().Create();
+
+            var frResponse = _fixture.Build<PostFreeReportResponse>().Create();
             mockMailingListProvider.Setup( m => m.GetMailingListEntryByEmail( emailAddress, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( default( MailingListEntry ) ) );
             mockMailingListProvider.Setup( m => m.PostFreeReportRequest( emailAddress, It.IsAny<CancellationToken>() ) ).Throws<FormatException>();
 

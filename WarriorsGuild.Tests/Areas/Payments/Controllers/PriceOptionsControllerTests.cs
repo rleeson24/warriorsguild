@@ -5,13 +5,13 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Areas.Payments.Controllers;
 using WarriorsGuild.Areas.Payments.Mappers;
 using WarriorsGuild.Data.Models.Payments;
 using WarriorsGuild.Models.Payments;
 using WarriorsGuild.Providers.Payments;
-using System.Threading;
 
 namespace WarriorsGuild.Tests.Areas.Payments.Controllers
 {
@@ -63,9 +63,9 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
         {
             // Arrange
             var unitUnderTest = CreatePriceOptionsController();
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions( It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
             // Act
-            var result = await unitUnderTest.GetManageablePriceOptions(CancellationToken.None);
+            var result = await unitUnderTest.GetManageablePriceOptions( CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -92,12 +92,12 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
                _fixture.Build<ManageablePriceOption>().Create()
             };
 
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions( It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
             mockPriceOptionMapper.Setup( m => m.MapToManageablePriceOption( priceOptions[ 0 ] ) ).Returns( mappedPriceOptions[ 0 ] );
             mockPriceOptionMapper.Setup( m => m.MapToManageablePriceOption( priceOptions[ 1 ] ) ).Returns( mappedPriceOptions[ 1 ] );
 
             // Act
-            var result = await unitUnderTest.GetManageablePriceOptions(CancellationToken.None);
+            var result = await unitUnderTest.GetManageablePriceOptions( CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -112,9 +112,9 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
         {
             // Arrange
             var unitUnderTest = CreatePriceOptionsController();
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions( It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
             // Act
-            var result = await unitUnderTest.GetSuscribeablePriceOptions(CancellationToken.None);
+            var result = await unitUnderTest.GetSuscribeablePriceOptions( CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -142,11 +142,11 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
                _fixture.Build<SubscribeablePriceOption>().Create()
             };
 
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions( It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
             mockPriceOptionMapper.Setup( m => m.MapToSubscribeablePriceOption( priceOptions[ 1 ] ) ).Returns( mappedPriceOptions[ 0 ] );
 
             // Act
-            var result = await unitUnderTest.GetSuscribeablePriceOptions(CancellationToken.None);
+            var result = await unitUnderTest.GetSuscribeablePriceOptions( CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -161,9 +161,9 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
         {
             // Arrange
             var unitUnderTest = CreatePriceOptionsController();
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions( It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( new PriceOption[] { }.AsEnumerable() ) );
             // Act
-            var result = await unitUnderTest.GetSimplePriceOptions(CancellationToken.None);
+            var result = await unitUnderTest.GetSimplePriceOptions( CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert
@@ -192,11 +192,11 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
                _fixture.Build<SimplePriceOption>().Create()
             };
 
-            mockPriceOptionManager.Setup( m => m.ListPriceOptions(It.IsAny<CancellationToken>()) ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
+            mockPriceOptionManager.Setup( m => m.ListPriceOptions( It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( priceOptions.AsEnumerable() ) );
             mockPriceOptionMapper.Setup( m => m.MapToSimplePriceOption( priceOptions[ 1 ] ) ).Returns( mappedPriceOptions[ 0 ] );
 
             // Act
-            var result = await unitUnderTest.GetSimplePriceOptions(CancellationToken.None);
+            var result = await unitUnderTest.GetSimplePriceOptions( CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;
 
             // Assert

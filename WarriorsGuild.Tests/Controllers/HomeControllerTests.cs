@@ -8,11 +8,11 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Controllers;
 using WarriorsGuild.Helpers.Handlers.Errors;
 using WarriorsGuild.Models;
-using System.Threading;
 
 namespace WarriorsGuild.Tests.Controllers
 {

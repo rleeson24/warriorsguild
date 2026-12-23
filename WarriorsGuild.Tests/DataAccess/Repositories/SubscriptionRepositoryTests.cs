@@ -4,10 +4,8 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Payments;
 using WarriorsGuild.DataAccess;
-using WarriorsGuild.Models.Payments;
 
 namespace WarriorsGuild.Tests.DataAccess.Repositories
 {

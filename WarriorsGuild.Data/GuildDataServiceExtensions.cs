@@ -1,11 +1,9 @@
-using IdentityServer4.EntityFramework;
 using IdentityServer4.EntityFramework.DbContexts;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Threading.Tasks;
-using WarriorsGuild.Data.Models;
 
 namespace WarriorsGuild.DataAccess
 {

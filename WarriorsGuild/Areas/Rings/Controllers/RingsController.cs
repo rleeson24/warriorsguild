@@ -1,7 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using WarriorsGuild.Crosses;
-using WarriorsGuild.Data.Models.Crosses;
 using WarriorsGuild.Data.Models.Ranks;
 using WarriorsGuild.Data.Models.Rings;
 using WarriorsGuild.Helpers.Filters;

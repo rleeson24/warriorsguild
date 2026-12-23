@@ -8,9 +8,9 @@ using Moq;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Helpers.Handlers.Errors;
-using System.Threading;
 
 namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
 {

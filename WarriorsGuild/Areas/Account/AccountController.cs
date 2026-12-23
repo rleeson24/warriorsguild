@@ -15,7 +15,6 @@ using WarriorsGuild.Areas.Payments;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Payments;
 using WarriorsGuild.DataAccess;
-using WarriorsGuild.DataAccess.Models;
 using WarriorsGuild.Email;
 using WarriorsGuild.Helpers;
 using WarriorsGuild.Helpers.Utilities;
@@ -543,7 +542,7 @@ namespace WarriorsGuild.Areas.Account
         private bool IsSafeReturnUrl( string? returnUrl )
         {
             return !string.IsNullOrEmpty( returnUrl )
-                && ( Url.IsLocalUrl( returnUrl ) || _interaction.IsValidReturnUrl( returnUrl ) );
+                && (Url.IsLocalUrl( returnUrl ) || _interaction.IsValidReturnUrl( returnUrl ));
         }
 
         private async Task<LoginViewModel> BuildLoginViewModelAsync( string? returnUrl )

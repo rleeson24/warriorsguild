@@ -13,7 +13,6 @@ using WarriorsGuild.DataAccess;
 using WarriorsGuild.Ranks;
 using WarriorsGuild.Ranks.Mappers;
 using WarriorsGuild.Ranks.ViewModels;
-using WarriorsGuild.Storage.Models;
 using static WarriorsGuild.Tests.TestHelpers;
 
 namespace WarriorsGuild.Tests.Providers

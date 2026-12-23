@@ -42,9 +42,9 @@ namespace WarriorsGuild.Tests.Areas.Payments.Mappers
         {
             // Arrange
             var unitUnderTest = CreateSubscriptionMapper();
-            
-            MySubscription subscriptionAndAgreement =_fixture.Build<MySubscription>().Create();
-            IEnumerable<SubscriptionUser> usersOnSubscription =_fixture.Build<List<SubscriptionUser>>().Create();
+
+            MySubscription subscriptionAndAgreement = _fixture.Build<MySubscription>().Create();
+            IEnumerable<SubscriptionUser> usersOnSubscription = _fixture.Build<List<SubscriptionUser>>().Create();
 
             // Act
             var result = unitUnderTest.CreateViewModel(
@@ -89,9 +89,9 @@ namespace WarriorsGuild.Tests.Areas.Payments.Mappers
         {
             // Arrange
             var unitUnderTest = CreateSubscriptionMapper();
-            
-            ApplicationUser user =_fixture.Build<ApplicationUser>().With( u => u.ChildUsers, (ICollection<ApplicationUser>)null ).Create();
-            UserSubscription subscription =_fixture.Build<UserSubscription>().Create();
+
+            ApplicationUser user = _fixture.Build<ApplicationUser>().With( u => u.ChildUsers, (ICollection<ApplicationUser>)null ).Create();
+            UserSubscription subscription = _fixture.Build<UserSubscription>().Create();
 
             // Act
             var result = unitUnderTest.MapToSubscriptionUser(

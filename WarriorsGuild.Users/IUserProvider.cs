@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Security.Claims;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
-using System.Threading;
 
 namespace WarriorsGuild.Providers
 {

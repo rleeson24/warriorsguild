@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks;
 using WarriorsGuild.Data.Models.Rings;
 using WarriorsGuild.Data.Models.Rings.Status;
@@ -177,14 +176,14 @@ namespace WarriorsGuild.Rings
         public async Task<IEnumerable<PinnedRing>> GetActivePinnedRings( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             var pinnedRings = await Queries.ToArrayAsync( (from p in Repo.PinnedRingsWithRing
-                                     join ringReq in Repo.RingRequirements on p.RingId equals ringReq.RingId into reqs
-                                     from ringReq in reqs.DefaultIfEmpty()
-                                     join status in Repo.RingStatuses.Where( a => a.UserId == userIdForStatuses && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) on ringReq.Id equals status.RingRequirementId into reqStatuses
-                                     from status in reqStatuses.DefaultIfEmpty()
-                                     join approval in Repo.RingApprovals.Where( a => a.UserId == userIdForStatuses && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) on p.RingId equals approval.RingId into approvals
-                                     from approval in approvals.DefaultIfEmpty()
-                                     where p.UserId == userIdForStatuses
-                                     select new { p.Id, Ring = p, Req = ringReq, Status = status, Approval = approval }
+                                                           join ringReq in Repo.RingRequirements on p.RingId equals ringReq.RingId into reqs
+                                                           from ringReq in reqs.DefaultIfEmpty()
+                                                           join status in Repo.RingStatuses.Where( a => a.UserId == userIdForStatuses && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) on ringReq.Id equals status.RingRequirementId into reqStatuses
+                                                           from status in reqStatuses.DefaultIfEmpty()
+                                                           join approval in Repo.RingApprovals.Where( a => a.UserId == userIdForStatuses && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) on p.RingId equals approval.RingId into approvals
+                                                           from approval in approvals.DefaultIfEmpty()
+                                                           where p.UserId == userIdForStatuses
+                                                           select new { p.Id, Ring = p, Req = ringReq, Status = status, Approval = approval }
                         ), cancellationToken );
             var rings = pinnedRings.Select( p => p.Ring ).Distinct().GroupJoin( pinnedRings.Select( p => p.Req ), o => o.RingId, i => i.RingId, ( c, reqs ) => new { PinnedRing = c, Reqs = reqs } );
 

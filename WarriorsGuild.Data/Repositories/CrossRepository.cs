@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Crosses;
 using WarriorsGuild.Data.Models.Crosses.Status;
-using WarriorsGuild.Data.Models.Ranks;
 using WarriorsGuild.DataAccess;
 
 namespace WarriorsGuild.Crosses

@@ -5,6 +5,7 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks;
@@ -12,7 +13,6 @@ using WarriorsGuild.Helpers.Utilities.Files;
 using WarriorsGuild.Ranks;
 using WarriorsGuild.Ranks.Models.Status;
 using WarriorsGuild.Storage.Models;
-using System.Threading;
 
 namespace WarriorsGuild.Tests.Processes
 {
@@ -82,14 +82,14 @@ namespace WarriorsGuild.Tests.Processes
         public async Task UploadAttachments_WhenPreviousRanksAreNotApproved_ShouldReturnAnEmptyResultList()
         {
             // Arrange
-            
+
             var recordCompletion = this.CreateRecordCompletion();
             var rankId = Guid.NewGuid();
             var reqId = Guid.NewGuid();
             IEnumerable<MultipartFileData> fileData = null;
             var userIdForStatuses = Guid.NewGuid();
-            var req =_fixture.Create<RankRequirement>();
-            var rank =_fixture.Create<Rank>();
+            var req = _fixture.Create<RankRequirement>();
+            var rank = _fixture.Create<Rank>();
             mockRankRequirementProvider.Setup( m => m.GetRequirementAsync( rankId, reqId, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( req ) );
             mockRanksProvider.Setup( m => m.GetAsync( req.RankId, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( rank ) );
             mockRpHelpers.Setup( m => m.AllPreviousRanksComplete( rankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( false ) );

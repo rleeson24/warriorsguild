@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using WarriorsGuild.Data.Models;
 using WarriorsGuild.DataAccess;
 using WarriorsGuild.DataAccess.Models;
 using WarriorsGuild.Email;

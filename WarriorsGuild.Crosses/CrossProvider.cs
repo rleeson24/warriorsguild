@@ -428,14 +428,14 @@ namespace WarriorsGuild.Crosses
         {
             var result = new List<PinnedCross>();
             var pinnedCrosses = await Queries.ToArrayAsync( (from p in Repo.PinnedCrossesWithCross
-                                       join day in Repo.CrossDays on p.CrossId equals day.CrossId into days
-                                       from day in days.DefaultIfEmpty()
-                                       join dayApproval in Repo.CrossDayStatuses.Where( a => a.UserId == userIdForStatuses ) on day.DayId equals dayApproval.DayId into dayApprovals
-                                       from dayApproval in dayApprovals.DefaultIfEmpty()
-                                       join crossApproval in Repo.CrossApprovals.Where( a => a.UserId == userIdForStatuses && !a.DayId.HasValue && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) on p.CrossId equals crossApproval.CrossId into approvals
-                                       from crossApproval in approvals.DefaultIfEmpty()
-                                       where p.UserId == userIdForStatuses
-                                       select new { p.Id, Cross = p, Day = day, DayApproval = dayApproval, Approval = crossApproval }
+                                                             join day in Repo.CrossDays on p.CrossId equals day.CrossId into days
+                                                             from day in days.DefaultIfEmpty()
+                                                             join dayApproval in Repo.CrossDayStatuses.Where( a => a.UserId == userIdForStatuses ) on day.DayId equals dayApproval.DayId into dayApprovals
+                                                             from dayApproval in dayApprovals.DefaultIfEmpty()
+                                                             join crossApproval in Repo.CrossApprovals.Where( a => a.UserId == userIdForStatuses && !a.DayId.HasValue && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) on p.CrossId equals crossApproval.CrossId into approvals
+                                                             from crossApproval in approvals.DefaultIfEmpty()
+                                                             where p.UserId == userIdForStatuses
+                                                             select new { p.Id, Cross = p, Day = day, DayApproval = dayApproval, Approval = crossApproval }
                     ), cancellationToken );
             var crosses = pinnedCrosses.Select( p => p.Cross ).Distinct().GroupJoin( pinnedCrosses.Select( p => p.Day ), o => o.CrossId, i => i.CrossId, ( c, days ) => new { PinnedCross = c, Days = days } );
             foreach ( var c in crosses.ToArray() )
@@ -624,14 +624,14 @@ namespace WarriorsGuild.Crosses
         private async Task<int> GetTotalCompletedPercent( Guid crossId, Guid userId, CancellationToken cancellationToken )
         {
             var pinnedCrossList = await Queries.ToArrayAsync( (from p in Repo.PinnedCrossesWithCross.Where( c => c.CrossId == crossId )
-                                         join day in Repo.CrossDays on p.CrossId equals day.CrossId into days
-                                         from day in days.DefaultIfEmpty()
-                                         join dayApproval in Repo.CrossDayStatuses.Where( a => a.UserId == userId ) on day.DayId equals dayApproval.DayId into dayApprovals
-                                         from dayApproval in dayApprovals.DefaultIfEmpty()
-                                         join crossApproval in Repo.CrossApprovals.Where( a => a.UserId == userId && !a.DayId.HasValue && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) on p.CrossId equals crossApproval.CrossId into approvals
-                                         from crossApproval in approvals.DefaultIfEmpty()
-                                         where p.UserId == userId
-                                         select new { p.Id, Cross = p, Day = day, DayApproval = dayApproval, Approval = crossApproval }
+                                                               join day in Repo.CrossDays on p.CrossId equals day.CrossId into days
+                                                               from day in days.DefaultIfEmpty()
+                                                               join dayApproval in Repo.CrossDayStatuses.Where( a => a.UserId == userId ) on day.DayId equals dayApproval.DayId into dayApprovals
+                                                               from dayApproval in dayApprovals.DefaultIfEmpty()
+                                                               join crossApproval in Repo.CrossApprovals.Where( a => a.UserId == userId && !a.DayId.HasValue && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) on p.CrossId equals crossApproval.CrossId into approvals
+                                                               from crossApproval in approvals.DefaultIfEmpty()
+                                                               where p.UserId == userId
+                                                               select new { p.Id, Cross = p, Day = day, DayApproval = dayApproval, Approval = crossApproval }
                     ), cancellationToken );
             var approval = pinnedCrossList.FirstOrDefault( pr => pr.Approval != null );
             var approvalCount = pinnedCrossList.Where( pc => pc.DayApproval != null ).Select( pc => pc.DayApproval ).Count() + (approval == null ? 0 : 1);

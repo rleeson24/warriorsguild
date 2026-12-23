@@ -6,11 +6,11 @@ using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks;
 using WarriorsGuild.DataAccess;
+using WarriorsGuild.Helpers.Utilities;
+using WarriorsGuild.Models;
 using WarriorsGuild.Ranks.Mappers;
 using WarriorsGuild.Ranks.Models;
 using WarriorsGuild.Ranks.ViewModels;
-using WarriorsGuild.Helpers.Utilities;
-using WarriorsGuild.Models;
 using WarriorsGuild.Storage;
 using WarriorsGuild.Storage.Models;
 

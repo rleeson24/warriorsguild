@@ -1,6 +1,5 @@
 using System.Linq;
 using WarriorsGuild.Data.Models;
-using WarriorsGuild.Data.Models.Ranks;
 using WarriorsGuild.Data.Models.Ranks.Status;
 
 namespace WarriorsGuild.DataAccess

@@ -10,22 +10,19 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Security.Claims;
 using System.Security.Principal;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Areas.Ranks.Controllers;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks.Status;
-using WarriorsGuild.DataAccess;
-using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Helpers.Utilities.Files;
 using WarriorsGuild.Providers;
 using WarriorsGuild.Ranks;
 using WarriorsGuild.Ranks.Mappers;
 using WarriorsGuild.Ranks.Models.Status;
 using static WarriorsGuild.Tests.TestHelpers;
-using System.Threading;
 
 namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
 {
@@ -220,8 +217,8 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             // Arrange
             var unitUnderTest = CreateRankStatusController();
             unitUnderTest.ModelState.AddModelError( "sadfds", "asdfasdfsad" );
-            
-            var rankToUpdate =_fixture.Build<RankStatusUpdateModel>().Create();
+
+            var rankToUpdate = _fixture.Build<RankStatusUpdateModel>().Create();
 
             // Act
             var result = await unitUnderTest.RecordCompletion(
@@ -238,8 +235,8 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
         {
             // Arrange
             var unitUnderTest = AddClaimToContoller( CreateRankStatusController() );
-            
-            var rankToUpdate =_fixture.Build<RankStatusUpdateModel>().Create();
+
+            var rankToUpdate = _fixture.Build<RankStatusUpdateModel>().Create();
             var recordCompletionResponse = new RecordCompletionResponse()
             {
                 Error = String.Empty,
@@ -262,8 +259,8 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
         {
             // Arrange
             var unitUnderTest = AddClaimToContoller( CreateRankStatusController() );
-            
-            var rankToUpdate =_fixture.Build<RankStatusUpdateModel>().Create();
+
+            var rankToUpdate = _fixture.Build<RankStatusUpdateModel>().Create();
             var recordCompletionResponse = new RecordCompletionResponse()
             {
                 Error = "No user was supplied for status update.",
@@ -487,7 +484,7 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             // Arrange
             var unitUnderTest = CreateRankStatusController();
             unitUnderTest.ModelState.AddModelError( "UserId", "UserId cannot be null" );
-            
+
             var approvalRecordId = Guid.NewGuid();
 
             // Act
@@ -503,7 +500,7 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
         {
             // Arrange
             var unitUnderTest = AddClaimToContoller( CreateRankStatusController() );
-            
+
             var approvalRecordId = Guid.NewGuid();
             var recordCompletionResponse = new RecordCompletionResponse()
             {
@@ -528,7 +525,7 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
         {
             // Arrange
             var unitUnderTest = AddClaimToContoller( CreateRankStatusController() );
-            
+
             var approvalRecordId = Guid.NewGuid();
 
             mockUserProvider.Setup( m => m.GetMyUserId( unitUnderTest.HttpContext.User ) ).Returns( _userIdForStatuses );
@@ -552,8 +549,8 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             // Arrange
             var unitUnderTest = CreateRankStatusController();
             unitUnderTest.ModelState.AddModelError( "sadfds", "asdfasdfsad" );
-            
-            var rankStatus =_fixture.Build<RankStatus>().Create();
+
+            var rankStatus = _fixture.Build<RankStatus>().Create();
 
             // Act
             var result = await unitUnderTest.PostRankStatus(
@@ -568,9 +565,9 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
         {
             // Arrange
             var unitUnderTest = CreateRankStatusController();
-            
-            var rankStatus =_fixture.Build<RankStatus>().Create();
-            var updatedStatus =_fixture.Build<RankStatus>().Create();
+
+            var rankStatus = _fixture.Build<RankStatus>().Create();
+            var updatedStatus = _fixture.Build<RankStatus>().Create();
             mockUserProvider.Setup( m => m.GetUserIdForStatuses( It.IsAny<ClaimsPrincipal>() ) ).Returns( _userIdForStatuses );
             mockRankStatusProvider.Setup( m => m.PostRankStatusAsync( rankStatus, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( updatedStatus ) );
 

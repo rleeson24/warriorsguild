@@ -4,10 +4,10 @@ using Moq;
 using NUnit.Framework;
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Email;
 using WarriorsGuild.Helpers.Handlers.Errors;
-using System.Threading;
 
 namespace WarriorsGuild.Tests.Helpers.Handlers.Errors
 {

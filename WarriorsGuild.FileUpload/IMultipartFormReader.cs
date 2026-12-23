@@ -6,10 +6,10 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Models;
 using WarriorsGuild.Processes.Models;
-using System.Threading;
 
 namespace WarriorsGuild.Helpers.Utilities.Files
 {

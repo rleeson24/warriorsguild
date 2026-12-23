@@ -1,5 +1,3 @@
-using System;
-
 namespace WarriorsGuild.Helpers.Utilities
 {
     /// <summary>

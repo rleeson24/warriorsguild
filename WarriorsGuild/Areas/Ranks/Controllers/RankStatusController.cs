@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks.Status;
-using WarriorsGuild.DataAccess;
 using WarriorsGuild.Helpers.Filters;
 using WarriorsGuild.Helpers.Utilities.Files;
 using WarriorsGuild.Providers;
@@ -138,7 +137,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
 
             var status = await RecordCompletionProcess.RecordCompletionAsync( rankToUpdate, userIdForStatuses, cancellationToken );
             await _rankApprovalsProvider.MarkGuardianReviewedAsync( status.Status, cancellationToken );
-            
+
             if ( status.Success )
             {
                 return Ok();

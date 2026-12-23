@@ -10,7 +10,6 @@ using WarriorsGuild.Data.Models.Rings;
 using WarriorsGuild.Data.Models.Rings.Status;
 using WarriorsGuild.DataAccess;
 using WarriorsGuild.Email;
-using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Providers;
 using WarriorsGuild.Rings;
 using WarriorsGuild.Rings.Mappers;

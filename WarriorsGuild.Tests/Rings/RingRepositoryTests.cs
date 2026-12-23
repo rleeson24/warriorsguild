@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using Moq;
 using NUnit.Framework;
 using System;
 using System.Linq;
@@ -7,14 +10,10 @@ using WarriorsGuild.Data.Models.Rings;
 using WarriorsGuild.Data.Models.Rings.Status;
 using WarriorsGuild.DataAccess;
 using WarriorsGuild.Email;
-using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Providers;
 using WarriorsGuild.Rings;
 using WarriorsGuild.Rings.Mappers;
 using WarriorsGuild.Storage;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
-using Moq;
 using static WarriorsGuild.Tests.TestHelpers;
 
 namespace WarriorsGuild.Tests.Rings
