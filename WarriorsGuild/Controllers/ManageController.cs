@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Email;
 using WarriorsGuild.Helpers.Filters;
@@ -64,14 +63,14 @@ namespace WarriorsGuild.Controllers
         [Route( "EditProfile" )]
         [Route( "EditProfile/{profileId}" )]
         [HttpGet]
-        public ActionResult EditProfile( Guid? profileId )
+        public async Task<ActionResult> EditProfile( Guid? profileId )
         {
             var profileUserId = _userProvider.GetMyUserId( User );
             if ( profileId.HasValue )
             {
                 profileUserId = profileId.Value;
             }
-            var user = userManager.Users.Include( u => u.Avatar ).First( u => u.Id == profileUserId.ToString() );
+            var user = await _userProvider.GetUserWithAvatarAsync( profileUserId.ToString(), HttpContext.RequestAborted );
 
             return View( new EditProfileViewModel
             {

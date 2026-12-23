@@ -427,7 +427,7 @@ namespace WarriorsGuild.Data.Migrations
                     b.ToTable("BillingAgreements");
                 });
 
-            modelBuilder.Entity("WarriorsGuild.Areas.Payments.Models.Stripe.StripeWebhookMessage", b =>
+            modelBuilder.Entity("WarriorsGuild.Data.Models.Payments.StripeWebhookMessage", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");

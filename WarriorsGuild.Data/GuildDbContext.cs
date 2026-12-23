@@ -131,7 +131,7 @@ namespace WarriorsGuild.DataAccess
         public DbSet<BillingAgreement> BillingAgreements { get; set; }
         //public DbSet<WarriorsGuild.Areas.Payments.Models.PaypalIPNDetail> PaypalIPNDetail { get; set; }
 
-        public DbSet<WarriorsGuild.Areas.Payments.Models.Stripe.StripeWebhookMessage> StripeWebhookMessages { get; set; }
+        public DbSet<StripeWebhookMessage> StripeWebhookMessages { get; set; }
         public DbSet<PinnedRing> PinnedRings { get; set; }
         public DbSet<PinnedCross> PinnedCrosses { get; set; }
         public DbSet<UserSubscription> UserSubscriptions { get; set; }

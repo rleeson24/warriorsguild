@@ -1,23 +1,29 @@
-﻿using Microsoft.EntityFrameworkCore;
-using WarriorsGuild.Areas.Payments.Mappers;
+﻿using WarriorsGuild.Areas.Payments.Mappers;
 using WarriorsGuild.Data.Models.Payments;
 using WarriorsGuild.DataAccess;
+using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Models.Payments;
 
 namespace WarriorsGuild.Providers.Payments
 {
     public class PriceOptionManager : IPriceOptionManager
     {
-        private IGuildDbContext db;
+        private IPriceOptionRepository Repo { get; }
+        private IQueryableExecutor Queries { get; }
+        private IUnitOfWork Uow { get; }
+        private IDateTimeProvider DateTimeProvider { get; }
         private readonly ILogger<PriceOptionManager> logger;
 
         private IStripePlanProvider StripeProvider { get; }
         private IPriceOptionMapper PriceOptionMapper { get; }
         private IBillingPlanRequestMapper BillingPlanRequestMapper { get; }
 
-        public PriceOptionManager( IGuildDbContext db, IStripePlanProvider stripePlanProvider, IPriceOptionMapper priceOptionMapper, IBillingPlanRequestMapper billingPlanRequestMapper, ILogger<PriceOptionManager> logger )
+        public PriceOptionManager( IPriceOptionRepository repo, IQueryableExecutor queries, IUnitOfWork uow, IDateTimeProvider dateTimeProvider, IStripePlanProvider stripePlanProvider, IPriceOptionMapper priceOptionMapper, IBillingPlanRequestMapper billingPlanRequestMapper, ILogger<PriceOptionManager> logger )
         {
-            this.db = db;
+            Repo = repo;
+            Queries = queries;
+            Uow = uow;
+            DateTimeProvider = dateTimeProvider;
             StripeProvider = stripePlanProvider;
             PriceOptionMapper = priceOptionMapper;
             BillingPlanRequestMapper = billingPlanRequestMapper;
@@ -26,12 +32,7 @@ namespace WarriorsGuild.Providers.Payments
 
         public async Task<IEnumerable<PriceOption>> ListPriceOptions( CancellationToken cancellationToken )
         {
-            var options = await db.PriceOptions.AsNoTrackingWithIdentityResolution()
-                .Where( po => !po.Voided.HasValue )
-                .Include( p => p.AdditionalGuardianPlan )
-                .Include( p => p.AdditionalWarriorPlan )
-                .Include( p => p.Perks )
-                .ToArrayAsync( cancellationToken );
+            var options = await Queries.ToArrayAsync( Repo.PriceOptionsWithPlans.Where( po => !po.Voided.HasValue ), cancellationToken );
 
             foreach ( var option in options )
             {
@@ -50,12 +51,7 @@ namespace WarriorsGuild.Providers.Payments
         public async Task<PriceOption?> GetPriceOption( Guid id, CancellationToken cancellationToken )
         {
             PriceOption? plan = null;
-            var option = await db.PriceOptions.AsNoTrackingWithIdentityResolution()
-                .Where( po => !po.Voided.HasValue )
-                .Include( p => p.AdditionalGuardianPlan )
-                .Include( p => p.AdditionalWarriorPlan )
-                .Include( p => p.Perks )
-                .SingleOrDefaultAsync( cancellationToken );
+            var option = await Queries.SingleOrDefaultAsync( Repo.PriceOptionsWithPlans.Where( po => po.Id == id && !po.Voided.HasValue ), cancellationToken );
             if ( option?.Perks != null )
             {
                 option.Perks = option.Perks.OrderBy( perk => perk.Index ).ToList();
@@ -117,7 +113,7 @@ namespace WarriorsGuild.Providers.Payments
         {
             if ( String.IsNullOrEmpty( priceOption.StripePlanId ) )
             {
-                db.PriceOptions.Remove( priceOption );
+                Repo.Remove( priceOption );
             }
             else
             {
@@ -130,10 +126,11 @@ namespace WarriorsGuild.Providers.Payments
                 {
                     await StripeProvider.Update( BillingPlanRequestMapper.CreateUpdateBillingPlanRequest( priceOption.AdditionalWarriorPlan.StripePlanId, priceOption.AdditionalWarriorPlan.StripeProductId, BillingPlanState.Inactive ), cancellationToken );
                 }
-                priceOption.Voided = DateTime.UtcNow;
+                priceOption.Voided = DateTimeProvider.GetCurrentDateTime();
+                Repo.Update( priceOption );
             }
 
-            await db.SaveChangesAsync( cancellationToken );
+            await Uow.SaveChangesAsync( cancellationToken );
         }
 
         private Frequency MapToFrequency( string? interval )
@@ -175,7 +172,7 @@ namespace WarriorsGuild.Providers.Payments
             priceOption.StripeStatus = !String.IsNullOrEmpty( priceOption.StripePlanId ) ? BillingPlanState.Created : BillingPlanState.Incomplete;
             if ( !String.IsNullOrEmpty( createPlanResponse.StripeResponse.AdditionalGuardianPlanId ) )
             {
-                var addlGuardianPlan = db.AddOnPriceOptions.FirstOrDefault( o => o.StripePlanId == createPlanResponse.StripeResponse.AdditionalGuardianPlanId );
+                var addlGuardianPlan = await Queries.FirstOrDefaultAsync( Repo.AddOnPriceOptions.Where( o => o.StripePlanId == createPlanResponse.StripeResponse.AdditionalGuardianPlanId ), cancellationToken );
                 if ( addlGuardianPlan != null )
                 {
                     priceOption.AdditionalGuardianPlan = addlGuardianPlan;
@@ -187,7 +184,7 @@ namespace WarriorsGuild.Providers.Payments
             }
             if ( !String.IsNullOrEmpty( createPlanResponse.StripeResponse.AdditionalWarriorPlanId ) )
             {
-                var addlWarriorPlan = db.AddOnPriceOptions.FirstOrDefault( o => o.StripePlanId == createPlanResponse.StripeResponse.AdditionalWarriorPlanId );
+                var addlWarriorPlan = await Queries.FirstOrDefaultAsync( Repo.AddOnPriceOptions.Where( o => o.StripePlanId == createPlanResponse.StripeResponse.AdditionalWarriorPlanId ), cancellationToken );
                 if ( addlWarriorPlan != null )
                 {
                     priceOption.AdditionalWarriorPlan = addlWarriorPlan;
@@ -199,59 +196,43 @@ namespace WarriorsGuild.Providers.Payments
             }
             priceOption.StripeStatus = BillingPlanState.Created;
 
-            await db.PriceOptions.AddAsync( priceOption, cancellationToken );
-            await db.SaveChangesAsync( cancellationToken );
+            Repo.Add( priceOption );
+            await Uow.SaveChangesAsync( cancellationToken );
 
             return priceOption;
         }
 
         public async Task Update( SavePriceOptionRequest request, CancellationToken cancellationToken )
         {
-            var existingParent = await db.PriceOptions
-                  .Where( p => p.Id == request.Id )
-                  .Include( p => p.Perks )
-                  .SingleOrDefaultAsync( cancellationToken );
+            var existingParent = await Queries.SingleOrDefaultAsync( Repo.PriceOptionsWithPerks.Where( p => p.Id == request.Id ), cancellationToken );
             if ( existingParent != null )
             {
-                #region Perks
-                // Delete children
                 foreach ( var existingChild in existingParent.Perks.ToArray() )
                 {
-                    db.PriceOptionPerks.Remove( existingChild );
+                    Repo.Remove( existingChild );
                 }
                 existingParent.Perks.Clear();
 
-                // Update and Insert children
                 foreach ( var childModel in request.Perks )
                 {
-                    await db.PriceOptionPerks.AddAsync( childModel, cancellationToken );
+                    Repo.Add( childModel );
                 }
-                #endregion
 
+                existingParent.ModifiedDate = DateTimeProvider.GetCurrentDateTime();
+                existingParent.Description = request.Description;
+                existingParent.Charge = request.Charge;
+                existingParent.Currency = request.Currency;
+                existingParent.Frequency = request.Frequency;
+                existingParent.HasTrialPeriod = request.HasTrialPeriod;
+                existingParent.NumberOfGuardians = request.NumberOfGuardians;
+                existingParent.NumberOfWarriors = request.NumberOfWarriors;
+                existingParent.SetupFee = request.SetupFee;
+                existingParent.Show = request.Show;
+                existingParent.TrialPeriodLength = request.TrialPeriodLength;
+                Repo.Update( existingParent );
 
-                //if ( String.IsNullOrWhiteSpace( existingParent.StripePlanId ) )
-                //{
-                //	var createPlanResponse = await _paymentService.CreateStripeBillingPlan( request, cancellationToken );
-                //	existingParent.StripePlanId = createPlanResponse.StripePlanId;
-                //	existingParent.AdditionalGuardianPlan = db.AddOnPriceOptions.FirstOrDefault( p => p.StripePlanId == createPlanResponse.StripePlanId );
-                //	existingParent.AdditionalWarriorPlan = db.AddOnPriceOptions.FirstOrDefault( p => p.StripePlanId == createPlanResponse.StripePlanId );
-                //	if ( String.IsNullOrEmpty( existingParent.StripePlanId ) )
-                //	{
-                //		return InternalServerError();
-                //	}
-                //}
-
-                // Update parent
-                existingParent.ModifiedDate = DateTime.UtcNow;
-                db.Entry( existingParent ).CurrentValues.SetValues( request );
-
-                await db.SaveChangesAsync( cancellationToken );
+                await Uow.SaveChangesAsync( cancellationToken );
             }
-        }
-
-        private bool PriceOptionExists( string? id )
-        {
-            return db.PriceOptions.AsNoTracking().Count( e => e.Key == id ) > 0;
         }
     }
 }

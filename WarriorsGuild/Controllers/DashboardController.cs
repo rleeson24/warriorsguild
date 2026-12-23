@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Models;
@@ -45,7 +44,7 @@ namespace WarriorsGuild.Controllers
         private async Task<ActionResult> GetWarriorView()
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            var user = await _userManager.Users.Include( u => u.Avatar ).SingleAsync( u => u.Id == userIdForStatuses.ToString() );
+            var user = await _userProvider.GetUserWithAvatarAsync( userIdForStatuses.ToString(), HttpContext.RequestAborted );
             var model = new ProfileViewModel( false, userIdForStatuses.ToString() );
             model.FullName = $"{user.FirstName.Trim()} {user.LastName.Trim()}";
             model.AvatarSrc = user.Avatar != null && user.Avatar.Data.Length > 0 ? $"data:{user.Avatar.ContentType};base64,{Convert.ToBase64String( user.Avatar?.Data )}" : String.Empty;

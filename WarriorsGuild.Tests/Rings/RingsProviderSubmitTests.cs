@@ -4,16 +4,18 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models.Rings;
 using WarriorsGuild.Data.Models.Rings.Status;
+using WarriorsGuild.DataAccess;
 using WarriorsGuild.Email;
 using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Providers;
 using WarriorsGuild.Rings;
 using WarriorsGuild.Rings.Mappers;
 using WarriorsGuild.Storage;
-using System.Threading;
+using static WarriorsGuild.Tests.TestHelpers;
 
 namespace WarriorsGuild.Tests.Rings
 {
@@ -21,28 +23,26 @@ namespace WarriorsGuild.Tests.Rings
     public class RingsProviderSubmitTests
     {
         private MockRepository mockRepository;
-        private Mock<IRingRepository> mockRingRepository;
         private Mock<IRingMapper> mockRingMapper;
-        private Mock<IDateTimeProvider> mockDateTimeProvider;
         private Mock<IUserProvider> mockUserProvider;
         private Mock<IBlobProvider> mockBlobProvider;
         private Mock<IEmailProvider> mockEmailProvider;
         private Mock<IHttpContextAccessor> mockHttpContextAccessor;
         private Mock<ILogger<RingsProvider>> mockLogger;
+        private TestDateTimeProvider dateTimeProvider;
         private SqliteGuildDatabase database;
 
         [SetUp]
         public void SetUp()
         {
             this.mockRepository = new MockRepository( MockBehavior.Strict );
-            this.mockRingRepository = this.mockRepository.Create<IRingRepository>();
             this.mockRingMapper = this.mockRepository.Create<IRingMapper>();
-            this.mockDateTimeProvider = this.mockRepository.Create<IDateTimeProvider>();
             this.mockUserProvider = this.mockRepository.Create<IUserProvider>();
             this.mockBlobProvider = this.mockRepository.Create<IBlobProvider>();
             this.mockEmailProvider = this.mockRepository.Create<IEmailProvider>();
             this.mockHttpContextAccessor = this.mockRepository.Create<IHttpContextAccessor>();
             this.mockLogger = new Mock<ILogger<RingsProvider>>( MockBehavior.Loose );
+            this.dateTimeProvider = new TestDateTimeProvider();
             this.database = new SqliteGuildDatabase();
         }
 
@@ -56,10 +56,13 @@ namespace WarriorsGuild.Tests.Rings
         private RingsProvider CreateProvider()
         {
             return new RingsProvider(
-                this.database.Context,
-                this.mockRingRepository.Object,
+                new RingRepository( this.database.Context ),
+                new ProofOfCompletionRepository( this.database.Context ),
+                new AccountRepository( this.database.Context ),
+                CreateQueryExecutor(),
+                new UnitOfWork( this.database.Context ),
                 this.mockRingMapper.Object,
-                this.mockDateTimeProvider.Object,
+                this.dateTimeProvider,
                 this.mockUserProvider.Object,
                 this.mockBlobProvider.Object,
                 this.mockEmailProvider.Object,

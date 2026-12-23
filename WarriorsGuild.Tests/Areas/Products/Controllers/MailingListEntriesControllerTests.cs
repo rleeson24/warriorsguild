@@ -54,7 +54,7 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
                    _fixture.Build<MailingListEntry>().Create(),
                    _fixture.Build<MailingListEntry>().Create()
                 };
-            mockMailingListProvider.Setup( m => m.GetMailingList() ).Returns( CreateAsyncQueryable( mailingList ) );
+            mockMailingListProvider.Setup( m => m.GetMailingList( It.IsAny<CancellationToken>() ) ).ReturnsAsync( mailingList );
 
             // Act
             var result = await unitUnderTest.GetMailingList( CancellationToken.None );

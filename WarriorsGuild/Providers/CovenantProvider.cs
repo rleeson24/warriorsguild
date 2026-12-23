@@ -1,7 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
-using WarriorsGuild.Data.Models;
+﻿using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks.Status;
 using WarriorsGuild.DataAccess;
+using WarriorsGuild.Helpers.Utilities;
 
 namespace WarriorsGuild.Providers
 {
@@ -13,30 +13,36 @@ namespace WarriorsGuild.Providers
 
     public class CovenantProvider : ICovenantProvider
     {
-        private readonly IGuildDbContext _dbContext;
+        private readonly ICovenantRepository _covenantRepository;
+        private readonly IQueryableExecutor _queries;
+        private readonly IUnitOfWork _uow;
+        private readonly IDateTimeProvider _dateTimeProvider;
 
-        public CovenantProvider( IGuildDbContext dbContext )
+        public CovenantProvider( ICovenantRepository covenantRepository, IQueryableExecutor queries, IUnitOfWork uow, IDateTimeProvider dateTimeProvider )
         {
-            this._dbContext = dbContext;
+            _covenantRepository = covenantRepository;
+            _queries = queries;
+            _uow = uow;
+            _dateTimeProvider = dateTimeProvider;
         }
 
         public async Task<bool> ContractHasBeenSigned( Guid userId, CancellationToken cancellationToken )
         {
-            return await _dbContext.SignedCovenants.AsNoTracking().SingleOrDefaultAsync( sc => sc.SignedBy == userId, cancellationToken ) != null;
+            return await _queries.SingleOrDefaultAsync( _covenantRepository.SignedCovenants.Where( sc => sc.SignedBy == userId ), cancellationToken ) != null;
         }
 
         public async Task SignCovenant( Guid userId, string name, CancellationToken cancellationToken )
         {
-            var covenantReq = await _dbContext.RankRequirements.AsNoTracking().SingleOrDefaultAsync( rr => rr.ActionToComplete == "Read the Warrior's Guild Introduction and sign the Warriors Guild Covenant.", cancellationToken );
+            var covenantReq = await _queries.SingleOrDefaultAsync( _covenantRepository.RankRequirements.Where( rr => rr.ActionToComplete == "Read the Warrior's Guild Introduction and sign the Warriors Guild Covenant." ), cancellationToken );
             if ( covenantReq != null )
             {
-                _dbContext.RankStatuses.Add( new RankStatus() { UserId = userId, WarriorCompleted = DateTime.UtcNow, RankId = covenantReq.RankId, RankRequirementId = covenantReq.Id } );
+                _covenantRepository.Add( new RankStatus() { UserId = userId, WarriorCompleted = _dateTimeProvider.GetCurrentDateTime(), RankId = covenantReq.RankId, RankRequirementId = covenantReq.Id } );
             }
-            if ( _dbContext.SignedCovenants.AsNoTracking().SingleOrDefault( s => s.SignedBy == userId ) == null )
+            if ( await _queries.SingleOrDefaultAsync( _covenantRepository.SignedCovenants.Where( s => s.SignedBy == userId ), cancellationToken ) == null )
             {
-                _dbContext.SignedCovenants.Add( new SignedCovenant() { SignedAt = DateTime.UtcNow, SignedBy = userId } );
+                _covenantRepository.Add( new SignedCovenant() { SignedAt = _dateTimeProvider.GetCurrentDateTime(), SignedBy = userId } );
             }
-            await _dbContext.SaveChangesAsync( cancellationToken );
+            await _uow.SaveChangesAsync( cancellationToken );
         }
     }
 }

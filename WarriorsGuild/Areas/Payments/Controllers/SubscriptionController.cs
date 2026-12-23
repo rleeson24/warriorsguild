@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Stripe;
 using WarriorsGuild.Areas.Payments.Mappers;
 using WarriorsGuild.Data.Models;
@@ -65,7 +64,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
             var subscriptionAndAgreement = await SubscriptionMgr.GetMySubscriptionAsync( myUserId.ToString(), cancellationToken );
             if ( subscriptionAndAgreement != null && !subscriptionAndAgreement.BillingAgreement.Cancelled.HasValue )
             {
-                var me = await _userManager.Users.FirstOrDefaultAsync( u => u.Id == myUserId.ToString(), cancellationToken );
+                var me = await _userProvider.FindUserAsync( myUserId.ToString(), cancellationToken );
                 if ( me == null )
                 {
                     return NotFound();
@@ -74,7 +73,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
                 var userDictionary = new Dictionary<ApplicationUser, Tuple<Boolean, Boolean>>();
                 foreach ( var us in usersOnSubscription )
                 {
-                    var userToMap = await _userManager.Users.FirstOrDefaultAsync( u => u.Id == us.UserId.ToString(), cancellationToken );
+                    var userToMap = await _userProvider.FindUserAsync( us.UserId.ToString(), cancellationToken );
                     var isGuardian = await _userManager.IsInRoleAsync( userToMap, "Guardian" );
                     var isWarrior = await _userManager.IsInRoleAsync( userToMap, "Warrior" );
                     userDictionary.Add( userToMap, new Tuple<Boolean, Boolean>( isGuardian, isWarrior ) );

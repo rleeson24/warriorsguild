@@ -172,7 +172,7 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             // Arrange
             var unitUnderTest = CreateRankStatusController();
             var expectedResult = new[] { new RankStatus() };
-            mockRankStatusProvider.Setup( m => m.RankStatuses() ).Returns( CreateAsyncQueryable( expectedResult ) );
+            mockRankStatusProvider.Setup( m => m.RankStatuses( It.IsAny<CancellationToken>() ) ).ReturnsAsync( expectedResult );
             // Act
             var result = await unitUnderTest.GetRankStatus( CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;

@@ -1,32 +1,20 @@
 using AutoFixture;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks;
 using WarriorsGuild.Data.Models.Ranks.Status;
 using WarriorsGuild.DataAccess;
-using WarriorsGuild.DataAccess.Models;
-using WarriorsGuild.Email;
-using WarriorsGuild.Helpers.Utilities;
-using WarriorsGuild.Models;
-using WarriorsGuild.Providers;
 using WarriorsGuild.Ranks;
 using WarriorsGuild.Ranks.Mappers;
-using WarriorsGuild.Ranks.Models;
-using WarriorsGuild.Ranks.Models.Status;
 using WarriorsGuild.Ranks.ViewModels;
-using WarriorsGuild.Storage;
 using WarriorsGuild.Storage.Models;
 using static WarriorsGuild.Tests.TestHelpers;
-using System.Threading;
 
 namespace WarriorsGuild.Tests.Providers
 {
@@ -65,8 +53,9 @@ namespace WarriorsGuild.Tests.Providers
             return new RankRequirementProvider(
                 this.mockUnitOfWork.Object,
                 this.mockRankRepository.Object,
+                CreateQueryExecutor(),
                 this.mockRankMapper.Object,
-                mockRankStatusProvider.Object);
+                mockRankStatusProvider.Object );
         }
 
         [Test]
@@ -83,7 +72,7 @@ namespace WarriorsGuild.Tests.Providers
                 .Create();
             var status = _fixture.Build<RankStatus>().With( s => s.RankRequirementId, requirement.Id ).With( s => s.UserId, userIdForStatuses ).Create();
             var viewModel = _fixture.Create<RankRequirementViewModel>();
-            mockRankRepository.Setup( m => m.GetRequirements( id ) ).Returns( CreateAsyncQueryable( new[] { requirement } ) );
+            mockRankRepository.Setup( m => m.RankRequirements ).Returns( CreateAsyncQueryable( new[] { requirement } ) );
             mockRankStatusProvider.Setup( m => m.GetStatusesAsync( id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { status } );
             mockRankMapper.Setup( m => m.CreateRequirementViewModel( requirement, status.WarriorCompleted, status.GuardianCompleted, It.IsAny<IEnumerable<MinimalRingDetail>>(), It.IsAny<IEnumerable<MinimalCrossDetail>>(), It.IsAny<IEnumerable<MinimalGoalDetail>>() ) ).Returns( viewModel );
 
@@ -109,12 +98,19 @@ namespace WarriorsGuild.Tests.Providers
             var crosses = _fixture.CreateMany<MinimalCrossDetail>( 1 ).ToArray();
             var attachments = new[] { new MinimalAttachmentDetail { Id = Guid.NewGuid() } };
             var viewModel = _fixture.Create<RankRequirementViewModel>();
-            mockRankRepository.Setup( m => m.GetRequirements( id ) ).Returns( CreateAsyncQueryable( new[] { requirement } ) );
+            var rankCross = new RankRequirementCross
+            {
+                RankId = requirement.RankId,
+                RankRequirementId = requirement.Id,
+                CrossId = crosses[ 0 ].Id,
+                Cross = new WarriorsGuild.Data.Models.Crosses.Cross { Id = crosses[ 0 ].Id, Name = crosses[ 0 ].Name, ImageUploaded = crosses[ 0 ].ImageUploaded, ImageExtension = crosses[ 0 ].ImageExtension }
+            };
+            mockRankRepository.Setup( m => m.RankRequirements ).Returns( CreateAsyncQueryable( new[] { requirement } ) );
+            mockRankRepository.Setup( m => m.RankCrossesWithCross ).Returns( CreateAsyncQueryable( new[] { rankCross } ) );
             mockRankStatusProvider.Setup( m => m.GetStatusesAsync( id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { status } );
             mockRankStatusProvider.Setup( m => m.GetRingsForRankStatus( requirement.RankId, requirement.Id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( rings );
-            mockRankRepository.Setup( m => m.CrossesForRankReq( requirement.RankId, requirement.Id, It.IsAny<CancellationToken>() ) ).ReturnsAsync( crosses );
             mockRankStatusProvider.Setup( m => m.GetAttachmentsForRankStatus( requirement.Id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( attachments );
-            mockRankMapper.Setup( m => m.CreateRequirementViewModel( requirement, status.WarriorCompleted, status.GuardianCompleted, rings, crosses, attachments ) ).Returns( viewModel );
+            mockRankMapper.Setup( m => m.CreateRequirementViewModel( requirement, status.WarriorCompleted, status.GuardianCompleted, rings, It.IsAny<IEnumerable<MinimalCrossDetail>>(), attachments ) ).Returns( viewModel );
 
             var result = await unitUnderTest.GetRequirementsWithStatus( id, userIdForStatuses, CancellationToken.None );
 
@@ -127,10 +123,33 @@ namespace WarriorsGuild.Tests.Providers
             var unitUnderTest = this.CreateProvider();
             var id = Guid.NewGuid();
             var existingRequirementsList = _fixture.Build<RankRequirement>().With( r => r.RankId, id ).CreateMany( 4 ).ToList();
-            var requirements = _fixture.Build<RankRequirementViewModel>().CreateMany( 3 );
-            mockRankRepository.Setup( m => m.GetRequirements( id ) ).Returns( CreateAsyncQueryable( existingRequirementsList ) );
-            mockRankRepository.Setup( m => m.UpdateRequirementsAsync( id, It.IsAny<IEnumerable<RankRequirementViewModel>>(), It.IsAny<IEnumerable<RankRequirement>>(), It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
-            mockUnitOfWork.Setup( m => m.SaveChangesAsync(It.IsAny<CancellationToken>()) ).ReturnsAsync( 1 );
+            var requirements = existingRequirementsList.Take( 3 ).Select( r => new RankRequirementViewModel
+            {
+                Id = r.Id,
+                RankId = r.RankId,
+                RequireRing = r.RequireRing,
+                RequireCross = r.RequireCross,
+                RequireAttachment = r.RequireAttachment,
+                RequiredRingType = r.RequiredRingType,
+                RequiredRingCount = r.RequiredRingCount,
+                RequiredCrossCount = r.RequiredCrossCount,
+                Weight = r.Weight,
+                Index = r.Index,
+                ActionToComplete = r.ActionToComplete,
+                SeeHowLink = r.SeeHowLink,
+                Optional = r.Optional,
+                InitiatedByGuardian = r.InitiatedByGuardian,
+                ShowAtPercent = r.ShowAtPercent,
+                CrossesToComplete = Array.Empty<MinimalCrossDetail>()
+            } );
+            mockRankRepository.Setup( m => m.RankRequirements ).Returns( CreateAsyncQueryable( existingRequirementsList ) );
+            mockRankRepository.Setup( m => m.RankCrosses ).Returns( CreateAsyncQueryable( Array.Empty<RankRequirementCross>() ) );
+            mockRankRepository.Setup( m => m.Remove( existingRequirementsList[ 3 ] ) );
+            foreach ( var existing in existingRequirementsList.Take( 3 ) )
+            {
+                mockRankRepository.Setup( m => m.Update( existing ) );
+            }
+            mockUnitOfWork.Setup( m => m.SaveChangesAsync( It.IsAny<CancellationToken>() ) ).ReturnsAsync( 1 );
 
             await unitUnderTest.UpdateRequirementsAsync( id, requirements, CancellationToken.None );
         }

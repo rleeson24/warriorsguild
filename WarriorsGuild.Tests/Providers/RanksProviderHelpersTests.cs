@@ -4,17 +4,15 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks;
 using WarriorsGuild.Data.Models.Ranks.Status;
-using WarriorsGuild.Data.Models.Rings.Status;
 using WarriorsGuild.DataAccess;
 using WarriorsGuild.DataAccess.Models;
 using WarriorsGuild.Ranks;
-using WarriorsGuild.Ranks.Models.Status;
 using static WarriorsGuild.Tests.TestHelpers;
-using System.Threading;
 
 namespace WarriorsGuild.Tests.Providers
 {
@@ -45,7 +43,8 @@ namespace WarriorsGuild.Tests.Providers
         private RanksProviderHelpers CreateRanksProviderHelpers()
         {
             return new RanksProviderHelpers(
-                this.mockRankRepository.Object );
+                this.mockRankRepository.Object,
+                CreateQueryExecutor() );
         }
 
         [Test]
@@ -56,219 +55,103 @@ namespace WarriorsGuild.Tests.Providers
         [TestCase( 4 )]
         public async Task GetTotalCompletedPercent_StateUnderTest_ExpectedBehavior( Int32 requirementsCompleted )
         {
-            // Arrange
-            
             var ranksProviderHelpers = this.CreateRanksProviderHelpers();
             var rankId = Guid.NewGuid();
-            mockRankRepository.Setup( m => m.GetTotalCompletedPercentAsync( rankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( requirementsCompleted * 10 );
+            var requirements = Enumerable.Range( 0, 4 ).Select( i => _fixture.Build<RankRequirement>().With( r => r.RankId, rankId ).With( r => r.Weight, 10 ).Create() ).ToArray();
+            var statuses = requirements.Take( requirementsCompleted ).Select( r => _fixture.Build<RankStatus>()
+                .With( s => s.RankId, rankId )
+                .With( s => s.RankRequirementId, r.Id )
+                .With( s => s.UserId, userIdForStatuses )
+                .With( s => s.RecalledByWarriorTs, (DateTime?)null )
+                .With( s => s.ReturnedTs, (DateTime?)null )
+                .Create() ).ToArray();
+            mockRankRepository.Setup( m => m.RankRequirements ).Returns( CreateAsyncQueryable( requirements ) );
+            mockRankRepository.Setup( m => m.RankStatuses ).Returns( CreateAsyncQueryable( statuses ) );
 
-            // Act
-            var result = await ranksProviderHelpers.GetTotalCompletedPercent(
-                rankId,
-                userIdForStatuses, CancellationToken.None );
+            var result = await ranksProviderHelpers.GetTotalCompletedPercent( rankId, userIdForStatuses, CancellationToken.None );
 
-            // Assert
             Assert.AreEqual( requirementsCompleted * 10, result );
         }
 
-        //[Test]
-        //[TestCase( 0, 0 )]
-        //[TestCase( 0, 1 )]
-        //[TestCase( 1, 1 )]
-        //[TestCase( 2, 1 )]
-        //[TestCase( 0, 2 )]
-        //[TestCase( 1, 2 )]
-        //[TestCase( 2, 2 )]
-        //public void QueueRingsAndCrossesForRequirementForSave_StateUnderTest_ExpectedBehavior( Int32 numberOfCrosses, Int32 numberOfRings )
-        //{
-            
-        //    // Arrange
-        //    var ranksProviderHelpers = this.CreateRanksProviderHelpers();
-        //    var crosses =_fixture.CreateMany<Guid>( numberOfCrosses ).ToArray();
-        //    var rings =_fixture.CreateMany<Guid>( numberOfRings ).ToArray();
-        //    var updateModel =_fixture.Build<RankStatusUpdateModel>().With( r => r.Crosses, crosses )
-        //                                                            .With( r => r.Rings, rings ).Create();
-        //    var userIdForStatuses = Guid.NewGuid();
-
-        //    var addedRings = 0;
-        //    var addedCrosses = 0;
-        //    if ( numberOfRings > 0 )
-        //    {
-        //        IEnumerable<RankStatusCompletedRing> existingRings =_fixture.CreateMany<RankStatusCompletedRing>( 1 );
-        //        var dbRings = TestHelpers.CreateDbSetMock( new TestAsyncEnumerable<RankStatusCompletedRing>( existingRings ), false, true );
-        //        mockGuildDbContext.Setup( m => m.RankStatusRings ).Returns( dbRings.Object );
-        //        foreach ( var ur in updateModel.Rings )
-        //        {
-        //            dbRings.Setup( m => m.Add( It.Is<RankStatusCompletedRing>( r => r.RankId == updateModel.RankId
-        //                                                                        && r.RankRequirementId == updateModel.RankRequirementId
-        //                                                                        && r.UserId == userIdForStatuses
-        //                                                                        && r.RingId == ur ) ) )
-        //                                                        .Callback<RankStatusCompletedRing>( s => addedRings++ );
-        //        }
-        //    }
-
-        //    if ( numberOfCrosses > 0 )
-        //    {
-        //        IEnumerable<RankStatusCompletedCross> existingCrosses =_fixture.CreateMany<RankStatusCompletedCross>( 1 );
-        //        var dbCrosses = TestHelpers.CreateDbSetMock( new TestAsyncEnumerable<RankStatusCompletedCross>( existingCrosses ), false, true );
-        //        mockGuildDbContext.Setup( m => m.RankStatusCrosses ).Returns( dbCrosses.Object );
-        //        foreach ( var ur in updateModel.Crosses )
-        //        {
-        //            dbCrosses.Setup( m => m.Add( It.Is<RankStatusCompletedCross>( r => r.RankId == updateModel.RankId
-        //                                                                        && r.RankRequirementId == updateModel.RankRequirementId
-        //                                                                        && r.UserId == userIdForStatuses
-        //                                                                        && r.CrossId == ur ) ) )
-        //                                                        .Callback<RankStatusCompletedCross>( s => addedCrosses++ );
-        //        }
-        //    }
-
-        //    // Act
-        //    ranksProviderHelpers.QueueRingsAndCrossesForRequirementForSave(
-        //        updateModel,
-        //        userIdForStatuses );
-
-        //    // Assert
-        //    Assert.AreEqual( updateModel.Rings.Count(), addedRings );
-        //    Assert.AreEqual( updateModel.Crosses.Count(), addedCrosses );
-        //}
-
-        //[Test]
-        //public async Task GetRingsForRankStatusAsync_StateUnderTest_ExpectedBehavior()
-        //{
-        //	// Arrange
-        //	var ranksProviderHelpers = this.CreateRanksProviderHelpers();
-        //	Guid rankId = default( global::System.Guid );
-        //	Guid requirementId = default( global::System.Guid );
-        //	Guid userIdForStatuses = default( global::System.Guid );
-
-        //	// Act
-        //	var result = await ranksProviderHelpers.GetRingsForRankStatusAsync(
-        //		rankId,
-        //		requirementId,
-        //		userIdForStatuses );
-
-        //	// Assert
-        //	Assert.Fail();
-        //}
-
-        //[Test]
-        //public async Task GetCrossesForRankStatusAsync_StateUnderTest_ExpectedBehavior()
-        //{
-        //	// Arrange
-        //	var ranksProviderHelpers = this.CreateRanksProviderHelpers();
-        //	Guid rankId = default( global::System.Guid );
-        //	Guid requirementId = default( global::System.Guid );
-        //	Guid userIdForStatuses = default( global::System.Guid );
-
-        //	// Act
-        //	var result = await ranksProviderHelpers.GetCrossesForRankStatusAsync(
-        //		rankId,
-        //		requirementId,
-        //		userIdForStatuses );
-
-        //	// Assert
-        //	Assert.Fail();
-        //}
-
         [Test]
-        [TestCase( new[] { 0, 1, 2, 0, 0, 0, 0, 3 }, new[] { 0, 0, 0, 2, 0, 0, 4, 0 } )]
-        [TestCase( new[] { 0, 0, 0, 0, 0, 0, 0, 0 }, new[] { 0, 0, 0, 0, 0, 0, 0, 0 } )]
-        [TestCase( new[] { 0, 0, 0, 0, 0, 0, 0, 3 }, new[] { 2, 0, 0, 0, 0, 0, 0, 0 } )]
-        public async Task AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync_AllRingsCrossesAreApproved_ReturnsTrue( Int32[] numberOfRings, Int32[] numberOfCrosses )
+        public async Task AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync_AllRingsCrossesAreApproved_ReturnsTrue()
         {
-            
-            if ( numberOfRings.Length != numberOfCrosses.Length ) Assert.Fail( "Invalid test parameter state" );
-            var ringsRequired = !numberOfRings.All( r => r == 0 );
-            var crossesRequired = !numberOfCrosses.All( r => r == 0 );
-            // Arrange
             var ranksProviderHelpers = this.CreateRanksProviderHelpers();
             var rankId = Guid.NewGuid();
-            var requirementIds =_fixture.CreateMany<Guid>( numberOfRings.Count() ).ToArray();
-            var approvalRecordUserId = Guid.NewGuid();
+            var requirement = _fixture.Build<RankRequirement>()
+                .With( r => r.RankId, rankId )
+                .With( r => r.RequireRing, true )
+                .With( r => r.RequiredRingCount, 1 )
+                .With( r => r.RequireCross, false )
+                .Create();
+            var ringId = Guid.NewGuid();
+            var completedRing = new RankStatusCompletedRing { RankId = rankId, RankRequirementId = requirement.Id, UserId = userIdForStatuses, RingId = ringId };
+            var approval = new WarriorsGuild.Data.Models.Rings.Status.RingApproval { RingId = ringId, UserId = userIdForStatuses, ApprovedAt = DateTime.UtcNow };
+            mockRankRepository.Setup( m => m.RankRequirements ).Returns( CreateAsyncQueryable( new[] { requirement } ) );
+            mockRankRepository.Setup( m => m.RankStatusRings ).Returns( CreateAsyncQueryable( new[] { completedRing } ) );
+            mockRankRepository.Setup( m => m.RingApprovals ).Returns( CreateAsyncQueryable( new[] { approval } ) );
 
-            mockRankRepository.Setup( m => m.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rankId, requirementIds, approvalRecordUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( true );
+            var result = await ranksProviderHelpers.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rankId, new[] { requirement.Id }, userIdForStatuses, CancellationToken.None );
 
-            // Act
-            var result = await ranksProviderHelpers.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync(
-                rankId,
-                requirementIds,
-                approvalRecordUserId, CancellationToken.None );
-
-            // Assert
             Assert.IsTrue( result );
         }
 
         [Test]
-        [TestCase( new[] { 0, 1, 2, 0, 0, 6, 0, 3 }, new[] { 0, 0, 0, 2, 0, 0, 4, 0 } )]
-        [TestCase( new[] { 0, 0, 0, 0, 0, 0, 9, 3 }, new[] { 2, 0, 0, 0, 6, 0, 0, 0 } )]
-        public async Task AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync_NotAllRingsCrossesAreApproved_ReturnsFalse( Int32[] numberOfRings, Int32[] numberOfCrosses )
+        public async Task AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync_NotAllRingsCrossesAreApproved_ReturnsFalse()
         {
-            
-            if ( numberOfRings.Length != numberOfCrosses.Length ) Assert.Fail( "Invalid test parameter state" );
-            var ringsRequired = !numberOfRings.All( r => r == 0 );
-            var crossesRequired = !numberOfCrosses.All( r => r == 0 );
-            // Arrange
             var ranksProviderHelpers = this.CreateRanksProviderHelpers();
             var rankId = Guid.NewGuid();
-            var requirementIds =_fixture.CreateMany<Guid>( numberOfRings.Count() ).ToArray();
-            var approvalRecordUserId = Guid.NewGuid();
+            var requirement = _fixture.Build<RankRequirement>()
+                .With( r => r.RankId, rankId )
+                .With( r => r.RequireRing, true )
+                .With( r => r.RequiredRingCount, 1 )
+                .With( r => r.RequireCross, false )
+                .Create();
+            var ringId = Guid.NewGuid();
+            var completedRing = new RankStatusCompletedRing { RankId = rankId, RankRequirementId = requirement.Id, UserId = userIdForStatuses, RingId = ringId };
+            mockRankRepository.Setup( m => m.RankRequirements ).Returns( CreateAsyncQueryable( new[] { requirement } ) );
+            mockRankRepository.Setup( m => m.RankStatusRings ).Returns( CreateAsyncQueryable( new[] { completedRing } ) );
+            mockRankRepository.Setup( m => m.RingApprovals ).Returns( CreateAsyncQueryable( Array.Empty<WarriorsGuild.Data.Models.Rings.Status.RingApproval>() ) );
 
-            mockRankRepository.Setup( m => m.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rankId, requirementIds, approvalRecordUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( false );
+            var result = await ranksProviderHelpers.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rankId, new[] { requirement.Id }, userIdForStatuses, CancellationToken.None );
 
-            // Act
-            var result = await ranksProviderHelpers.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync(
-                rankId,
-                requirementIds,
-                approvalRecordUserId, CancellationToken.None );
-
-            // Assert
             Assert.IsFalse( result );
         }
 
-
         [Test]
-        [TestCase( 1, 1 )]
-        [TestCase( 2, 2 )]
-        [TestCase( 4, 4 )]
-        public async Task AllPreviousRanksCompleteAsync_NotAllPreviousRanksAreApproved_ReturnsFalse( Int32 numberOfApprovalRecords, Int32 rankIndex )
+        public async Task AllPreviousRanksCompleteAsync_NotAllPreviousRanksAreApproved_ReturnsFalse()
         {
             var ranksProviderHelpers = this.CreateRanksProviderHelpers();
-
-            var ranks = new List<Rank>();
-            ranks.AddRange(_fixture.CreateMany<Rank>( 8 ) );
-            var rankId = ranks[ rankIndex ].Id;
+            var ranks = _fixture.CreateMany<Rank>( 8 ).ToList();
             for ( var i = 0; i < ranks.Count(); i++ ) ranks[ i ].Index = i;
+            var rankId = ranks[ 2 ].Id;
+            mockRankRepository.Setup( m => m.Ranks ).Returns( CreateAsyncQueryable( ranks ) );
+            mockRankRepository.Setup( m => m.RankApprovals ).Returns( CreateAsyncQueryable( Array.Empty<RankApproval>() ) );
 
-            mockRankRepository.Setup( m => m.AllPreviousRanksCompleteAsync( rankId, userId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( false );
-
-            // Act
             var result = await ranksProviderHelpers.AllPreviousRanksComplete( rankId, userId, CancellationToken.None );
 
-            // Assert
             Assert.IsFalse( result );
         }
 
-
         [Test]
-        [TestCase( 0, 0 )]
-        [TestCase( 1, 1 )]
-        [TestCase( 3, 3 )]
-        [TestCase( 4, 4 )]
-        public async Task AllPreviousRanksComplete_AllPreviousRanksAreApproved_ReturnsTrue( Int32 numberOfApprovalRecords, Int32 rankIdIndex )
+        public async Task AllPreviousRanksComplete_AllPreviousRanksAreApproved_ReturnsTrue()
         {
             var ranksProviderHelpers = this.CreateRanksProviderHelpers();
-
-            var ranks = new List<Rank>();
-            ranks.AddRange(_fixture.CreateMany<Rank>( 8 ) );
-            var rankId = ranks[ rankIdIndex ].Id;
+            var ranks = _fixture.CreateMany<Rank>( 8 ).ToList();
             for ( var i = 0; i < ranks.Count(); i++ ) ranks[ i ].Index = i;
+            var rankId = ranks[ 2 ].Id;
+            var approvals = ranks.Take( 2 ).Select( r => new RankApproval
+            {
+                RankId = r.Id,
+                UserId = userIdForStatuses,
+                ApprovedAt = DateTime.UtcNow,
+                PercentComplete = 100
+            } ).ToArray();
+            mockRankRepository.Setup( m => m.Ranks ).Returns( CreateAsyncQueryable( ranks ) );
+            mockRankRepository.Setup( m => m.RankApprovals ).Returns( CreateAsyncQueryable( approvals ) );
 
-            mockRankRepository.Setup( m => m.AllPreviousRanksCompleteAsync( rankId, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( true );
-
-            // Act
             var result = await ranksProviderHelpers.AllPreviousRanksComplete( rankId, userIdForStatuses, CancellationToken.None );
 
-            // Assert
             Assert.IsTrue( result );
         }
     }

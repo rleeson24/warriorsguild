@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc.Filters;
-using WarriorsGuild.Areas.Payments;
+using WarriorsGuild.DataAccess;
 using WarriorsGuild.Providers;
 
 namespace WarriorsGuild.Helpers.Filters

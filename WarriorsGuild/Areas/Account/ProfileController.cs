@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Account;
 using WarriorsGuild.DataAccess;
@@ -21,7 +20,9 @@ namespace WarriorsGuild.Areas.Account
         public readonly UserManager<ApplicationUser> UserManager;
         public readonly IUserProvider _userProvider;
 
-        public readonly ApplicationDbContext AppDbContext;
+        private readonly IAccountRepository _accountRepository;
+        private readonly IQueryableExecutor _queries;
+        private readonly IUnitOfWork _uow;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly SessionManager sessionManager;
         private readonly IWebHostEnvironment Environment;
@@ -30,12 +31,14 @@ namespace WarriorsGuild.Areas.Account
         private IMultipartFormReader _multipartFormReader { get; }
         private readonly long _fileSizeLimit;
 
-        public ProfileController( UserManager<ApplicationUser> userManager, IMultipartFormReader multipartReader, IUserProvider userProvider, ApplicationDbContext dbContext,
+        public ProfileController( UserManager<ApplicationUser> userManager, IMultipartFormReader multipartReader, IUserProvider userProvider, IAccountRepository accountRepository, IQueryableExecutor queries, IUnitOfWork uow,
                             IHttpContextAccessor httpContextAccessor, SessionManager sessionManager, IWebHostEnvironment environment, IConfiguration config, ILogger<ProfileController> logger )
         {
             UserManager = userManager;
             _multipartFormReader = multipartReader;
-            AppDbContext = dbContext;
+            _accountRepository = accountRepository;
+            _queries = queries;
+            _uow = uow;
             this._httpContextAccessor = httpContextAccessor;
             this.sessionManager = sessionManager;
             this.Environment = environment;
@@ -49,7 +52,7 @@ namespace WarriorsGuild.Areas.Account
         public async Task<MeViewModel> Get( CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
-            var user = await AppDbContext.Users.Include( u => u.Avatar ).Where( u => u.Id == myUserId.ToString() ).Include( u => u.ChildUsers ).FirstAsync( cancellationToken );
+            var user = await _userProvider.GetUserProfileAsync( myUserId.ToString(), cancellationToken );
             var viewModel = new MeViewModel();
             viewModel.Me = MapUserToProfile( user );
             viewModel.ChildUsers = user.ChildUsers?.Select( MapUserToProfile ).ToArray() ?? new UserProfile[ 0 ];
@@ -184,7 +187,7 @@ namespace WarriorsGuild.Areas.Account
         public async Task<ActionResult<Byte[]>> UploadAvatar( CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
-            var user = await UserManager.Users.Include( u => u.Avatar ).SingleAsync( u => u.Id == myUserId.ToString(), cancellationToken );
+            var user = await _userProvider.GetUserWithAvatarAsync( myUserId.ToString(), cancellationToken );
             await _multipartFormReader.Read( Request, ModelState, new[] { ".png", ".jpg", ".gif" }, _fileSizeLimit, async requestData =>
             {
                 var contentPath = this.Environment.WebRootPath;
@@ -197,8 +200,15 @@ namespace WarriorsGuild.Areas.Account
                 user.Avatar.Data = fileData.Content;
                 user.Avatar.Extension = ext;
                 user.Avatar.ContentType = MimeTypeMap.GetMimeType( fileData.Extension );
-                AppDbContext.Entry<AvatarDetail>( user.Avatar ).State = updateAvatar ? EntityState.Modified : EntityState.Added;
-                await AppDbContext.SaveChangesAsync( cancellationToken );
+                if ( updateAvatar )
+                {
+                    _accountRepository.UpdateAvatar( user.Avatar );
+                }
+                else
+                {
+                    _accountRepository.AddAvatar( user.Avatar );
+                }
+                await _uow.SaveChangesAsync( cancellationToken );
 
                 _logger.LogInformation(
                     "Uploaded file '{TrustedFileNameForDisplay}'", fileData.ContentDisposition.FileName.Value );
@@ -220,7 +230,7 @@ namespace WarriorsGuild.Areas.Account
         [IgnoreAntiforgeryToken]
         public async Task<FileContentResult> DownloadAvatar( string userId, CancellationToken cancellationToken )
         {
-            var user = await UserManager.Users.Include( u => u.Avatar ).SingleAsync( u => u.Id == userId, cancellationToken );
+            var user = await _userProvider.GetUserWithAvatarAsync( userId, cancellationToken );
             if ( user.Avatar != null )
             {
                 return new FileContentResult( user.Avatar.Data, user.Avatar.ContentType );

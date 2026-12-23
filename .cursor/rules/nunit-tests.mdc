@@ -16,12 +16,14 @@ public class RanksProviderTests
     private Guid USERID = Guid.NewGuid();
     private MockRepository mockRepository;
     private Mock<IRankRepository> mockRankRepository;
+    private Mock<IUnitOfWork> mockUnitOfWork;
 
     [SetUp]
     public void SetUp()
     {
         this.mockRepository = new MockRepository( MockBehavior.Strict );
         this.mockRankRepository = this.mockRepository.Create<IRankRepository>();
+        this.mockUnitOfWork = this.mockRepository.Create<IUnitOfWork>();
     }
 
     [TearDown]
@@ -32,7 +34,7 @@ public class RanksProviderTests
 
     private RanksProvider CreateProvider()
     {
-        return new RanksProvider( /* mocks created in SetUp, in constructor order */ );
+        return new RanksProvider( this.mockUnitOfWork.Object, this.mockRankRepository.Object, CreateQueryExecutor(), /* remaining mocks in constructor order */ );
     }
 
     [Test]
@@ -41,10 +43,10 @@ public class RanksProviderTests
         // Arrange
         var unitUnderTest = this.CreateProvider();
         var expectedList = _fixture.Build<Rank>().CreateMany( 3 ).ToList();
-        mockRankRepository.Setup( m => m.List() ).Returns( CreateAsyncQueryable( expectedList ) );
+        mockRankRepository.Setup( m => m.Ranks ).Returns( CreateAsyncQueryable( expectedList ) );
 
         // Act
-        var result = await unitUnderTest.GetListAsync( USERID );
+        var result = await unitUnderTest.GetListAsync( USERID, CancellationToken.None );
 
         // Assert
         Assert.IsTrue( expectedList.SequenceEqual( result ) );
@@ -54,6 +56,8 @@ public class RanksProviderTests
 
 - Use `MockBehavior.Strict`, `[SetUp]` / `[TearDown]`, and `VerifyAll()`.
 - Build the subject in a private `CreateProvider()` or `Create{Type}()` method.
-- Repository methods that return `IQueryable` are stubbed with `CreateAsyncQueryable` (`using static WarriorsGuild.Tests.TestHelpers`) so `ToListAsync` / `ToArrayAsync` work.
+- Repository methods that return `IQueryable` are stubbed with `CreateAsyncQueryable` (`using static WarriorsGuild.Tests.TestHelpers`).
+- Provider tests materialize through `IQueryableExecutor` (`CreateQueryExecutor()`), not EF `ToArrayAsync`.
 - Mark tests `[Test]`. Name the method after the behavior (`GetMyRankAsync_NothingComplete_ShouldReturnNullCompletedAndFirstRankAsWorking`).
 - Do not add xUnit, FluentAssertions, or a new mocking library.
+- Repository tests keep using `SqliteGuildDatabase`.

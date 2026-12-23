@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks;
@@ -20,7 +20,6 @@ using WarriorsGuild.Rings.Models.Status;
 using WarriorsGuild.Rings.ViewModels;
 using WarriorsGuild.Storage;
 using WarriorsGuild.Storage.Models;
-using System.Threading;
 
 namespace WarriorsGuild.Rings
 {
@@ -37,7 +36,7 @@ namespace WarriorsGuild.Rings
         Task<IEnumerable<Ring>> UpdateRingOrderAsync( IEnumerable<GoalIndexEntry> request, CancellationToken cancellationToken );
         Task UploadImageAsync( Guid ringId, string fileExtension, string localFileName, string mediaType, CancellationToken cancellationToken );
 
-        IQueryable<RingStatus> GetRingStatus();
+        Task<IEnumerable<RingStatus>> GetRingStatus( CancellationToken cancellationToken );
         Task<IEnumerable<RingStatus>> GetStatusesAsync( Guid ringId, Guid userId, CancellationToken cancellationToken );
         Task<RingStatus> GetRingStatusAsync( int id, CancellationToken cancellationToken );
         Task<RingStatus> PostRingStatusAsync( RingStatus ringStatus, CancellationToken cancellationToken );
@@ -70,18 +69,24 @@ namespace WarriorsGuild.Rings
     {
         private readonly IEmailProvider emailProvider;
         private readonly IHttpContextAccessor _httpContextAccessor;
-        private IGuildDbContext _dbContext { get; }
         private IRingRepository Repo { get; }
+        private IProofOfCompletionRepository ProofRepo { get; }
+        private IAccountRepository AccountRepo { get; }
+        private IQueryableExecutor Queries { get; }
+        private IUnitOfWork Uow { get; }
         public IRingMapper _ringMapper { get; }
         public IDateTimeProvider _dateTimeProvider { get; }
         public IUserProvider UserProvider { get; }
         public IBlobProvider FileProvider { get; }
         private ILogger<RingsProvider> Logger { get; }
 
-        public RingsProvider( IGuildDbContext dbContext,IRingRepository db, IRingMapper ringMapper, IDateTimeProvider dateTimeProvider, IUserProvider userProvider, IBlobProvider fileProvider, IEmailProvider emailProvider, IHttpContextAccessor httpContextAccessor, ILogger<RingsProvider> logger )
+        public RingsProvider( IRingRepository db, IProofOfCompletionRepository proofRepo, IAccountRepository accountRepo, IQueryableExecutor queries, IUnitOfWork uow, IRingMapper ringMapper, IDateTimeProvider dateTimeProvider, IUserProvider userProvider, IBlobProvider fileProvider, IEmailProvider emailProvider, IHttpContextAccessor httpContextAccessor, ILogger<RingsProvider> logger )
         {
-            _dbContext = dbContext;
             Repo = db;
+            ProofRepo = proofRepo;
+            AccountRepo = accountRepo;
+            Queries = queries;
+            Uow = uow;
             _ringMapper = ringMapper;
             _dateTimeProvider = dateTimeProvider;
             UserProvider = userProvider;
@@ -91,87 +96,154 @@ namespace WarriorsGuild.Rings
             Logger = logger;
         }
 
-        #region Rings
-
         public async Task<IEnumerable<Ring>> GetListAsync( CancellationToken cancellationToken )
         {
-            var rings = await Repo.GetListAsync( cancellationToken );
-            return rings;
+            return await Queries.ToArrayAsync( Repo.Rings.OrderBy( r => r.Index ), cancellationToken );
         }
 
         public async Task<Ring> GetPublicAsync( CancellationToken cancellationToken )
         {
-            return await Repo.GetPublicAsync( cancellationToken );
+            return await Queries.FirstOrDefaultAsync( Repo.Rings.OrderBy( r => r.Index ), cancellationToken );
         }
 
         public async Task<IEnumerable<Ring>> GetCompletedAsync( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Repo.GetCompletedAsync( userIdForStatuses, cancellationToken );
+            return await Queries.ToArrayAsync( Repo.RingApprovalsWithRing.Where( ra => ra.ApprovedAt.HasValue && ra.UserId == userIdForStatuses ).Select( ra => ra.Ring ), cancellationToken );
         }
 
         public async Task<Ring> GetAsync( Guid id, CancellationToken cancellationToken )
         {
-            return await Repo.GetAsync( id, cancellationToken );
+            return await Queries.FirstOrDefaultAsync( Repo.Rings.Where( r => r.Id == id ), cancellationToken );
         }
 
         public async Task<IEnumerable<RingRequirement>> GetRequirementsAsync( Guid id, CancellationToken cancellationToken )
         {
-            return await Repo.GetRequirementsAsync( id, cancellationToken );
+            return await Queries.ToArrayAsync( Repo.RingRequirements.Where( rr => rr.RingId == id ).OrderBy( rr => rr.Index ), cancellationToken );
         }
 
         public async Task<RingRequirement> GetRequirementAsync( Guid ringId, Guid requirementId, CancellationToken cancellationToken )
         {
-            return await Repo.GetRequirementAsync( ringId, requirementId, cancellationToken );
+            return await Queries.SingleOrDefaultAsync( Repo.RingRequirements.Where( rr => rr.RingId == ringId && rr.Id == requirementId ), cancellationToken );
         }
 
         public async Task UpdateAsync( Guid id, Ring ring, CancellationToken cancellationToken )
         {
-            var existingParent = await Repo.GetAsync( id, cancellationToken, true );
+            var existingParent = await Repo.FindRingAsync( id, cancellationToken );
 
             if ( existingParent != null )
             {
                 existingParent.Name = ring.Name;
                 existingParent.Description = ring.Description;
                 existingParent.Type = ring.Type;
-
-                await Repo.UpdateAsync( id, existingParent, cancellationToken );
+                Repo.Update( existingParent );
+                await Uow.SaveChangesAsync( cancellationToken );
             }
         }
 
         public async Task UpdateRequirementsAsync( Guid id, IEnumerable<RingRequirement> requirements, CancellationToken cancellationToken )
         {
-            var existingRequirements = await Repo.GetRequirementsAsync( id, cancellationToken );
-            await Repo.UpdateRequirementsAsync( id, requirements, existingRequirements, cancellationToken );
+            var trackedRequirements = await Queries.ToListAsync( Repo.RingRequirements.Where( rr => rr.RingId == id ), cancellationToken );
+
+            foreach ( var existingChild in trackedRequirements )
+            {
+                if ( !requirements.Any( c => c.Id == existingChild.Id ) )
+                {
+                    Repo.Remove( existingChild );
+                }
+            }
+
+            foreach ( var childModel in requirements )
+            {
+                var existingChild = trackedRequirements
+                    .Where( c => c.Id == childModel.Id )
+                    .SingleOrDefault();
+
+                if ( existingChild != null )
+                {
+                    existingChild.ActionToComplete = childModel.ActionToComplete;
+                    existingChild.Index = childModel.Index;
+                    existingChild.Weight = childModel.Weight;
+                    Repo.Update( existingChild );
+                }
+                else
+                {
+                    Repo.Add( childModel );
+                }
+            }
+
+            await Uow.SaveChangesAsync( cancellationToken );
         }
 
         public async Task<IEnumerable<PinnedRing>> GetActivePinnedRings( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Repo.GetActivePinnedRings( userIdForStatuses, cancellationToken );
+            var pinnedRings = await Queries.ToArrayAsync( (from p in Repo.PinnedRingsWithRing
+                                     join ringReq in Repo.RingRequirements on p.RingId equals ringReq.RingId into reqs
+                                     from ringReq in reqs.DefaultIfEmpty()
+                                     join status in Repo.RingStatuses.Where( a => a.UserId == userIdForStatuses && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) on ringReq.Id equals status.RingRequirementId into reqStatuses
+                                     from status in reqStatuses.DefaultIfEmpty()
+                                     join approval in Repo.RingApprovals.Where( a => a.UserId == userIdForStatuses && !a.RecalledByWarriorTs.HasValue && !a.ReturnedTs.HasValue ) on p.RingId equals approval.RingId into approvals
+                                     from approval in approvals.DefaultIfEmpty()
+                                     where p.UserId == userIdForStatuses
+                                     select new { p.Id, Ring = p, Req = ringReq, Status = status, Approval = approval }
+                        ), cancellationToken );
+            var rings = pinnedRings.Select( p => p.Ring ).Distinct().GroupJoin( pinnedRings.Select( p => p.Req ), o => o.RingId, i => i.RingId, ( c, reqs ) => new { PinnedRing = c, Reqs = reqs } );
+
+            var result = new List<PinnedRing>();
+            foreach ( var c in rings.ToArray() )
+            {
+                var pinnedRingList = pinnedRings.Where( pc => pc.Ring.RingId == c.PinnedRing.Ring.Id );
+                var completedReqs = pinnedRingList.Where( pc => pc.Status != null && pc.Req != null ).Select( r => r.Req ).ToArray();
+                var approval = pinnedRingList.FirstOrDefault( pr => pr.Approval != null );
+                var totalWeight = c.Reqs.Where( r => r != null ).Sum( r => r.Weight );
+                c.PinnedRing.PercentComplete = totalWeight == 0 ? 0 : completedReqs.Sum( r => r.Weight ) * 100 / totalWeight;
+                if ( c.PinnedRing.PercentComplete < 100 || approval == null )
+                {
+                    result.Add( c.PinnedRing );
+                }
+            }
+            return result;
         }
 
         public async Task<IEnumerable<PinnedRing>> GetPinnedRings( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Repo.GetPinnedRings( userIdForStatuses, cancellationToken );
+            return await Queries.ToArrayAsync( Repo.PinnedRingsWithRing.Where( p => p.UserId == userIdForStatuses ), cancellationToken );
         }
 
         public async Task<Ring> AddAsync( Ring ring, CancellationToken cancellationToken )
         {
-            var maxIndexInDb = await Repo.GetMaxIndexAsync( cancellationToken );
+            var ringIndexes = Repo.Rings.Select( r => r.Index );
+            var maxIndexInDb = await Queries.AnyAsync( ringIndexes, cancellationToken ) ? await Queries.MaxAsync( ringIndexes, cancellationToken ) : 0;
             ring.Index = maxIndexInDb + 1;
-            return await Repo.AddAsync( ring, cancellationToken );
+            Repo.Add( ring );
+            await Uow.SaveChangesAsync( cancellationToken );
+            return ring;
         }
 
         public async Task<Ring> DeleteRingAsync( Guid id, CancellationToken cancellationToken )
         {
-            return await Repo.DeleteRingAsync( id, cancellationToken );
+            var ring = await Repo.FindRingAsync( id, cancellationToken );
+            if ( ring == null )
+            {
+                return null;
+            }
+
+            Repo.Remove( ring );
+            await Uow.SaveChangesAsync( cancellationToken );
+            return ring;
         }
 
         public async Task<IEnumerable<Ring>> UpdateRingOrderAsync( IEnumerable<GoalIndexEntry> request, CancellationToken cancellationToken )
         {
-            return await Repo.UpdateRingOrderAsync( request, cancellationToken );
+            foreach ( var ring in request )
+            {
+                var ringToShift = await Repo.FindRingAsync( ring.Id, cancellationToken );
+                ringToShift.Index = ring.Index;
+                Repo.Update( ringToShift );
+            }
+            await Uow.SaveChangesAsync( cancellationToken );
+            return await Queries.ToArrayAsync( Repo.Rings.OrderBy( r => r.Index ), cancellationToken );
         }
 
-        #region "File Operations"
         public async Task<FileDetail> GetImage( Guid ringId, CancellationToken cancellationToken )
         {
             var fileResult = await FileProvider.DownloadFile( WarriorsGuildFileType.RingImage, ringId.ToString(), cancellationToken );
@@ -180,19 +252,27 @@ namespace WarriorsGuild.Rings
 
         public async Task UploadImageAsync( Guid ringId, string fileExtension, string localFileName, string mediaType, CancellationToken cancellationToken )
         {
-            await Repo.SetHasImageAsync( ringId, fileExtension, cancellationToken );
+            var ring = await Repo.FindRingAsync( ringId, cancellationToken );
+            ring.ImageUploaded = _dateTimeProvider.GetCurrentDateTime();
+            ring.ImageExtension = fileExtension;
+            Repo.Update( ring );
+            await Uow.SaveChangesAsync( cancellationToken );
         }
 
         public async Task UploadGuideAsync( Guid ringId, string fileExtension, byte[] file, string mediaType, CancellationToken cancellationToken )
         {
-            var uploadedFileResult = await FileProvider.UploadFileAsync( WarriorsGuildFileType.Guide, file, ringId.ToString(), mediaType, cancellationToken );
-            await Repo.SetHasGuideAsync( ringId, fileExtension, cancellationToken );
+            await FileProvider.UploadFileAsync( WarriorsGuildFileType.Guide, file, ringId.ToString(), mediaType, cancellationToken );
+            var ring = await Repo.FindRingAsync( ringId, cancellationToken );
+            ring.GuideUploaded = _dateTimeProvider.GetCurrentDateTime();
+            ring.GuideFileExtension = fileExtension;
+            Repo.Update( ring );
+            await Uow.SaveChangesAsync( cancellationToken );
         }
 
         public async Task<FileDetail> GetGuideAsync( Guid ringId, CancellationToken cancellationToken )
         {
             var fileResult = await FileProvider.DownloadFile( WarriorsGuildFileType.Guide, ringId.ToString(), cancellationToken );
-            var ring = await _dbContext.Rings.AsNoTracking().SingleOrDefaultAsync( r => r.Id == ringId && r.GuideUploaded.HasValue, cancellationToken );
+            var ring = await Queries.SingleOrDefaultAsync( Repo.Rings.Where( r => r.Id == ringId && r.GuideUploaded.HasValue ), cancellationToken );
             return new FileDetail( fileResult.FilePathToServe, ring?.Name + ring?.GuideFileExtension, fileResult.ContentType );
         }
 
@@ -203,56 +283,57 @@ namespace WarriorsGuild.Rings
 
         public async Task<FileDetail> GetProofOfCompletionAsync( Guid oneUseFileKey, CancellationToken cancellationToken )
         {
-            var attachment = await _dbContext.ProofOfCompletionAttachments.AsNoTracking()
-                                            .Where( poca => _dbContext.SingleUseFileDownloadKey.Any( a => a.Key == oneUseFileKey
-                                                                                && a.AttachmentId == poca.Id ) ).SingleOrDefaultAsync( cancellationToken );
+            var attachment = await Queries.SingleOrDefaultAsync( ProofRepo.Attachments
+                                            .Where( poca => ProofRepo.DownloadKeys.Any( a => a.Key == oneUseFileKey
+                                                                                && a.AttachmentId == poca.Id ) ), cancellationToken );
 
             var filePath = await FileProvider.DownloadFile( WarriorsGuildFileType.ProofOfCompletion, attachment.StorageKey, cancellationToken );
-            var keyObject = await _dbContext.SingleUseFileDownloadKey.FindAsync( new object[] { oneUseFileKey }, cancellationToken );
-            _dbContext.SingleUseFileDownloadKey.Remove( keyObject );
-            await _dbContext.SaveChangesAsync( cancellationToken );
+            var keyObject = await ProofRepo.FindKeyAsync( oneUseFileKey, cancellationToken );
+            ProofRepo.Remove( keyObject );
+            await Uow.SaveChangesAsync( cancellationToken );
             return new FileDetail( filePath.FilePathToServe, oneUseFileKey + attachment.FileExtension, filePath.ContentType );
         }
-        #endregion
 
         public async Task PinAsync( Guid id, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            var ring = await Repo.GetAsync( id, cancellationToken );
-            await Repo.PinAsync( new PinnedRing() { Ring = ring, UserId = userIdForStatuses }, cancellationToken );
+            var ring = await GetAsync( id, cancellationToken );
+            if ( !await Queries.AnyAsync( Repo.PinnedRings.Where( e => e.UserId == userIdForStatuses && e.RingId == ring.Id ), cancellationToken ) )
+            {
+                Repo.Add( new PinnedRing() { Ring = ring, RingId = ring.Id, UserId = userIdForStatuses } );
+                await Uow.SaveChangesAsync( cancellationToken );
+            }
         }
 
         public async Task UnpinAsync( Guid ringId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            var pinnedRing = await Repo.GetPinnedRing( userIdForStatuses, ringId, cancellationToken );
+            var pinnedRing = await Repo.FindPinnedRingAsync( userIdForStatuses, ringId, cancellationToken );
             if ( pinnedRing != null )
             {
-                await Repo.UnpinAsync( pinnedRing, cancellationToken );
+                Repo.Remove( pinnedRing );
+                await Uow.SaveChangesAsync( cancellationToken );
             }
         }
-        #endregion
 
-        #region Status
-        public IQueryable<RingStatus> GetRingStatus()
+        public async Task<IEnumerable<RingStatus>> GetRingStatus( CancellationToken cancellationToken )
         {
-            return Repo.RingStatuses();
+            return await Queries.ToArrayAsync( Repo.RingStatuses, cancellationToken );
         }
 
         public async Task<IEnumerable<RingStatus>> GetStatusesAsync( Guid ringId, Guid userId, CancellationToken cancellationToken )
         {
-            return await Repo.GetStatusesAsync( ringId, userId, cancellationToken );
+            return await Queries.ToArrayAsync( Repo.RingStatuses.Where( rs => rs.RingId == ringId && rs.UserId == userId && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ), cancellationToken );
         }
 
-        public async Task<RingStatus> GetRingStatusAsync( int id, CancellationToken cancellationToken )
+        public Task<RingStatus> GetRingStatusAsync( int id, CancellationToken cancellationToken )
         {
-            return await Repo.GetRingStatusAsync( id, cancellationToken );
+            return Repo.FindStatusAsync( id, cancellationToken );
         }
 
         public async Task<IEnumerable<UnassignedRingViewModel>> GetUnassignedPendingOrApproved( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            var rings = await _dbContext.RingApprovals.AsNoTracking().Include( ra => ra.Ring )
+            var rings = await Queries.ToArrayAsync( Repo.RingApprovalsWithRing
                                                     .Where( ra => ra.UserId == userIdForStatuses && ra.ApprovedAt.HasValue )
-                                                    .Where( ra => !_dbContext.RankStatusRings.Any( rsr => rsr.RingId == ra.RingId && rsr.UserId == userIdForStatuses ) )
-                                                    .ToArrayAsync( cancellationToken );
+                                                    .Where( ra => !Repo.RankStatusRings.Any( rsr => rsr.RingId == ra.RingId && rsr.UserId == userIdForStatuses ) ), cancellationToken );
             return rings.Select( ra => new UnassignedRingViewModel()
             {
                 Name = ra.Ring.Name,
@@ -268,15 +349,19 @@ namespace WarriorsGuild.Rings
         {
             var response = new RecordRingCompletionResponse();
 
-            var ss = await Repo.GetRequirementStatusAsync( ringForStatus.RingId, ringForStatus.RingRequirementId, userIdForStatuses, cancellationToken );
+            var ss = await Queries.FirstOrDefaultAsync( Repo.RingStatuses.Where( rs => rs.RingId == ringForStatus.RingId
+                                                             && rs.RingRequirementId == ringForStatus.RingRequirementId
+                                                             && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ), cancellationToken );
 
             if ( ss == null )
             {
-                var approvalrecord = await Repo.GetLatestPendingOrApprovedApprovalForRingAsync( ringForStatus.RingId, userIdForStatuses, cancellationToken );
+                var approvalrecord = await Queries.FirstOrDefaultAsync( Repo.RingApprovals.Where( ra => ra.UserId == userIdForStatuses && ra.RingId == ringForStatus.RingId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue )
+                .OrderByDescending( r => r.ApprovedAt ), cancellationToken );
                 if ( approvalrecord == null || approvalrecord.ApprovedAt.HasValue )
                 {
                     var statusToSave = _ringMapper.CreateRingStatus( ringForStatus.RingId, ringForStatus.RingRequirementId, warriorCompletedTs: _dateTimeProvider.GetCurrentDateTime(), null, userIdForStatuses );
-                    await Repo.PostRingStatusAsync( statusToSave, cancellationToken );
+                    Repo.Add( statusToSave );
+                    await Uow.SaveChangesAsync( cancellationToken );
                     response.Success = true;
                 }
                 else
@@ -303,34 +388,66 @@ namespace WarriorsGuild.Rings
                 FileExtension = extension,
                 UserId = userId
             };
-            _dbContext.ProofOfCompletionAttachments.Add( entity );
-            await _dbContext.SaveChangesAsync( cancellationToken );
+            ProofRepo.Add( entity );
+            await Uow.SaveChangesAsync( cancellationToken );
             return entity.Id;
         }
 
         public async Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsAsync( Guid userId, CancellationToken cancellationToken )
         {
-            return await Repo.GetPendingApprovalDetailsAsync( userId, cancellationToken );
+            var approvalRecords = await Queries.ToArrayAsync( Repo.RingApprovalsWithRing
+                .Where( ra => ra.UserId == userId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue && !ra.ApprovedAt.HasValue ), cancellationToken );
+            var response = new List<PendingApprovalDetail>();
+            foreach ( var ar in approvalRecords )
+            {
+                var requirements = Repo.RingRequirements.Where( r => r.RingId == ar.RingId );
+                var statusEntries = Repo.RingStatuses.Where( rs => rs.RingId == ar.RingId && rs.UserId == userId && !rs.GuardianCompleted.HasValue && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue );
+                var pendingRequirements = await Queries.ToArrayAsync( requirements.Where( rr => statusEntries.Any( se => se.RingRequirementId == rr.Id ) ), cancellationToken );
+                response.Add( new PendingApprovalDetail()
+                {
+                    ApprovalRecordId = ar.Id,
+                    RingId = ar.RingId,
+                    RingName = ar.Ring.Name,
+                    RingImageUploaded = ar.Ring.ImageUploaded,
+                    WarriorCompleted = ar.CompletedAt,
+                    GuardianConfirmed = ar.ApprovedAt,
+                    ImageExtension = ar.Ring.ImageExtension,
+                    UnconfirmedRequirements = pendingRequirements
+                } );
+            }
+            return response;
         }
 
         public async Task<PendingApprovalDetail> GetPendingApprovalAsync( Guid userId, Guid ringId, CancellationToken cancellationToken )
         {
-            return await Repo.GetPendingApprovalDetailByRingAsync( userId, ringId, cancellationToken );
+            var approval = await Queries.FirstOrDefaultAsync( Repo.RingApprovalsWithRing
+                .Where( ra => ra.UserId == userId && ra.RingId == ringId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue ), cancellationToken );
+            if ( approval == null ) return null;
+            return new PendingApprovalDetail()
+            {
+                ApprovalRecordId = approval.Id,
+                RingId = approval.RingId,
+                RingName = approval.Ring.Name,
+                RingImageUploaded = approval.Ring.ImageUploaded,
+                WarriorCompleted = approval.CompletedAt,
+                GuardianConfirmed = approval.ApprovedAt,
+                ImageExtension = approval.Ring.ImageExtension
+            };
         }
 
         public async Task<RingSubmissionResult> SubmitForApprovalAsync( Guid userId, Guid ringId, CancellationToken cancellationToken )
         {
             var result = new RingSubmissionResult();
-            var status = await _dbContext.RingApprovals.Where( c => c.RingId == ringId && c.UserId == userId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue && !c.ApprovedAt.HasValue ).FirstOrDefaultAsync( cancellationToken );
+            var status = await Queries.FirstOrDefaultAsync( Repo.RingApprovals.Where( c => c.RingId == ringId && c.UserId == userId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue && !c.ApprovedAt.HasValue ), cancellationToken );
             if ( status != null )
             {
                 result.Error = "A pending approval record already exists";
                 return result;
             }
 
-            var requirements = await _dbContext.RingRequirements.AsNoTracking().Where( r => r.RingId == ringId ).ToListAsync( cancellationToken );
+            var requirements = await Queries.ToListAsync( Repo.RingRequirements.Where( r => r.RingId == ringId ), cancellationToken );
             var totalWeight = requirements.Sum( r => r.Weight );
-            var completedRequirementIds = await _dbContext.RingStatuses.AsNoTracking().Where( s => s.RingId == ringId && s.UserId == userId && !s.RecalledByWarriorTs.HasValue && !s.ReturnedTs.HasValue ).Select( s => s.RingRequirementId ).ToListAsync( cancellationToken );
+            var completedRequirementIds = await Queries.ToListAsync( Repo.RingStatuses.Where( s => s.RingId == ringId && s.UserId == userId && !s.RecalledByWarriorTs.HasValue && !s.ReturnedTs.HasValue ).Select( s => s.RingRequirementId ), cancellationToken );
             var completedWeight = requirements.Where( r => completedRequirementIds.Contains( r.Id ) ).Sum( r => r.Weight );
             var percentComplete = totalWeight == 0 ? 0 : completedWeight * 100 / totalWeight;
             if ( percentComplete < 100 )
@@ -342,9 +459,9 @@ namespace WarriorsGuild.Rings
             var newRingApproval = new RingApproval();
             newRingApproval.RingId = ringId;
             newRingApproval.UserId = userId;
-            newRingApproval.CompletedAt = DateTime.UtcNow;
-            _dbContext.RingApprovals.Add( newRingApproval );
-            await _dbContext.SaveChangesAsync( cancellationToken );
+            newRingApproval.CompletedAt = _dateTimeProvider.GetCurrentDateTime();
+            Repo.Add( newRingApproval );
+            await Uow.SaveChangesAsync( cancellationToken );
             await NotifyGuardiansOfRequestForPromotion( ringId, userId, cancellationToken );
             result.Success = true;
             result.Approval = newRingApproval;
@@ -353,27 +470,13 @@ namespace WarriorsGuild.Rings
 
         public async Task ReturnAsync( Guid approvalRecordId, Guid userId, string userReason, CancellationToken cancellationToken )
         {
-            var status = await _dbContext.RingApprovals.Where( c => c.Id == approvalRecordId && c.UserId == userId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue && !c.ApprovedAt.HasValue ).FirstOrDefaultAsync( cancellationToken );
+            var status = await Queries.FirstOrDefaultAsync( Repo.RingApprovals.Where( c => c.Id == approvalRecordId && c.UserId == userId && !c.RecalledByWarriorTs.HasValue && !c.ReturnedTs.HasValue && !c.ApprovedAt.HasValue ), cancellationToken );
             if ( status != null )
             {
-                status.ReturnedTs = DateTime.UtcNow;
+                status.ReturnedTs = _dateTimeProvider.GetCurrentDateTime();
                 status.ReturnedReason = userReason;
-                await _dbContext.SaveChangesAsync( cancellationToken );
-            }
-        }
-
-        private async Task NotifyWarriorOfReturnedRequest( RingApproval status, Guid guardianUserId, CancellationToken cancellationToken )
-        {
-            try
-            {
-                var warriors = await _dbContext.Set<ApplicationUser>().AsNoTracking().Where( u => u.Id == status.UserId.ToString() ).Select( g => g.Email ).ToArrayAsync( cancellationToken );
-                var user = _dbContext.Set<ApplicationUser>().Find( guardianUserId.ToString() );
-                var htmlBody = $"<p><span style='font-weight: bold'>{user.FirstName} {user.LastName.Substring( 0, 1 )}.</span> has returned your <span style='font-weight: bold'>{status.Ring.Name}</span> request for completion</p><p>{status.ReturnedReason}</p>";
-                await emailProvider.SendAsync( $"{user.FirstName} {user.LastName.Substring( 0, 1 )} returned request for ring completion", htmlBody, warriors, EmailView.Generic, cancellationToken );
-            }
-            catch ( Exception ex )
-            {
-                Logger.LogError( ex, "An error occurred sending return ring email", status, guardianUserId );
+                Repo.Update( status );
+                await Uow.SaveChangesAsync( cancellationToken );
             }
         }
 
@@ -381,7 +484,7 @@ namespace WarriorsGuild.Rings
         {
             var response = new ApproveProgressResponse();
 
-            var approvalRecord = await _dbContext.RingApprovals.FirstOrDefaultAsync( ra => ra.Id == approvalRecordId, cancellationToken );
+            var approvalRecord = await Repo.FindApprovalAsync( approvalRecordId, cancellationToken );
             if ( approvalRecord != null )
             {
                 if ( !await UserProvider.UserIsRelatedToWarrior( currentUserId, approvalRecord.UserId, cancellationToken ) )
@@ -391,14 +494,16 @@ namespace WarriorsGuild.Rings
                 }
                 else if ( !approvalRecord.ApprovedAt.HasValue )
                 {
-                    var ss = await _dbContext.RingStatuses.Where( rs => rs.RingId == approvalRecord.RingId && rs.UserId == approvalRecord.UserId && !rs.GuardianCompleted.HasValue && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ).ToArrayAsync( cancellationToken );
+                    var ss = await Queries.ToArrayAsync( Repo.RingStatuses.Where( rs => rs.RingId == approvalRecord.RingId && rs.UserId == approvalRecord.UserId && !rs.GuardianCompleted.HasValue && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ), cancellationToken );
                     var currentTime = _dateTimeProvider.GetCurrentDateTime();
                     foreach ( var s in ss )
                     {
                         s.GuardianCompleted = currentTime;
+                        Repo.Update( s );
                     }
                     approvalRecord.ApprovedAt = currentTime;
-                    await _dbContext.SaveChangesAsync( cancellationToken );
+                    Repo.Update( approvalRecord );
+                    await Uow.SaveChangesAsync( cancellationToken );
                     response.Success = true;
                 }
                 else
@@ -417,13 +522,15 @@ namespace WarriorsGuild.Rings
 
         public async Task<RingStatus> PostRingStatusAsync( RingStatus ringStatus, CancellationToken cancellationToken )
         {
-            return await Repo.PostRingStatusAsync( ringStatus, cancellationToken );
+            Repo.Add( ringStatus );
+            await Uow.SaveChangesAsync( cancellationToken );
+            return ringStatus;
         }
 
         public async Task<DeleteRingStatusResponse> DeleteRingStatusAsync( RingStatusUpdateModel ringFOrStatus, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             var response = new DeleteRingStatusResponse();
-            var ringStatus = await _dbContext.RingStatuses.SingleOrDefaultAsync( rs => rs.RingId == ringFOrStatus.RingId && rs.RingRequirementId == ringFOrStatus.RingRequirementId && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue, cancellationToken );
+            var ringStatus = await Queries.SingleOrDefaultAsync( Repo.RingStatuses.Where( rs => rs.RingId == ringFOrStatus.RingId && rs.RingRequirementId == ringFOrStatus.RingRequirementId && rs.UserId == userIdForStatuses && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ), cancellationToken );
             if ( ringStatus == null )
             {
                 response.Error = "The given requirement is not marked as complete";
@@ -434,13 +541,14 @@ namespace WarriorsGuild.Rings
             }
             else
             {
-                ringStatus.RecalledByWarriorTs = DateTime.UtcNow;
-                var pocToDelete = await _dbContext.ProofOfCompletionAttachments.Where( a => a.RequirementId == ringFOrStatus.RingRequirementId && a.UserId == userIdForStatuses ).ToArrayAsync( cancellationToken );
+                ringStatus.RecalledByWarriorTs = _dateTimeProvider.GetCurrentDateTime();
+                Repo.Update( ringStatus );
+                var pocToDelete = await Queries.ToArrayAsync( ProofRepo.Attachments.Where( a => a.RequirementId == ringFOrStatus.RingRequirementId && a.UserId == userIdForStatuses ), cancellationToken );
                 foreach ( var p in pocToDelete )
                 {
-                    _dbContext.SetDeleted( p );
+                    ProofRepo.SetDeleted( p );
                 }
-                await _dbContext.SaveChangesAsync( cancellationToken );
+                await Uow.SaveChangesAsync( cancellationToken );
                 response.Success = true;
             }
             return response;
@@ -448,24 +556,25 @@ namespace WarriorsGuild.Rings
 
         public async Task<IEnumerable<MinimalGoalDetail>> GetAttachmentsForRingStatusAsync( Guid requirementId, Guid userIdForStatuses, CancellationToken cancellationToken )
         {
-            return await Repo.GetAttachmentsForRingStatus( requirementId, userIdForStatuses, cancellationToken );
+            return await Queries.ToArrayAsync( ProofRepo.Attachments.Where( r => r.RequirementId == requirementId && r.UserId == userIdForStatuses )
+                                                .Select( r => new MinimalAttachmentDetail() { Id = r.Id } ), cancellationToken );
         }
 
-        public async Task<ProofOfCompletionAttachment> GetProofOfCompletionAttachmentByIdAsync( Guid attachmentId, CancellationToken cancellationToken )
+        public Task<ProofOfCompletionAttachment> GetProofOfCompletionAttachmentByIdAsync( Guid attachmentId, CancellationToken cancellationToken )
         {
-            return await _dbContext.ProofOfCompletionAttachments.AsNoTracking().SingleOrDefaultAsync( a => a.Id == attachmentId, cancellationToken );
+            return Queries.SingleOrDefaultAsync( ProofRepo.Attachments.Where( a => a.Id == attachmentId ), cancellationToken );
         }
 
         public async Task SaveProofOfCompletionOneUseFileKeyAsync( Guid attachmentId, Guid fileKey, CancellationToken cancellationToken )
         {
-            _dbContext.SingleUseFileDownloadKey.Add( new SingleUseFileDownloadKey() { AttachmentId = attachmentId, Key = fileKey } );
-            await _dbContext.SaveChangesAsync( cancellationToken );
+            ProofRepo.Add( new SingleUseFileDownloadKey() { AttachmentId = attachmentId, Key = fileKey } );
+            await Uow.SaveChangesAsync( cancellationToken );
         }
 
         public async Task<IEnumerable<RingRequirementViewModel>> GetRequirementsWithStatusAsync( Guid ringId, Guid userId, CancellationToken cancellationToken )
         {
-            var requirements = await Repo.GetRequirementsAsync( ringId, cancellationToken );
-            var statuses = await Repo.GetStatusesAsync( ringId, userId, cancellationToken );
+            var requirements = await GetRequirementsAsync( ringId, cancellationToken );
+            var statuses = await GetStatusesAsync( ringId, userId, cancellationToken );
             if ( requirements == null )
             {
                 return null;
@@ -478,22 +587,20 @@ namespace WarriorsGuild.Rings
                 IEnumerable<MinimalGoalDetail> attachments = new MinimalGoalDetail[ 0 ];
                 if ( requirement.RequireAttachment && status != null )
                 {
-                    attachments = await Repo.GetAttachmentsForRingStatus( requirement.Id, userId, cancellationToken );
+                    attachments = await GetAttachmentsForRingStatusAsync( requirement.Id, userId, cancellationToken );
                 }
                 result.Add( _ringMapper.CreateRequirementViewModel( requirement, status, attachments ) );
             }
             return result;
         }
 
-        #endregion
-
         public async Task NotifyGuardiansOfRequestForPromotion( Guid ringId, Guid userId, CancellationToken cancellationToken )
         {
             try
             {
-                var ring = _dbContext.Set<Ring>().Find( ringId );
-                var guardians = _dbContext.Set<ApplicationUser>().AsNoTracking().Where( u => u.ChildUsers.Any( cu => cu.Id == userId.ToString() ) ).Select( g => g.Email ).ToArray();
-                var user = _dbContext.Set<ApplicationUser>().Find( userId.ToString() );
+                var ring = await Repo.FindRingAsync( ringId, cancellationToken );
+                var guardians = await AccountRepo.GetGuardianEmailsForWarriorAsync( userId, cancellationToken );
+                var user = await AccountRepo.GetUserByIdAsync( userId, cancellationToken );
                 var httpReq = _httpContextAccessor.HttpContext.Request;
                 var htmlBody = $@"<h1>{user.FirstName} {user.LastName.Substring( 0, 1 )} has completed a Warrior Ring!</h1><br /><br /><p>He has completed 100% of the <span style='font-weight: bold'>{ring.Name}</span> ring and is awaiting your confirmation.</p>
                                 <p><a style='color:#af111c' href='{string.Format( "{0}://{1}", httpReq.Scheme, httpReq.Host )}'>Click Here</a> to review.</p>";

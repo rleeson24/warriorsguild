@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using WarriorsGuild.Areas.Payments;
+using WarriorsGuild.DataAccess;
 using WarriorsGuild.Helpers;
 using WarriorsGuild.Providers;
 

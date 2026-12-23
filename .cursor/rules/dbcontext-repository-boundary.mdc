@@ -1,5 +1,5 @@
 ---
-description: DbContext stays in repositories; providers commit through IUnitOfWork
+description: DbContext stays in Data; providers compose LINQ and commit through IUnitOfWork
 globs: "**/*.cs"
 alwaysApply: false
 ---
@@ -8,9 +8,11 @@ alwaysApply: false
 
 ## Principle
 
-**DbContext usage must be limited to repository methods.** Providers, processes, controllers, and other application layers must not inject or use `IGuildDbContext` / `DbContext` directly.
+**Only `WarriorsGuild.Data` references Entity Framework and injects `IGuildDbContext`.** Repositories, the unit of work, and the query executor live in Data. Providers, processes, controllers, filters, and `Program.cs` must not inject or use `IGuildDbContext` / `DbContext`, and must not add `using Microsoft.EntityFrameworkCore`.
 
-New repository methods stage changes and do not call `SaveChangesAsync`. The provider or process commits with `IUnitOfWork`. Older repository methods that call `_dbContext.SaveChangesAsync()` stay as they are until that method is rewritten.
+Repositories expose `IQueryable<T>` for each entity set the logic layer needs. Related graphs that need `Include` are repository query sources, because `Include` is an EF API. Providers compose `System.Linq` (`Where`, `Select`, `Join`, `OrderBy`) and materialize through `IQueryableExecutor`.
+
+Repository methods stage changes and do not call `SaveChangesAsync`. The provider or process commits with `IUnitOfWork`.
 
 ## Committing changes
 
@@ -19,7 +21,10 @@ Inject `IUnitOfWork` into the provider or process and call `SaveChangesAsync( ca
 ```csharp
 public async Task<Rank> AddAsync( CreateRankModel input, CancellationToken cancellationToken )
 {
-    var maxIndexInDb = await _repo.GetMaxRankIndexAsync( cancellationToken );
+    var rankIndexes = _repo.Ranks.Select( r => r.Index );
+    var maxIndexInDb = await _queries.AnyAsync( rankIndexes, cancellationToken )
+        ? await _queries.MaxAsync( rankIndexes, cancellationToken )
+        : 0;
     var rank = _rankMapper.CreateRank( input.Description, input.Name, maxIndexInDb + 1 );
     _repo.Add( rank );
     await _uow.SaveChangesAsync( cancellationToken );
@@ -39,10 +44,7 @@ public class RankRepository : IRankRepository
         _dbContext = db;
     }
 
-    public IQueryable<Rank> List()
-    {
-        return _dbContext.Ranks.OrderBy( r => r.Index );
-    }
+    public IQueryable<Rank> Ranks { get { return _dbContext.Ranks.AsNoTracking(); } }
 
     public void Add( Rank rank )
     {
@@ -54,16 +56,18 @@ public class RanksProvider : IRanksProvider
 {
     private IUnitOfWork _uow { get; }
     private IRankRepository _repo { get; }
+    private IQueryableExecutor _queries { get; }
 
-    public RanksProvider( IUnitOfWork uow, IRankRepository repo )
+    public RanksProvider( IUnitOfWork uow, IRankRepository repo, IQueryableExecutor queries )
     {
         _uow = uow;
         _repo = repo;
+        _queries = queries;
     }
 
     public async Task<IEnumerable<Rank>> GetListAsync( Guid userIdForStatuses, CancellationToken cancellationToken )
     {
-        return await _repo.List().ToArrayAsync( cancellationToken );
+        return await _queries.ToArrayAsync( _repo.Ranks.OrderBy( r => r.Index ), cancellationToken );
     }
 }
 ```
@@ -79,12 +83,12 @@ public class SomeProvider : ISomeProvider
 }
 ```
 
-**Fix**: Move the data access logic into a repository. Inject `ISomeRepository` into the provider and call repository methods instead.
+**Fix**: Inject the matching repository, `IQueryableExecutor`, and `IUnitOfWork`. Compose the query in the provider and materialize through the executor.
 
 ## Refactoring Steps
 
-1. Identify the DbSet/query used in the provider
-2. Add a method to the appropriate repository (or create a new repository) that performs that data access
-3. Add the method to the repository interface
-4. Inject the repository into the provider and call the new method
-5. Remove the `IGuildDbContext` dependency from the provider
+1. Identify the DbSet/query used outside Data
+2. Expose the entity set (or Include graph) as a repository `IQueryable`
+3. Move filter/order/join composition into the provider as `System.Linq`
+4. Materialize with `IQueryableExecutor` and commit with `IUnitOfWork`
+5. Remove the `IGuildDbContext` dependency and any EF usings from the caller

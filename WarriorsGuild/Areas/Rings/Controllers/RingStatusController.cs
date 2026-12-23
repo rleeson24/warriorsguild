@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Rings.Status;
 using WarriorsGuild.Helpers.Filters;
@@ -71,7 +70,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         [Authorize( Policy = "MustBeSubscriber" )]
         public async Task<ActionResult<IEnumerable<RingStatus>>> GetRingStatus( CancellationToken cancellationToken )
         {
-            return Ok( await RingsProvider.GetRingStatus().ToListAsync( cancellationToken ) );
+            return Ok( await RingsProvider.GetRingStatus( cancellationToken ) );
         }
 
         // GET: api/RingStatus/5

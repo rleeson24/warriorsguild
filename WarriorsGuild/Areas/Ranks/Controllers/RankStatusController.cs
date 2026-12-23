@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks.Status;
 using WarriorsGuild.DataAccess;
@@ -63,7 +62,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         [Authorize( Policy = "MustBeSubscriber" )]
         public async Task<ActionResult<IEnumerable<RankStatus>>> GetRankStatus( CancellationToken cancellationToken )
         {
-            return Ok( await _rankStatusProvider.RankStatuses().ToListAsync( cancellationToken ) );
+            return Ok( await _rankStatusProvider.RankStatuses( cancellationToken ) );
         }
 
         [Authorize( Policy = "MustBeSubscriber" )]

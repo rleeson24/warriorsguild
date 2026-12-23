@@ -173,8 +173,9 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             };
             var expectedUsers = new List<SubscriptionUser>();
             var vm =_fixture.Build<BillingAgreementViewModel>().Create();
-            mockUserStore.Setup( m => m.Users ).Returns( CreateAsyncQueryable( users.ToList() ) );
             var usersList = users.ToList();
+            _mockUserProvider.Setup( m => m.FindUserAsync( It.IsAny<string>(), It.IsAny<CancellationToken>() ) )
+                .ReturnsAsync( ( string id, CancellationToken _ ) => usersList.Single( u => u.Id == id ) );
             mockUserRoleStore.Setup( x => x.IsInRoleAsync( It.IsAny<ApplicationUser>(), It.Is<string>( s => s == null || s == "Guardian" || s == "Warrior" ), It.IsAny<CancellationToken>() ) )
                 .Returns<ApplicationUser, string, CancellationToken>( ( u, r, c ) => Task.FromResult( r == "Guardian" ? usersList.IndexOf( u ) % 2 == 0 : r == "Warrior" ? usersList.IndexOf( u ) % 2 != 0 : false ) );
             mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( USER_ID.ToString(), It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( subscription ) );

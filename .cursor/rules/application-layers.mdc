@@ -10,8 +10,8 @@ Follow the feature you are editing. Do not introduce a new project, framework, o
 ## Projects
 
 - `WarriorsGuild` — ASP.NET Core host (`net10.0`). API controllers, MVC pages, and the composition root in `Program.cs`. Nullable and implicit usings are on only in this web project.
-- `WarriorsGuild.Ranks`, `WarriorsGuild.Rings`, `WarriorsGuild.Crosses` — feature logic: providers, repositories, mappers, processes, and feature view models.
-- `WarriorsGuild.Data` — EF entities under `Models/`, `IGuildDbContext`, and `ApplicationDbContext` (namespace `WarriorsGuild.DataAccess`, file `GuildDbContext.cs`). Migrations live in this project.
+- `WarriorsGuild.Ranks`, `WarriorsGuild.Rings`, `WarriorsGuild.Crosses` — feature logic: providers, mappers, processes, and feature view models. Providers compose `System.Linq` over repository `IQueryable`s and materialize through `IQueryableExecutor`.
+- `WarriorsGuild.Data` — the only production project that references Entity Framework. Owns EF entities under `Models/`, `IGuildDbContext`, `ApplicationDbContext` (namespace `WarriorsGuild.DataAccess`, file `GuildDbContext.cs`), every repository, `IUnitOfWork`, `IQueryableExecutor`, and host data registration (`GuildDataServices`, `GuildDatabaseMigrator`). Migrations live in this project.
 - Payments, products, and account code stay in the web project (`Areas/Payments`, `Providers/Payments`). Leave `IdentityServerAspNetIdentity` as the stock IdentityServer host.
 
 ## Call direction
@@ -22,9 +22,10 @@ Controller → provider or process (for example `RecordCompletion`) → reposito
 - A process orchestrates providers and returns a response object. Controllers do not reimplement that workflow.
 - Put the interface in the same file as the class, or in a sibling `I{Type}.cs`. There is no `Interfaces` folder.
 - Name implementations by dropping the `I` so Lamar's `WithDefaultConventions(Scoped)` scan of `WarriorsGuild*` assemblies registers them. Add a `ConfigureContainer` registration only when that convention cannot apply.
+- Controllers, filters, and `Program.cs` do not inject `IGuildDbContext` or `ApplicationDbContext`. Host startup calls Data registration methods instead of `AddDbContext` / `UseSqlServer`.
 
 ## Persistence
 
 New entities go in `WarriorsGuild.Data/Models/{Feature}` (`namespace WarriorsGuild.Data.Models...`), with data annotations as on `Rank` and `RankStatus`. Add the `DbSet` to `IGuildDbContext` and `ApplicationDbContext`, then add a migration in `WarriorsGuild.Data/Migrations`.
 
-Repositories stage changes. Providers and processes commit with one `await _uow.SaveChangesAsync()`. See the DbContext boundary rule.
+Repositories live in `WarriorsGuild.Data`. They expose `IQueryable<T>` sources (including `Include` graphs) and stage changes. They do not call `SaveChangesAsync` and they do not return view models. Providers and processes commit with one `await _uow.SaveChangesAsync()`. See the DbContext boundary rule.

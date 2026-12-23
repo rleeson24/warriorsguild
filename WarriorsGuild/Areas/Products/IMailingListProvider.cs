@@ -6,7 +6,7 @@ namespace WarriorsGuild.Areas.Products
     public interface IMailingListProvider
     {
         Task DeleteMailingListEntry( MailingListEntry entry, CancellationToken cancellationToken );
-        IQueryable<MailingListEntry> GetMailingList();
+        Task<IEnumerable<MailingListEntry>> GetMailingList( CancellationToken cancellationToken );
         Task<MailingListEntry> GetMailingListEntry( string id, CancellationToken cancellationToken );
         Task<PostFreeReportResponse> PostFreeReportRequest( string emailAddress, CancellationToken cancellationToken );
         Task<PostFreeReportResponse> PostFreeReportRequest( MailingListEntry entry, CancellationToken cancellationToken );

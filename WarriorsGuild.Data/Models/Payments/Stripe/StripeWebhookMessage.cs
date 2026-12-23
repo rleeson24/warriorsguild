@@ -1,7 +1,7 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
 
-namespace WarriorsGuild.Areas.Payments.Models.Stripe
+namespace WarriorsGuild.Data.Models.Payments
 {
     public class StripeWebhookMessage
     {

@@ -1,9 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Areas.Payments;
 using WarriorsGuild.Crosses;
-using WarriorsGuild.DataAccess;
 using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Models;
 using WarriorsGuild.Providers;
@@ -15,8 +13,7 @@ namespace WarriorsGuild.Helpers.Filters
     public class WarriorsActionFilter : IAsyncResultFilter
     {
         private readonly SessionManager sessionManager;
-        private readonly IGuildDbContext _dbContext;
-        private readonly ISubscriptionRepository _subscriptionRepository;
+        private readonly ISubscriptionManager _subscriptionManager;
         private readonly IValuesHolder valuesHolder;
         private readonly IRanksProvider ranksProvider;
         private readonly IRingsProvider ringsProvider;
@@ -26,13 +23,12 @@ namespace WarriorsGuild.Helpers.Filters
         private readonly IUserProvider _userProvider;
         private readonly IRankApprovalsProvider rankApprovalsProvider;
 
-        public WarriorsActionFilter( SessionManager sessionManager, IGuildDbContext dbContext, ISubscriptionRepository subscriptionRepository, IValuesHolder valuesHolder,
+        public WarriorsActionFilter( SessionManager sessionManager, ISubscriptionManager subscriptionManager, IValuesHolder valuesHolder,
                                         IRanksProvider ranksProvider, IRingsProvider ringsProvider, ICrossProvider crossProvider, ICovenantProvider covenantProvider,
                                         IUserProvider userProvider, IGuardianIntroProvider guardianIntroProvider, IRankApprovalsProvider rankApprovalsProvider )
         {
             this.sessionManager = sessionManager;
-            this._dbContext = dbContext;
-            _subscriptionRepository = subscriptionRepository;
+            _subscriptionManager = subscriptionManager;
             this.valuesHolder = valuesHolder;
             this.ranksProvider = ranksProvider;
             this.ringsProvider = ringsProvider;
@@ -67,8 +63,7 @@ namespace WarriorsGuild.Helpers.Filters
                             //if ( warriorsInSession == null || !lastRetrievedSons.HasValue || lastRetrievedSons.Value <= DateTime.UtcNow.AddMinutes( -30 ) )
                             //{
                             warriorsInSession = new List<WarriorDropDownItem>();
-                            var user = await _dbContext.Users.AsNoTrackingWithIdentityResolution().Where( u => u.Id == myUserId.ToString() ).Include( u => u.ChildUsers ).FirstAsync( cancellationToken );
-                            var warriors = user.ChildUsers;
+                            var warriors = await _userProvider.GetChildUsers( myUserId.ToString(), cancellationToken );
                             if ( warriors != null )
                             {
                                 foreach ( var w in warriors )
@@ -94,7 +89,7 @@ namespace WarriorsGuild.Helpers.Filters
                             //        sessionManager.UserIdForStatuses = warriorsInSession.FirstOrDefault()?.Id;
                             //    }
                         }
-                        var userSub = await _subscriptionRepository.GetMySubscriptionAsync( myUserId.ToString(), cancellationToken );
+                        var userSub = await _subscriptionManager.GetMySubscriptionAsync( myUserId.ToString(), cancellationToken );
                         var hasActiveSubscription = false;
                         var isPayingParty = false;
                         //if ( userSub != null )

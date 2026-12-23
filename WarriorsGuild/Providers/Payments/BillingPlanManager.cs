@@ -1,5 +1,6 @@
 using WarriorsGuild.Areas.Payments.Mappers;
 using WarriorsGuild.Data.Models.Payments;
+using WarriorsGuild.DataAccess;
 using WarriorsGuild.Models.Payments;
 
 namespace WarriorsGuild.Providers.Payments
@@ -7,16 +8,30 @@ namespace WarriorsGuild.Providers.Payments
     public class BillingPlanManager : IBillingPlanManager
     {
         private readonly IAddOnPriceOptionRepository _addOnPriceOptionRepository;
+        private readonly IQueryableExecutor _queries;
         private IStripePlanProvider StripeProvider { get; }
         private IPriceOptionMapper PriceOptionMapper { get; }
         private IBillingPlanRequestMapper BillingPlanRequestMapper { get; }
 
-        public BillingPlanManager( IAddOnPriceOptionRepository addOnPriceOptionRepository, IStripePlanProvider stripePlanProvider, IPriceOptionMapper priceOptionMapper, IBillingPlanRequestMapper billingPlanRequestMapper )
+        public BillingPlanManager( IAddOnPriceOptionRepository addOnPriceOptionRepository, IQueryableExecutor queries, IStripePlanProvider stripePlanProvider, IPriceOptionMapper priceOptionMapper, IBillingPlanRequestMapper billingPlanRequestMapper )
         {
             _addOnPriceOptionRepository = addOnPriceOptionRepository;
+            _queries = queries;
             StripeProvider = stripePlanProvider;
             PriceOptionMapper = priceOptionMapper;
             BillingPlanRequestMapper = billingPlanRequestMapper;
+        }
+
+        private Task<AddOnPriceOption?> FindExistingPlan( decimal charge, Frequency frequency, string? currency, int numberOfGuardians, int numberOfWarriors, CancellationToken cancellationToken )
+        {
+            return _queries.FirstOrDefaultAsync( _addOnPriceOptionRepository.AddOnPriceOptions.Where( o =>
+                o.NumberOfGuardians == numberOfGuardians
+                && o.NumberOfWarriors == numberOfWarriors
+                && o.Charge == charge
+                && o.Frequency == frequency
+                && o.Currency == currency
+                && o.Show
+                && !string.IsNullOrEmpty( o.StripePlanId ) ), cancellationToken );
         }
 
         public async Task<CreateBillingPlanResponse> CreateBillingPlan( SavePriceOptionRequest request, CancellationToken cancellationToken )
@@ -42,8 +57,8 @@ namespace WarriorsGuild.Providers.Payments
                 var addlGuardianPlanId = String.Empty;
                 var addlWarriorProductId = String.Empty;
                 var addlWarriorPlanId = String.Empty;
-                var existingGuardianPlan = _addOnPriceOptionRepository.FindExistingPlan( request.AdditionalGuardianCharge, request.Frequency, request.Currency, 1, 0 );
-                var existingWarriorPlan = _addOnPriceOptionRepository.FindExistingPlan( request.AdditionalWarriorCharge, request.Frequency, request.Currency, 0, 1 );
+                var existingGuardianPlan = await FindExistingPlan( request.AdditionalGuardianCharge, request.Frequency, request.Currency, 1, 0, cancellationToken );
+                var existingWarriorPlan = await FindExistingPlan( request.AdditionalWarriorCharge, request.Frequency, request.Currency, 0, 1, cancellationToken );
                 if ( existingGuardianPlan != null )
                 {
                     addlGuardianProductId = existingGuardianPlan.StripeProductId;

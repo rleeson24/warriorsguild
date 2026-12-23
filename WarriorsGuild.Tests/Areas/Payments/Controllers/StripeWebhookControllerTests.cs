@@ -8,10 +8,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
+using WarriorsGuild.Areas.Payments;
 using WarriorsGuild.Areas.Payments.Controllers;
 using WarriorsGuild.Data.Models.Payments;
-using System.Threading;
+using WarriorsGuild.DataAccess;
+using static WarriorsGuild.Tests.TestHelpers;
 
 namespace WarriorsGuild.Tests.Areas.Payments.Controllers
 {
@@ -102,7 +105,12 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
                     { "Stripe:WebhookKey", WebhookSecret }
                 } )
                 .Build();
-            var controller = new StripeWebhookController( database.Context, config );
+            var provider = new StripeWebhookProvider(
+                new StripeWebhookRepository( database.Context ),
+                CreateQueryExecutor(),
+                new UnitOfWork( database.Context ),
+                new TestDateTimeProvider() );
+            var controller = new StripeWebhookController( provider, config );
             var httpContext = new DefaultHttpContext();
             httpContext.Request.Body = new MemoryStream( Encoding.UTF8.GetBytes( json ) );
             httpContext.Request.Headers[ "Stripe-Signature" ] = Sign( json, WebhookSecret );
@@ -111,7 +119,7 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
                 HttpContext = httpContext
             };
 
-            var result = await controller.PostStripeWebhookMessage(CancellationToken.None);
+            var result = await controller.PostStripeWebhookMessage( CancellationToken.None );
 
             var status = result as IStatusCodeHttpResult;
             Assert.IsNotNull( status );

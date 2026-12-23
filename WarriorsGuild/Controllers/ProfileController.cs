@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Models;
@@ -25,7 +24,7 @@ namespace WarriorsGuild.Controllers
         [HttpGet( "Profile/{id}" )]
         public async Task<IActionResult> Index( Guid id )
         {
-            var user = await _userManager.Users.Include( u => u.Avatar ).SingleAsync( u => u.Id == id.ToString() );
+            var user = await _userProvider.GetUserWithAvatarAsync( id.ToString(), HttpContext.RequestAborted );
             var model = new ProfileViewModel( true, id.ToString() );
             model.FullName = $"{user.FirstName.Trim()} {user.LastName.Trim()}";
             model.AvatarSrc = user.Avatar != null && user.Avatar.Data.Length > 0 ? $"data:{user.Avatar.ContentType};base64,{Convert.ToBase64String( user.Avatar.Data )}" : string.Empty;

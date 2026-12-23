@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using WarriorsGuild.Areas.Account.Models;
 using WarriorsGuild.Areas.Payments;
@@ -40,7 +39,8 @@ namespace WarriorsGuild.Areas.Account
         private readonly IUserRelationshipManager relationshipManager;
         private readonly IEmailProvider emailProvider;
         private readonly ISubscriptionManager subscriptionManager;
-        private readonly IGuildDbContext _dbContext;
+        private readonly IAccountRepository _accountRepository;
+        private readonly IQueryableExecutor _queries;
         private readonly IHttpContextAccessor httpContextAccessor;
         private readonly ISessionManager sessionManager;
         private readonly IEmailSendHelper emailSendHelper;
@@ -53,7 +53,7 @@ namespace WarriorsGuild.Areas.Account
             IAuthenticationSchemeProvider schemeProvider,
             IEventService events,
             IUserRelationshipManager relationshipManager, IEmailProvider emailProvider,
-            ISubscriptionManager subscriptionManager, IGuildDbContext dbContext,
+            ISubscriptionManager subscriptionManager, IAccountRepository accountRepository, IQueryableExecutor queries,
             IHttpContextAccessor httpContextAccessor, ISessionManager sessionManager,
             IEmailSendHelper emailSendHelper )
         {
@@ -67,7 +67,8 @@ namespace WarriorsGuild.Areas.Account
             this.relationshipManager = relationshipManager;
             this.emailProvider = emailProvider;
             this.subscriptionManager = subscriptionManager;
-            this._dbContext = dbContext;
+            this._accountRepository = accountRepository;
+            this._queries = queries;
             this.httpContextAccessor = httpContextAccessor;
             this.sessionManager = sessionManager;
             this.emailSendHelper = emailSendHelper;
@@ -226,7 +227,7 @@ namespace WarriorsGuild.Areas.Account
                     ModelState.AddModelError( "Email", "You must update your subscription to add additional Warriors" );
                 }
             }
-            if ( !authenticatedUser && !_dbContext.Set<InvitedEmailAddress>().AsNoTracking().Any( e => e.EmailAddress == model.Email ) )
+            if ( !authenticatedUser && !await _queries.AnyAsync( _accountRepository.InvitedEmailAddresses.Where( e => e.EmailAddress == model.Email ), HttpContext.RequestAborted ) )
             {
                 ModelState.AddModelError( "Email", "At this time we are only accepting new accounts for users who have been invited to the trial.  Please contact us to become a part of the trial." );
             }

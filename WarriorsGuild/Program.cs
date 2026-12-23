@@ -8,8 +8,6 @@ using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Azure.Security.KeyVault.Secrets;
 
 using IdentityServer4;
-using IdentityServer4.EntityFramework.DbContexts;
-
 using Lamar;
 using Lamar.Microsoft.DependencyInjection;
 
@@ -22,7 +20,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 using NLog.Web;
@@ -47,6 +44,7 @@ using WarriorsGuild.Providers.Payments;
 // -----------------------------------------------------------------------------
 
 var builder = WebApplication.CreateBuilder( args );
+var guildDataServices = new GuildDataServices();
 
 builder.Host
     .ConfigureAppConfiguration( ( context, config ) =>
@@ -86,7 +84,7 @@ app.MapHealthChecks( "/health" );
 
 using ( var scope = app.Services.CreateScope() )
 {
-    scope.ServiceProvider.GetRequiredService<PersistedGrantDbContext>().Database.Migrate();
+    scope.ServiceProvider.GetRequiredService<IGuildDatabaseMigrator>().Migrate();
 }
 
 Configure( app, app.Services.GetRequiredService<IDbInitializer>() );
@@ -100,8 +98,7 @@ app.Run();
 void ConfigureServices( IServiceCollection services, IWebHostEnvironment env )
 {
     // Database
-    services.AddDbContext<ApplicationDbContext>( options =>
-        options.UseSqlServer( SqlConnectionStrings.GetDefaultConnection( builder.Configuration, env ) ) );
+    guildDataServices.AddGuildData( services, SqlConnectionStrings.GetDefaultConnection( builder.Configuration, env ) );
 
     // Configuration
     var emailConfig = builder.Configuration.GetSection( "EmailConfiguration" ).Get<EmailConfiguration>();
@@ -127,8 +124,7 @@ void ConfigureServices( IServiceCollection services, IWebHostEnvironment env )
     } );
 
     // Data protection
-    services.AddDataProtection()
-        .PersistKeysToDbContext<ApplicationDbContext>()
+    guildDataServices.PersistGuildDataProtectionKeys( services.AddDataProtection() )
         .SetApplicationName( "28764B8A-7849-4EB3-8647-9CAD82AFED67" );
 
     // Antiforgery
@@ -140,7 +136,7 @@ void ConfigureServices( IServiceCollection services, IWebHostEnvironment env )
     }
 
     // Authentication & authorization
-    services.ConfigureAuthentication( builder.Configuration, env );
+    services.ConfigureAuthentication( builder.Configuration, env, guildDataServices );
     services.AddAuthorization( options =>
     {
         options.AddPolicy( "ApiScope", policy =>
@@ -224,8 +220,6 @@ void ConfigureContainer( ServiceRegistry services )
         s.WithDefaultConventions( ServiceLifetime.Scoped );
     } );
 
-    services.AddScoped<IGuildDbContext, ApplicationDbContext>();
-    services.AddScoped<IUnitOfWork, UnitOfWork>();
     services.For<Stripe.InvoiceItemService>().Use( new Stripe.InvoiceItemService() );
     services.For<Stripe.CustomerService>().Use( new Stripe.CustomerService() );
     services.For<Stripe.SubscriptionService>().Use( new Stripe.SubscriptionService() );
@@ -315,12 +309,12 @@ void Configure( WebApplication app, IDbInitializer dbInitializer )
 
 file static class ServiceExtensions
 {
-    public static void ConfigureAuthentication( this IServiceCollection services, IConfiguration configuration, IWebHostEnvironment env )
+    public static void ConfigureAuthentication( this IServiceCollection services, IConfiguration configuration, IWebHostEnvironment env, IGuildDataServices guildDataServices )
     {
         var host = configuration["Authentication:IdentityServer:Host"]
             ?? ( env.IsDevelopment() ? "https://localhost:5000" : null );
 
-        services.AddIdentity<ApplicationUser, IdentityRole>( opt =>
+        var identityBuilder = services.AddIdentity<ApplicationUser, IdentityRole>( opt =>
         {
             opt.Password.RequiredLength = 6;
             opt.Password.RequireNonAlphanumeric = true;
@@ -329,8 +323,8 @@ file static class ServiceExtensions
             opt.Password.RequireUppercase = true;
             opt.SignIn.RequireConfirmedEmail = true;
             opt.Tokens.EmailConfirmationTokenProvider = "emailconfirmation";
-        } )
-        .AddEntityFrameworkStores<ApplicationDbContext>()
+        } );
+        guildDataServices.AddGuildIdentityStores( identityBuilder )
         .AddDefaultTokenProviders()
         .AddTokenProvider<EmailConfirmationTokenProvider<ApplicationUser>>( "emailconfirmation" );
 
@@ -381,7 +375,7 @@ file static class ServiceExtensions
         } );
 
         var connectionString = SqlConnectionStrings.GetDefaultConnection( configuration, env );
-        services.AddIdentityServer( options =>
+        var identityServerBuilder = services.AddIdentityServer( options =>
         {
             options.UserInteraction.LoginUrl = "/Account/Login";
             options.UserInteraction.LogoutUrl = "/Account/Logout";
@@ -390,12 +384,8 @@ file static class ServiceExtensions
             .AddInMemoryIdentityResources( Config.IdentityResources )
             .AddInMemoryApiScopes( Config.ApiScopes )
             .AddInMemoryApiResources( Config.Apis )
-            .AddInMemoryClients( Config.GetClients( configuration ) )
-            .AddOperationalStore( options =>
-            {
-                options.ConfigureDbContext = b => b.UseSqlServer( connectionString, sql => sql.MigrationsAssembly( "WarriorsGuild.Data" ) );
-                options.EnableTokenCleanup = true;
-            } )
+            .AddInMemoryClients( Config.GetClients( configuration ) );
+        guildDataServices.AddGuildOperationalStore( identityServerBuilder, connectionString )
             .AddAspNetIdentity<ApplicationUser>()
             .AddProfileService<ProfileService>();
 

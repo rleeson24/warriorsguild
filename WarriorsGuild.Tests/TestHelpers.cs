@@ -13,6 +13,7 @@ using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
+using WarriorsGuild.DataAccess;
 
 namespace WarriorsGuild.Tests
 {
@@ -39,6 +40,21 @@ namespace WarriorsGuild.Tests
         public static IQueryable<T> CreateAsyncQueryable<T>( IEnumerable<T> elements ) where T : class
         {
             return new TestAsyncEnumerable<T>( elements );
+        }
+
+        public static IQueryableExecutor CreateQueryExecutor()
+        {
+            return new QueryableExecutor();
+        }
+
+        public class TestDateTimeProvider : WarriorsGuild.Helpers.Utilities.IDateTimeProvider
+        {
+            public DateTime Current { get; set; } = DateTime.UtcNow;
+
+            public DateTime GetCurrentDateTime()
+            {
+                return Current;
+            }
         }
 
         public static Mock<DbSet<T>> CreateDbSetMock<T>( IEnumerable<T> elements ) where T : class

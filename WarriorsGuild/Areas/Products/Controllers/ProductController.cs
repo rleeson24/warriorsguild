@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
+using WarriorsGuild.Data.Models;
 using WarriorsGuild.DataAccess;
 using WarriorsGuild.DataAccess.Models;
 using WarriorsGuild.Email;
@@ -16,27 +16,32 @@ namespace WarriorsGuild.Areas.Products.Controllers
     [IgnoreAntiforgeryToken]
     public class ProductController : ControllerBase
     {
-        private readonly IGuildDbContext _dbContext;
+        private readonly IMailingListProvider _mailingListProvider;
+        private readonly IAccountRepository _accountRepository;
+        private readonly IQueryableExecutor _queries;
+        private readonly IUnitOfWork _uow;
+        private readonly IDateTimeProvider _dateTimeProvider;
 
         private readonly IEmailValidator _emailValidator;
         private readonly IEmailProvider EmailProvider;
         private IUserProvider _userProvider;
 
-        public ProductController( IGuildDbContext dbContext, IEmailValidator emailValidator, IEmailProvider emailProvider, IUserProvider userProvider )
+        public ProductController( IMailingListProvider mailingListProvider, IAccountRepository accountRepository, IQueryableExecutor queries, IUnitOfWork uow, IDateTimeProvider dateTimeProvider, IEmailValidator emailValidator, IEmailProvider emailProvider, IUserProvider userProvider )
         {
-            _dbContext = dbContext;
+            _mailingListProvider = mailingListProvider;
+            _accountRepository = accountRepository;
+            _queries = queries;
+            _uow = uow;
+            _dateTimeProvider = dateTimeProvider;
             _emailValidator = emailValidator;
             EmailProvider = emailProvider;
             _userProvider = userProvider;
         }
 
-        // DELETE: api/Product/5
         [HttpDelete]
         public async Task<ActionResult> Delete( string emailAddress, CancellationToken cancellationToken )
         {
-            var entry = _dbContext.MailingList.Where( e => e.EmailAddress.ToLower() == emailAddress.ToLower() );
-            _dbContext.Entry( entry ).CurrentValues.SetValues( new { EmailAddress = emailAddress.ToLower() } );
-            await _dbContext.SaveChangesAsync( cancellationToken );
+            await _mailingListProvider.Unsubscribe( emailAddress, cancellationToken );
             return Ok();
         }
 
@@ -44,12 +49,11 @@ namespace WarriorsGuild.Areas.Products.Controllers
         public async Task<ActionResult> Invite( string emailAddress, CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
-            var entries = _dbContext.Set<InvitedEmailAddress>();
             if ( !_emailValidator.IsValidEmail( emailAddress ) )
             {
                 return BadRequest( "Email address is not in a valid format" );
             }
-            if ( await entries.AsNoTracking().AnyAsync( e => e.EmailAddress.ToLower() == emailAddress.ToLower(), cancellationToken ) )
+            if ( await _queries.AnyAsync( _accountRepository.InvitedEmailAddresses.Where( e => e.EmailAddress.ToLower() == emailAddress.ToLower() ), cancellationToken ) )
             {
                 return Conflict();
             }
@@ -64,8 +68,8 @@ Questions: Reach out via Facebook Messenger or shoot us an email at beta@warrior
 
 Resources:
 -Intro Video Link: https://youtu.be/0Xlju4kjeGw", emailAddress.ToLower(), EmailView.Invite, cancellationToken );
-            entries.Add( new InvitedEmailAddress() { EmailAddress = emailAddress, InvitedBy = myUserId, InvitedAt = DateTime.Now } );
-            await _dbContext.SaveChangesAsync( cancellationToken );
+            _accountRepository.AddInvite( new InvitedEmailAddress() { EmailAddress = emailAddress, InvitedBy = myUserId, InvitedAt = _dateTimeProvider.GetCurrentDateTime() } );
+            await _uow.SaveChangesAsync( cancellationToken );
             return Ok();
         }
     }

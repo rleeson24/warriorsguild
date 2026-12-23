@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Providers;
 
@@ -23,7 +22,7 @@ namespace WarriorsGuild.Areas.Products.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<MailingListEntry>>> GetMailingList( CancellationToken cancellationToken )
         {
-            return Ok( await Provider.GetMailingList().ToListAsync( cancellationToken ) );
+            return Ok( await Provider.GetMailingList( cancellationToken ) );
         }
 
         // GET: api/MailingListEntries/5

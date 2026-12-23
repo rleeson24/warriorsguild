@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Crosses;
@@ -9,10 +10,14 @@ using WarriorsGuild.Data.Models.Ranks;
 using WarriorsGuild.Data.Models.Ranks.Status;
 using WarriorsGuild.Data.Models.Rings;
 using WarriorsGuild.Data.Models.Rings.Status;
+using WarriorsGuild.DataAccess;
 using WarriorsGuild.DataAccess.Models;
 using WarriorsGuild.Ranks;
+using WarriorsGuild.Ranks.Mappers;
 using WarriorsGuild.Ranks.Models.Status;
-using System.Threading;
+using WarriorsGuild.Storage;
+using Moq;
+using static WarriorsGuild.Tests.TestHelpers;
 
 namespace WarriorsGuild.Tests.Ranks
 {
@@ -24,7 +29,7 @@ namespace WarriorsGuild.Tests.Ranks
         {
             using ( var database = new SqliteGuildDatabase() )
             {
-                var repository = new RankRepository( database.Context );
+                var helpers = new RanksProviderHelpers( new RankRepository( database.Context ), CreateQueryExecutor() );
                 var warriorId = Guid.NewGuid();
                 var otherUserId = Guid.NewGuid();
                 var rank = new Rank { Name = "Squire", Description = "A rank", Index = 1 };
@@ -62,7 +67,7 @@ namespace WarriorsGuild.Tests.Ranks
                 } );
                 await database.Context.SaveChangesAsync();
 
-                var result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, warriorId, CancellationToken.None );
+                var result = await helpers.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, warriorId, CancellationToken.None );
 
                 Assert.IsFalse( result );
 
@@ -75,7 +80,7 @@ namespace WarriorsGuild.Tests.Ranks
                 } );
                 await database.Context.SaveChangesAsync();
 
-                result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, warriorId, CancellationToken.None );
+                result = await helpers.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, warriorId, CancellationToken.None );
 
                 Assert.IsTrue( result );
             }
@@ -86,7 +91,7 @@ namespace WarriorsGuild.Tests.Ranks
         {
             using ( var database = new SqliteGuildDatabase() )
             {
-                var repository = new RankRepository( database.Context );
+                var helpers = new RanksProviderHelpers( new RankRepository( database.Context ), CreateQueryExecutor() );
                 var rank = new Rank { Name = "Squire", Description = "A rank", Index = 1 };
                 database.Context.Ranks.Add( rank );
                 database.Context.SaveChanges();
@@ -102,7 +107,7 @@ namespace WarriorsGuild.Tests.Ranks
                 database.Context.RankRequirements.Add( requirement );
                 database.Context.SaveChanges();
 
-                var result = await repository.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, Guid.NewGuid(), CancellationToken.None );
+                var result = await helpers.AllAssociatedRingsAndCrossesAreCompletedAndApprovedAsync( rank.Id, new[] { requirement.Id }, Guid.NewGuid(), CancellationToken.None );
 
                 Assert.IsFalse( result );
             }
@@ -113,7 +118,7 @@ namespace WarriorsGuild.Tests.Ranks
         {
             using ( var database = new SqliteGuildDatabase() )
             {
-                var repository = new RankRepository( database.Context );
+                var helpers = new RanksProviderHelpers( new RankRepository( database.Context ), CreateQueryExecutor() );
                 var userId = Guid.NewGuid();
                 var otherUserId = Guid.NewGuid();
                 var earlier = new Rank { Name = "Earlier", Description = "A rank", Index = 1 };
@@ -121,7 +126,7 @@ namespace WarriorsGuild.Tests.Ranks
                 database.Context.Ranks.AddRange( earlier, current );
                 await database.Context.SaveChangesAsync();
 
-                Assert.IsFalse( await repository.AllPreviousRanksCompleteAsync( current.Id, userId, CancellationToken.None ) );
+                Assert.IsFalse( await helpers.AllPreviousRanksComplete( current.Id, userId, CancellationToken.None ) );
 
                 database.Context.RankApprovals.Add( new RankApproval
                 {
@@ -132,7 +137,7 @@ namespace WarriorsGuild.Tests.Ranks
                     ApprovedAt = DateTime.UtcNow
                 } );
                 await database.Context.SaveChangesAsync();
-                Assert.IsFalse( await repository.AllPreviousRanksCompleteAsync( current.Id, userId, CancellationToken.None ) );
+                Assert.IsFalse( await helpers.AllPreviousRanksComplete( current.Id, userId, CancellationToken.None ) );
 
                 database.Context.RankApprovals.Add( new RankApproval
                 {
@@ -143,7 +148,7 @@ namespace WarriorsGuild.Tests.Ranks
                     ApprovedAt = DateTime.UtcNow
                 } );
                 await database.Context.SaveChangesAsync();
-                Assert.IsFalse( await repository.AllPreviousRanksCompleteAsync( current.Id, userId, CancellationToken.None ) );
+                Assert.IsFalse( await helpers.AllPreviousRanksComplete( current.Id, userId, CancellationToken.None ) );
 
                 database.Context.RankApprovals.Add( new RankApproval
                 {
@@ -154,7 +159,7 @@ namespace WarriorsGuild.Tests.Ranks
                     ApprovedAt = DateTime.UtcNow
                 } );
                 await database.Context.SaveChangesAsync();
-                Assert.IsTrue( await repository.AllPreviousRanksCompleteAsync( current.Id, userId, CancellationToken.None ) );
+                Assert.IsTrue( await helpers.AllPreviousRanksComplete( current.Id, userId, CancellationToken.None ) );
             }
         }
 
@@ -163,7 +168,7 @@ namespace WarriorsGuild.Tests.Ranks
         {
             using ( var database = new SqliteGuildDatabase() )
             {
-                var repository = new RankRepository( database.Context );
+                var helpers = new RanksProviderHelpers( new RankRepository( database.Context ), CreateQueryExecutor() );
                 var userId = Guid.NewGuid();
                 var otherUserId = Guid.NewGuid();
                 var rank = new Rank { Name = "Squire", Description = "A rank", Index = 1 };
@@ -179,7 +184,7 @@ namespace WarriorsGuild.Tests.Ranks
                     new RankStatus { RankId = rank.Id, RankRequirementId = returned.Id, UserId = otherUserId, WarriorCompleted = DateTime.UtcNow } );
                 await database.Context.SaveChangesAsync();
 
-                var result = await repository.GetTotalCompletedPercentAsync( rank.Id, userId, CancellationToken.None );
+                var result = await helpers.GetTotalCompletedPercent( rank.Id, userId, CancellationToken.None );
 
                 Assert.AreEqual( 40, result );
             }
@@ -190,7 +195,7 @@ namespace WarriorsGuild.Tests.Ranks
         {
             using ( var database = new SqliteGuildDatabase() )
             {
-                var repository = new RankRepository( database.Context );
+                var provider = CreateStatusProvider( database );
                 var userId = Guid.NewGuid();
                 var rank = new Rank { Name = "Squire", Description = "A rank", Index = 1 };
                 database.Context.Ranks.Add( rank );
@@ -208,7 +213,7 @@ namespace WarriorsGuild.Tests.Ranks
                 } );
                 await database.Context.SaveChangesAsync();
 
-                var result = await repository.DeleteRankStatusWithRelatedAsync( new RankStatusUpdateModel { RankId = rank.Id, RankRequirementId = requirement.Id }, userId, CancellationToken.None );
+                var result = await provider.DeleteRankStatusAsync( new RankStatusUpdateModel { RankId = rank.Id, RankRequirementId = requirement.Id }, userId, CancellationToken.None );
 
                 Assert.IsFalse( result.Success );
                 Assert.AreEqual( "This requirement completion cannot be undone because it has already been approved", result.Error );
@@ -222,7 +227,7 @@ namespace WarriorsGuild.Tests.Ranks
         {
             using ( var database = new SqliteGuildDatabase() )
             {
-                var repository = new RankRepository( database.Context );
+                var provider = CreateStatusProvider( database );
                 var userId = Guid.NewGuid();
                 var rank = new Rank { Name = "Squire", Description = "A rank", Index = 1 };
                 var ring = new Ring { Name = "Faith", Description = "A ring", Index = 1 };
@@ -270,7 +275,7 @@ namespace WarriorsGuild.Tests.Ranks
                 } );
                 await database.Context.SaveChangesAsync();
 
-                var result = await repository.DeleteRankStatusWithRelatedAsync( new RankStatusUpdateModel { RankId = rank.Id, RankRequirementId = requirement.Id }, userId, CancellationToken.None );
+                var result = await provider.DeleteRankStatusAsync( new RankStatusUpdateModel { RankId = rank.Id, RankRequirementId = requirement.Id }, userId, CancellationToken.None );
 
                 Assert.IsTrue( result.Success );
                 var status = await database.Context.RankStatuses.SingleAsync();
@@ -279,6 +284,19 @@ namespace WarriorsGuild.Tests.Ranks
                 Assert.AreEqual( 0, await database.Context.RankStatusCrosses.CountAsync() );
                 Assert.AreEqual( 0, await database.Context.ProofOfCompletionAttachments.CountAsync() );
             }
+        }
+
+        private RankStatusProvider CreateStatusProvider( SqliteGuildDatabase database )
+        {
+            return new RankStatusProvider(
+                new UnitOfWork( database.Context ),
+                new RankRepository( database.Context ),
+                new ProofOfCompletionRepository( database.Context ),
+                CreateQueryExecutor(),
+                new RankMapper(),
+                new TestDateTimeProvider(),
+                new RanksProviderHelpers( new RankRepository( database.Context ), CreateQueryExecutor() ),
+                new Mock<IBlobProvider>( MockBehavior.Loose ).Object );
         }
     }
 }

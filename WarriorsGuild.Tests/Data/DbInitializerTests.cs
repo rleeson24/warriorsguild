@@ -3,12 +3,13 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WarriorsGuild.Crosses;
 using WarriorsGuild.Data;
 using WarriorsGuild.Data.Models.Crosses;
+using WarriorsGuild.DataAccess;
 using static WarriorsGuild.Tests.TestHelpers;
-using System.Threading;
 
 namespace WarriorsGuild.Tests.Data
 {
@@ -20,12 +21,14 @@ namespace WarriorsGuild.Tests.Data
 
         private MockRepository mockRepository;
         private Mock<ICrossRepository> mockCrossRepository;
+        private Mock<IUnitOfWork> mockUnitOfWork;
 
         [SetUp]
         public void SetUp()
         {
             this.mockRepository = new MockRepository( MockBehavior.Strict );
             this.mockCrossRepository = this.mockRepository.Create<ICrossRepository>();
+            this.mockUnitOfWork = this.mockRepository.Create<IUnitOfWork>();
         }
 
         [TearDown]
@@ -40,11 +43,9 @@ namespace WarriorsGuild.Tests.Data
                 null,
                 null,
                 null,
-                null,
-                null,
-                null,
                 this.mockCrossRepository.Object,
-                null );
+                CreateQueryExecutor(),
+                this.mockUnitOfWork.Object );
         }
 
         [Test]
@@ -52,13 +53,10 @@ namespace WarriorsGuild.Tests.Data
         {
             var initializer = this.CreateInitializer();
             var added = new List<Cross>();
-            this.mockCrossRepository.Setup( m => m.GetTemplateCross( It.IsAny<Guid>() ) ).Returns( CreateAsyncQueryable( Array.Empty<Cross>() ) );
-            this.mockCrossRepository.Setup( m => m.AddAsync( It.IsAny<Cross>(), It.IsAny<CancellationToken>() ) ).ReturnsAsync( ( Cross cross, CancellationToken _ ) =>
-            {
-                added.Add( cross );
-                return cross;
-            } );
-            this.mockCrossRepository.Setup( m => m.AddQuestionsAsync( It.IsAny<Guid>(), It.IsAny<IEnumerable<CrossQuestion>>(), It.IsAny<CancellationToken>() ) ).Returns( Task.CompletedTask );
+            this.mockCrossRepository.Setup( m => m.Crosses ).Returns( CreateAsyncQueryable( Array.Empty<Cross>() ) );
+            this.mockCrossRepository.Setup( m => m.Add( It.IsAny<Cross>() ) ).Callback<Cross>( added.Add );
+            this.mockCrossRepository.Setup( m => m.Add( It.IsAny<CrossQuestion>() ) );
+            this.mockUnitOfWork.Setup( m => m.SaveChangesAsync( It.IsAny<CancellationToken>() ) ).ReturnsAsync( 1 );
 
             await initializer.SeedTemplateCrosses();
 

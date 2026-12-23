@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using WarriorsGuild.Areas.Payments;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Models;
@@ -40,7 +39,7 @@ namespace WarriorsGuild.Areas.Guardian.Controllers
             var childUsers = await _userProvider.GetChildUsers( myUserId.ToString(), cancellationToken );
             foreach ( var w in childUsers )
             {
-                var avatar = (await _userManager.Users.Include( u => u.Avatar ).FirstAsync( u => u.Id == w.Id, cancellationToken )).Avatar;
+                var avatar = (await _userProvider.GetUserWithAvatarAsync( w.Id, cancellationToken )).Avatar;
                 if ( await _userManager.IsInRoleAsync( w, "Warrior" ) )
                 {
                     vm.Add( new WarriorViewModel()
@@ -66,7 +65,7 @@ namespace WarriorsGuild.Areas.Guardian.Controllers
             //{
             //    return BadRequest( "No Subscription found" );
             //}
-            var myUser = await _userManager.Users.Include( u => u.ChildUsers ).FirstAsync( u => u.Id == myUserId.ToString(), cancellationToken );
+            var myUser = await _userProvider.GetUserWithChildrenAsync( myUserId.ToString(), cancellationToken );
             var warriorsInSession = myUser.ChildUsers;
             //var warriorsInSession = (await SubscriptionManager.GetUsersOnSubscriptionAsync( mySub.BillingAgreement.Id, cancellationToken )).Where( u => u.Role == Payments.Models.UserRole.Warrior ).ToArray();
             var maxWarriors = 5; // mySub.BillingAgreement.AdditionalWarriors + mySub.BillingAgreement.PriceOption.NumberOfWarriors;
@@ -82,7 +81,7 @@ namespace WarriorsGuild.Areas.Guardian.Controllers
         {
             var myUserId = _userProvider.GetMyUserId( User );
             var viewModel = new GuardianSummaryViewModel();
-            var myUser = await _userManager.Users.Include( u => u.Avatar ).FirstAsync( u => u.Id == myUserId.ToString(), cancellationToken );
+            var myUser = await _userProvider.GetUserWithAvatarAsync( myUserId.ToString(), cancellationToken );
             viewModel.Id = myUser.Id;
             viewModel.Name = $"{myUser.FirstName} {myUser.LastName}";
             viewModel.Username = myUser.UserName;

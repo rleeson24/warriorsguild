@@ -214,7 +214,7 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             // Arrange
             var unitUnderTest = CreateRingStatusController();
             var expectedResult = new[] { new RingStatus() };
-            mockRingsProvider.Setup( m => m.GetRingStatus() ).Returns( CreateAsyncQueryable( expectedResult ) );
+            mockRingsProvider.Setup( m => m.GetRingStatus( It.IsAny<CancellationToken>() ) ).ReturnsAsync( expectedResult );
             // Act
             var result = await unitUnderTest.GetRingStatus( CancellationToken.None );
             var contentResult = result.Result as OkObjectResult;

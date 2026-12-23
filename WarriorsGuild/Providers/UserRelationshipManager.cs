@@ -1,5 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using WarriorsGuild.Areas.Payments;
+﻿using WarriorsGuild.Areas.Payments;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Payments;
 using WarriorsGuild.DataAccess;
@@ -12,33 +11,32 @@ namespace WarriorsGuild.Providers
     }
     public class UserRelationshipManager : IUserRelationshipManager
     {
-        private readonly IGuildDbContext _appDbContext;
+        private readonly IAccountRepository _accountRepository;
+        private readonly IQueryableExecutor _queries;
+        private readonly IUnitOfWork _uow;
 
-        public readonly ISubscriptionRepository SubscriptionRepository;
+        public readonly ISubscriptionManager SubscriptionManager;
 
-        public UserRelationshipManager( IGuildDbContext appDbContext, ISubscriptionRepository subscriptionRepository )
+        public UserRelationshipManager( IAccountRepository accountRepository, IQueryableExecutor queries, IUnitOfWork uow, ISubscriptionManager subscriptionManager )
         {
-            _appDbContext = appDbContext;
-            SubscriptionRepository = subscriptionRepository;
+            _accountRepository = accountRepository;
+            _queries = queries;
+            _uow = uow;
+            SubscriptionManager = subscriptionManager;
         }
 
         public async Task AddUserAsChildToGivenUser( ApplicationUser user, string myUserId, UserRole role, CancellationToken cancellationToken )
         {
-            var users = _appDbContext.Users.Where( u => u.Id == myUserId ).Include( u => u.ChildUsers );
-            var u2 = users.First();
+            var u2 = await _queries.FirstAsync( _accountRepository.UsersWithChildren.Where( u => u.Id == myUserId ), cancellationToken );
             u2.ChildUsers.Add( user );
-            _appDbContext.Entry( user ).State = EntityState.Unchanged;
-            //foreach ( var rol in user.Roles )
-            //{
-            //    AppDbContext.Entry( rol ).State = EntityState.Unchanged;
-            //}
+            _accountRepository.MarkUnchanged( user );
 
-            await _appDbContext.SaveChangesAsync( cancellationToken );
+            await _uow.SaveChangesAsync( cancellationToken );
 
-            var mySub = await SubscriptionRepository.GetMySubscriptionAsync( myUserId, cancellationToken );
+            var mySub = await SubscriptionManager.GetMySubscriptionAsync( myUserId, cancellationToken );
             if ( mySub != null )
             {
-                await SubscriptionRepository.AddUserToSubscription( user.Id, mySub.BillingAgreement.Id, role, cancellationToken );
+                await SubscriptionManager.AddUserToSubscription( user.Id, mySub.BillingAgreement.Id, role, cancellationToken );
             }
         }
     }

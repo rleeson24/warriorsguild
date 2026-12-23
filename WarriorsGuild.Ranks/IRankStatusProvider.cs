@@ -22,7 +22,7 @@ namespace WarriorsGuild.Ranks
         Task<IEnumerable<MinimalRingDetail>> GetRingsForRankStatus( Guid rankId, Guid requirementId, Guid userIdForStatuses, CancellationToken cancellationToken );
         Task<IEnumerable<RankStatus>> GetStatusesAsync( Guid rankId, Guid userId, CancellationToken cancellationToken );
         Task<RankStatus> PostRankStatusAsync( RankStatus rankStatus, CancellationToken cancellationToken );
-        IQueryable<RankStatus> RankStatuses();
+        Task<IEnumerable<RankStatus>> RankStatuses( CancellationToken cancellationToken );
         Task<RecordCompletionResponse> RecordCompletionAsync( RankStatusUpdateModel rankForStatus, Guid userIdForStatuses, CancellationToken cancellationToken );
         Task<Guid> RecordProofOfCompletionDocumentAsync( Guid reqId, Guid userId, string fileName, string extension, CancellationToken cancellationToken );
         Task SaveProofOfCompletionOneUseFileKeyAsync( Guid attachmentId, Guid fileKey, CancellationToken cancellationToken );
