@@ -166,28 +166,6 @@ namespace WarriorsGuild.Areas.Rings.Controllers
 
         }
 
-        [HttpGet( "PendingApprovals/{userId}" )]
-        [Authorize( Policy = "MustBeSubscriber" )]
-        [Authorize( Roles = "Guardian" )]
-        public async Task<ActionResult<IEnumerable<PendingApprovalDetail>>> GetPendingApprovals( Guid userId, CancellationToken cancellationToken )
-        {
-            if ( !ModelState.IsValid )
-            {
-                return BadRequest( ModelState );
-            }
-
-            var myUserId = _userProvider.GetMyUserId( User );
-
-            if ( !(await _userProvider.UserIsRelatedToWarrior( myUserId, userId, cancellationToken )) )
-            {
-                return BadRequest( "Invalid user id." );
-            }
-
-            var pendingApprovals = await RingsProvider.GetPendingApprovalsAsync( userId, cancellationToken );
-
-            return Ok( pendingApprovals );
-        }
-
         [HttpGet( "{ringId}/PendingApproval" )]
         [Authorize( Policy = "MustBeSubscriber" )]
         public async Task<ActionResult<PendingApprovalDetail>> GetPendingApproval( Guid ringId, CancellationToken cancellationToken )

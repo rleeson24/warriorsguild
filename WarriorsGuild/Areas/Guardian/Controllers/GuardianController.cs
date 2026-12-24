@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using WarriorsGuild.Areas.Guardian;
 using WarriorsGuild.Areas.Payments;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Models;
@@ -20,15 +21,26 @@ namespace WarriorsGuild.Areas.Guardian.Controllers
         private UserManager<ApplicationUser> _userManager;
         private readonly IUserProvider _userProvider;
         private readonly IGuardianIntroProvider guardianIntroProvider;
+        private readonly IGuardianDashboard guardianDashboard;
 
         private ISubscriptionManager SubscriptionManager { get; }
 
-        public GuardianController( IHttpContextAccessor _httpContextAccessor, UserManager<ApplicationUser> userMgr, IUserProvider userProvider, ISubscriptionManager subscriptionManager, IGuardianIntroProvider guardianIntroProvider )
+        public GuardianController( IHttpContextAccessor _httpContextAccessor, UserManager<ApplicationUser> userMgr, IUserProvider userProvider, ISubscriptionManager subscriptionManager, IGuardianIntroProvider guardianIntroProvider, IGuardianDashboard guardianDashboard )
         {
             _userManager = userMgr;
             this._userProvider = userProvider;
             SubscriptionManager = subscriptionManager;
             this.guardianIntroProvider = guardianIntroProvider;
+            this.guardianDashboard = guardianDashboard;
+        }
+
+        [HttpGet( "dashboard" )]
+        [Authorize( Roles = "Guardian" )]
+        public async Task<ActionResult<GuardianDashboardViewModel>> GetDashboard( CancellationToken cancellationToken )
+        {
+            var myUserId = _userProvider.GetMyUserId( User );
+            var result = await guardianDashboard.GetDashboardAsync( myUserId, cancellationToken );
+            return Ok( result );
         }
 
         [HttpGet( "Warriors" )]

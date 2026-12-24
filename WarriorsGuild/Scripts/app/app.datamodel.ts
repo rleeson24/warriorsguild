@@ -52,6 +52,28 @@ namespace WarriorsGuild {
 		subscriptionExpires: string;
 	}
 
+	export class GuardianDashboardWarrior {
+		id: string;
+		name: string;
+		username: string;
+		avatarSrc: string;
+		rank: MyRankViewModel;
+		pinnedRings: PinnedRing[];
+		pinnedCrosses: PinnedCross[];
+		completedRings: Ring[];
+		completedCrosses: Cross[];
+		pendingRankApproval: PendingRankApproval;
+		pendingRingApprovals: PendingRingApproval[];
+		pendingCrossApprovals: PendingCrossApproval[];
+	}
+
+	export class GuardianDashboard {
+		guardian: Guardian;
+		completedPlatinumRings: Ring[];
+		pinnedRings: PinnedRing[];
+		warriors: GuardianDashboardWarrior[];
+	}
+
 	export class ApplicationUser {
 		userName: string;
 		firstName: string;

@@ -152,21 +152,6 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             return Ok( result );
         }
 
-        // GET: api/Rings/5
-        [HttpGet( "Byuser/{userId}/Pinned" )]
-        [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<Ring>>> GetPinnedRings( Guid userId, CancellationToken cancellationToken )
-        {
-            var result = (await RingsProvider.GetActivePinnedRings( userId, cancellationToken )).Select( r => r.Ring );
-
-            if ( result == null )
-            {
-                return NotFound();
-            }
-
-            return Ok( result );
-        }
-
         // PUT: api/Rings/5
         [HttpPut( "{id}" )]
         [Authorize( Policy = "MustBeAdminApi" )]

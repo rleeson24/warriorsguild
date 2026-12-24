@@ -161,25 +161,6 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
             return NoContent();
         }
 
-        [HttpGet( "PendingApprovals/{userId}" )]
-        public async Task<ActionResult<IEnumerable<PendingApprovalDetail>>> GetPendingApprovals( Guid userId, CancellationToken cancellationToken )
-        {
-            if ( !ModelState.IsValid )
-            {
-                return BadRequest( ModelState );
-            }
-            var myUserId = _userProvider.GetMyUserId( User );
-
-            if ( !(await _userProvider.UserIsRelatedToWarrior( myUserId, userId, cancellationToken )) )
-            {
-                return BadRequest( "Invalid user id." );
-            }
-
-            var pendingApprovals = await CrossProvider.GetPendingApprovalsAsync( userId, cancellationToken );
-
-            return Ok( pendingApprovals );
-        }
-
         [HttpGet( "PendingApprovalsByCross/{crossId}" )]
         public async Task<ActionResult<IEnumerable<PendingApprovalDetail>>> GetPendingApprovalsByCross( Guid crossId, CancellationToken cancellationToken )
         {

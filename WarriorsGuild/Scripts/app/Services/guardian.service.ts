@@ -2,6 +2,15 @@ namespace WarriorsGuild {
     export class GuardianService {
         guardianUrl: string = '/api/guardian';
 
+        getDashboard = (success: (parm: GuardianDashboard) => void, error: (parm: JQueryXHR) => void): void => {
+            WarriorsGuild.serviceBase.get({
+                url: `${this.guardianUrl}/dashboard`,
+                contentType: "application/json; charset=utf-8",
+                success: success,
+                error: error
+            });
+        }
+
         getWarriors = (success: (parm: Warrior[]) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.guardianUrl}/warriors`,

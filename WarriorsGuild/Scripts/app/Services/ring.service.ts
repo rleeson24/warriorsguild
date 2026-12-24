@@ -67,15 +67,6 @@
             });
         }
 
-        getPinnedRingsForUser = (warriorId: string, success: (parm: Ring[]) => void, error: (parm: JQueryXHR) => void): void => {
-            WarriorsGuild.serviceBase.get({
-                url: `${this.ringUrl}/byuser/${warriorId}/pinned`,
-                contentType: "application/json; charset=utf-8",
-                success: success,
-                error: error
-            });
-        }
-
         getUnassignedRings = (success: (parm: MinimumRingDetail[]) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.ringStatusUrl}/unassigned`,
@@ -88,15 +79,6 @@
         getPendingApproval = (ringId: string, success: (parm: PendingRingApproval) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.ringStatusUrl}/${ringId}/pendingapproval`,
-                contentType: "application/json; charset=utf-8",
-                success: success,
-                error: error
-            });
-        }
-
-        getPendingApprovalsForUser = (userId: string, success: (parm: PendingRingApproval[]) => void, error: (parm: JQueryXHR) => void): void => {
-            WarriorsGuild.serviceBase.get({
-                url: `${this.ringStatusUrl}/pendingapprovals/${userId}`,
                 contentType: "application/json; charset=utf-8",
                 success: success,
                 error: error

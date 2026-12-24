@@ -142,21 +142,6 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
             return Ok( result );
         }
 
-        // GET: api/Rings/5
-        [HttpGet( "Byuser/{userId}/Pinned" )]
-        [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<IEnumerable<Cross>>> GetPinnedCrosses( Guid userId, CancellationToken cancellationToken )
-        {
-            var result = (await CrossProvider.GetActivePinnedCrosses( userId, cancellationToken )).Select( r => r.Cross );
-
-            if ( result == null )
-            {
-                return NotFound();
-            }
-
-            return Ok( result );
-        }
-
         // PUT: api/Rings/5
         [HttpPut( "{crossId}" )]
         [Authorize( Policy = "MustBeAdminApi" )]

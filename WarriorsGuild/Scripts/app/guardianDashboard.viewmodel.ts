@@ -43,18 +43,9 @@ namespace WarriorsGuild {
 			Sammy(function () {
 				this.get('#home', function () {
 					self.RetrievingPinnedRings(true);
-					self.ringService.getPinnedRings(
-						(data: PinnedRing[]) => {
-							$.each(data, function (i, r) {
-								let m = new WarriorsGuild.MinimumRingDetail();
-								m.hasImage = r.imageUploaded !== null;
-								m.ringId = r.ring.id;
-								m.imageExtension = r.ring.imageExtension;
-								m.name = r.ring.name;
-								m.percentCompleted = r.percentComplete;
-								m.imgSrcAttr = m.hasImage ? "/images/rings/" + r.ring.id + r.ring.imageExtension : "/images/logo/Warriors-Guild-icon-sm-wide.png"
-								self.dataModel.PinnedRings.push(m);
-							});
+					self.guardianService.getDashboard(
+						(data: GuardianDashboard) => {
+							self.applyDashboard(data);
 							self.RetrievingPinnedRings(false);
 						},
 						(err: JQueryXHR) => {
@@ -69,166 +60,119 @@ namespace WarriorsGuild {
 							else {
 								BootstrapAlert.alert({
 									title: "Retrieve Failure!",
-									message: "A problem has been occurred retrieving Pinned Rings"
+									message: "A problem has been occurred retrieving the guardian dashboard"
 								});
 							}
-						});
-					self.guardianService.getWarriors(
-						(data: Warrior[]) => {
-							$.each(data, function (i, v) {
-								var w = new ObservableWarrior();
-								w.id = v.id;
-								w.name = v.name;
-								w.username = v.username;
-								w.avatarSrc = v.avatarSrc;
-								w.HasAvatar = v.avatarSrc.length > 0;
-								self.dataModel.Warriors.push(w);
-								self.GetProfileData(w);
-								self.GetPendingApprovals(w);
-							});
-						},
-						(err: JQueryXHR) => {
-							BootstrapAlert.alert({
-								title: "Retrieve Failure!",
-								message: "A problem has been occurred retrieving Pinned Rings" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
-							});
-						});
-					self.guardianService.getSummary(
-						(v: Guardian) => {
-							self.dataModel.guardian.id( v.id );
-							self.dataModel.guardian.name(v.name );
-							self.dataModel.guardian.username( v.username );
-							self.dataModel.guardian.HasAvatar(v.hasAvatar);
-							self.dataModel.guardian.subscriptionDesc(v.subscriptionDescription);
-							self.dataModel.guardian.subscriptionExp(WarriorsGuild.DateConversion.convertStringToNullableDate(v.subscriptionExpires));
-							self.ringService.getCompletedRingsForUser(self.dataModel.guardian.id(),
-								(data: Ring[]) => {
-									var silver = 'Silver', gold = 'Gold', platinum = 'Platinum';
-									$.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
-										var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
-										switch (v.type) {
-											case platinum:
-												self.dataModel.guardian.CompletedPlatinumRings.push(oRing);
-												break;
-										}
-									});
-								},
-								(err: JQueryXHR) => {
-									BootstrapAlert.alert({
-										title: "Retrieve Failure!",
-										message: "A problem has been occurred retrieving completed rings" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
-									});
-								});
-						},
-						(err: JQueryXHR) => {
-							BootstrapAlert.alert({
-								title: "Retrieve Failure!",
-								message: "A problem has been occurred retrieving Pinned Rings" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
-							});
 						});
 				});
 				this.get('/Dashboard', function () { this.app.runRoute('get', '#home'); });
 			});
 		}
 
-		GetProfileData = (warrior: ObservableWarrior): void => {
+		applyDashboard = (data: GuardianDashboard): void => {
+			var self = this;
+			self.dataModel.guardian.id(data.guardian.id);
+			self.dataModel.guardian.name(data.guardian.name);
+			self.dataModel.guardian.username(data.guardian.username);
+			self.dataModel.guardian.HasAvatar(data.guardian.hasAvatar);
+			self.dataModel.guardian.subscriptionDesc(data.guardian.subscriptionDescription);
+			self.dataModel.guardian.subscriptionExp(WarriorsGuild.DateConversion.convertStringToNullableDate(data.guardian.subscriptionExpires));
+			self.dataModel.PinnedRings.removeAll();
+			$.each(data.pinnedRings, function (i, r) {
+				let m = new WarriorsGuild.MinimumRingDetail();
+				m.hasImage = r.imageUploaded !== null;
+				m.ringId = r.ring.id;
+				m.imageExtension = r.ring.imageExtension;
+				m.name = r.ring.name;
+				m.percentCompleted = r.percentComplete;
+				m.imgSrcAttr = m.hasImage ? "/images/rings/" + r.ring.id + r.ring.imageExtension : "/images/logo/Warriors-Guild-icon-sm-wide.png"
+				self.dataModel.PinnedRings.push(m);
+			});
+			self.dataModel.guardian.CompletedPlatinumRings.removeAll();
+			$.each((data.completedPlatinumRings || []).sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
+				var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
+				self.dataModel.guardian.CompletedPlatinumRings.push(oRing);
+			});
+			self.dataModel.Warriors.removeAll();
+			$.each(data.warriors, function (i, v) {
+				var w = new ObservableWarrior();
+				w.id = v.id;
+				w.name = v.name;
+				w.username = v.username;
+				w.avatarSrc = v.avatarSrc;
+				w.HasAvatar = v.avatarSrc.length > 0;
+				self.applyWarriorProgress(w, v);
+				self.dataModel.Warriors.push(w);
+			});
+		}
+
+		applyWarriorProgress = (warrior: ObservableWarrior, data: GuardianDashboardWarrior): void => {
 			var self = this;
 			warrior.RetrievingRank(true);
-			//Make a call to the protected Web API by passing in a Bearer Authorization Header
-			this.getWorkingAndCompletedRanks(warrior);
-			this.ringService.getPinnedRingsForUser(warrior.id,
-				(data: Ring[]) => {
-					$.each(data, function (i, r) {
-						let m = new WarriorsGuild.MinimumRingDetail();
-						m.hasImage = r.imageUploaded !== null;
-						m.ringId = r.id;
-						m.imageExtension = r.imageExtension;
-						m.name = r.name;
-						m.imgSrcAttr = m.hasImage ? "/images/rings/" + r.id + r.imageExtension : "/images/logo/Warriors-Guild-icon-sm-wide.png"
-						warrior.PinnedRings.push(m);
-					});
-				},
-				(err: JQueryXHR) => {
-					warrior.RetrievingPinnedRings(false);
-					BootstrapAlert.alert({
-						title: "Retrieve Failure!",
-						message: "A problem has been occurred retrieving Pinned Rings" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
-					});
-				});
-			this.crossService.getPinnedCrossesForUser(warrior.id,
-				(data: Cross[]) => {
-					$.each(data, function (i, c) {
-						let m = new WarriorsGuild.MinimumCrossDetail();
-						m.hasImage = c.imageUploaded != null;
-						m.crossId(c.id);
-						m.imageExtension = c.imageExtension;
-						m.name = c.name;
-						m.imgSrcAttr = m.hasImage ? "/images/rings/" + c.id + c.imageExtension : "/images/logo/Warriors-Guild-icon-sm-wide.png"
-						warrior.PinnedCrosses.push(m);
-					});
-				},
-				(err: JQueryXHR) => {
-					warrior.RetrievingPinnedRings(false);
-					BootstrapAlert.alert({
-						title: "Retrieve Failure!",
-						message: "A problem has been occurred retrieving Pinned Crosses" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
-					});
-				});
-			this.ringService.getCompletedRingsForUser(warrior.id,
-				(data: Ring[]) => {
-					var silver = 'Silver', gold = 'Gold', platinum = 'Platinum';
-					$.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
-						var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
-						switch (v.type) {
-							case silver:
-								warrior.CompletedSilverRings.push(oRing);
-								break;
-							case gold:
-								warrior.CompletedGoldRings.push(oRing);
-								break;
-							case platinum:
-								warrior.CompletedPlatinumRings.push(oRing);
-								break;
-						}
-					});
-				},
-				(err: JQueryXHR) => {
-					warrior.RetrievingPinnedRings(false);
-					BootstrapAlert.alert({
-						title: "Retrieve Failure!",
-						message: "A problem has been occurred retrieving completed rings" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
-					});
-				});
-			this.crossService.getCompletedCrossesForUser(warrior.id,
-				(data: Cross[]) => {
-					$.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
-						var oCross = <ObservableCross><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Cross>><any>new WarriorsGuild.ObservableCross());
-						warrior.CompletedCrosses.push(oCross);
-					});
-				},
-				(err: JQueryXHR) => {
-					BootstrapAlert.alert({
-						title: "Retrieve Failure!",
-						message: "A problem has been occurred retrieving completed crosses" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
-					});
-				});
-		};
+			self.applyRank(warrior, data.rank);
+			$.each(data.pinnedRings, function (i, r) {
+				let m = new WarriorsGuild.MinimumRingDetail();
+				m.hasImage = r.ring.imageUploaded !== null;
+				m.ringId = r.ring.id;
+				m.imageExtension = r.ring.imageExtension;
+				m.name = r.ring.name;
+				m.percentCompleted = r.percentComplete;
+				m.imgSrcAttr = m.hasImage ? "/images/rings/" + r.ring.id + r.ring.imageExtension : "/images/logo/Warriors-Guild-icon-sm-wide.png"
+				warrior.PinnedRings.push(m);
+			});
+			$.each(data.pinnedCrosses, function (i, c) {
+				let m = new WarriorsGuild.MinimumCrossDetail();
+				m.hasImage = c.cross.imageUploaded != null;
+				m.crossId(c.cross.id);
+				m.imageExtension = c.cross.imageExtension;
+				m.name = c.cross.name;
+				m.percentCompleted = c.percentComplete;
+				m.imgSrcAttr = m.hasImage ? "/images/crosses/" + c.cross.id + c.cross.imageExtension : "/images/logo/Warriors-Guild-icon-sm-wide.png"
+				warrior.PinnedCrosses.push(m);
+			});
+			var silver = 'Silver', gold = 'Gold', platinum = 'Platinum';
+			$.each((data.completedRings || []).sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
+				var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
+				switch (v.type) {
+					case silver:
+						warrior.CompletedSilverRings.push(oRing);
+						break;
+					case gold:
+						warrior.CompletedGoldRings.push(oRing);
+						break;
+					case platinum:
+						warrior.CompletedPlatinumRings.push(oRing);
+						break;
+				}
+			});
+			$.each((data.completedCrosses || []).sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
+				var oCross = <ObservableCross><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Cross>><any>new WarriorsGuild.ObservableCross());
+				warrior.CompletedCrosses.push(oCross);
+			});
+			self.applyPendingApprovals(warrior, data);
+			warrior.RetrievingPinnedRings(false);
+		}
+
+		applyRank = (warrior: ObservableWarrior, data: MyRankViewModel): void => {
+			var self = this;
+			warrior.CompletedRank().requirements.removeAll();
+			if (data.completedRank !== null) {
+				ko.mapping.fromJS(data.completedRank, <KnockoutMappingOptions<Rank>>self.koMapperConfiguration, <KnockoutObservableType<Rank>><any>warrior.CompletedRank);
+				warrior.CompletedRank().subRank(self.calculateSubRank(data.completedRank.percentComplete));
+			}
+			warrior.WorkingRank().requirements.removeAll();
+			ko.mapping.fromJS(data.workingRank, <KnockoutMappingOptions<Rank>>self.koMapperConfiguration, <KnockoutObservableType<Rank>><any>warrior.WorkingRank);
+			self.retrieveRequirements(warrior.WorkingRank());
+			warrior.WorkingCompletionPercentage(data.workingCompletionPercentage);
+			warrior.CompletedCompletionPercentage(data.completedCompletionPercentage);
+			warrior.RetrievingRank(false);
+		}
 
 		getWorkingAndCompletedRanks = (warrior: ObservableWarrior): void => {
 			let self = this;
 			this.rankService.getCurrentAndWorkingRankForUser(warrior.id,
 				(data: MyRankViewModel) => {
-					warrior.RetrievingRank(false);
-					warrior.CompletedRank().requirements.removeAll();
-					if (data.completedRank !== null) {
-						ko.mapping.fromJS(data.completedRank, <KnockoutMappingOptions<Rank>>self.koMapperConfiguration, <KnockoutObservableType<Rank>><any>warrior.CompletedRank);
-						warrior.CompletedRank().subRank(self.calculateSubRank(data.completedRank.percentComplete));
-					}
-					warrior.WorkingRank().requirements.removeAll();
-					ko.mapping.fromJS(data.workingRank, <KnockoutMappingOptions<Rank>>self.koMapperConfiguration, <KnockoutObservableType<Rank>><any>warrior.WorkingRank);
-					self.retrieveRequirements(warrior.WorkingRank());
-					warrior.WorkingCompletionPercentage(data.workingCompletionPercentage);
-					warrior.CompletedCompletionPercentage(data.completedCompletionPercentage);
+					self.applyRank(warrior, data);
 				},
 				(err: JQueryXHR) => {
 					warrior.RetrievingRank(false);
@@ -239,63 +183,31 @@ namespace WarriorsGuild {
 				});
 		}
 
-		GetPendingApprovals = (warrior: ObservableWarrior): void => {
+		applyPendingApprovals = (warrior: ObservableWarrior, data: GuardianDashboardWarrior): void => {
 			var self = this;
-			warrior.RetrievingPendingApproval(true);
-			warrior.RetrievingPinnedRings(true);
-			this.rankService.getPendingApprovalForUser(warrior.id,
-				(data: PendingRankApproval) => {
-					warrior.RetrievingRank(false);
-					if (data != null) {
-						data.hasImage = data.rankImageUploaded != null;
-						data.pendingSubRank = self.calculateSubRank(data.percentComplete);
-						data.imgSrcAttr = data.hasImage ? '/images/ranks/' + data.rankId + data.imageExtension : '/images/logo/Warriors-Guild-icon-sm-wide.png';
-						$.each(data.unconfirmedRequirements, (i, r) => {
-							r.savedRings = self.MapToMinimumRingDetail(r.savedRings);
-							r.savedCrosses = self.MapToMinimumCrossDetail(r.savedCrosses);
-							r.actionToCompleteLinked = r.actionToComplete?.replace(/\n/g, '<br />').replace(/\[link ([a-zA-Z ]+)\]/g, `<a href='${r.seeHowLink}' target='_blank'>$1</a>`);
-						});
-					}
-					warrior.PendingRankApproval(data);
-					warrior.RetrievingPendingApproval(false);
-				},
-				(err: JQueryXHR) => {
-					warrior.RetrievingPendingApproval(false);
-					BootstrapAlert.alert({
-						title: "Retrieve Failure!",
-						message: "A problem has been occurred attempting to retrieve rank approval" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
-					});
+			var pendingRank = data.pendingRankApproval;
+			if (pendingRank != null) {
+				pendingRank.hasImage = pendingRank.rankImageUploaded != null;
+				pendingRank.pendingSubRank = self.calculateSubRank(pendingRank.percentComplete);
+				pendingRank.imgSrcAttr = pendingRank.hasImage ? '/images/ranks/' + pendingRank.rankId + pendingRank.imageExtension : '/images/logo/Warriors-Guild-icon-sm-wide.png';
+				$.each(pendingRank.unconfirmedRequirements, (i, r) => {
+					r.savedRings = self.MapToMinimumRingDetail(r.savedRings);
+					r.savedCrosses = self.MapToMinimumCrossDetail(r.savedCrosses);
+					r.actionToCompleteLinked = r.actionToComplete?.replace(/\n/g, '<br />').replace(/\[link ([a-zA-Z ]+)\]/g, `<a href='${r.seeHowLink}' target='_blank'>$1</a>`);
 				});
-			this.ringService.getPendingApprovalsForUser(warrior.id,
-				(data: PendingRingApproval[]) => {
-					$.each(data, function (index, d) {
-						d.hasImage = d.ringImageUploaded != null;
-						d.imgSrcAttr = d.hasImage ? '/images/rings/' + d.ringId + d.imageExtension : '/images/logo/Warriors-Guild-icon-sm-wide.png';
-					});
-					warrior.PendingRingApprovals(data);
-					warrior.RetrievingPinnedRings(false);
-				},
-				(err: JQueryXHR) => {
-					warrior.RetrievingPinnedRings(false);
-					BootstrapAlert.alert({
-						title: "Retrieve Failure!",
-						message: "A problem has been occurred attempting to retrieve the pending ring approvals" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
-					});
-				});
-			this.crossService.getPendingApprovalsForUser(warrior.id,
-				(data: PendingCrossApproval[]) => {
-					$.each(data, function (index, d) {
-						d.hasImage = d.crossImageUploaded != null;
-						d.imgSrcAttr = d.hasImage ? '/images/crosses/' + d.crossId + d.imageExtension + '?' : '/images/logo/Warriors-Guild-icon-sm-wide.png';
-					});
-					warrior.PendingCrossApprovals(data);
-				},
-				(err: JQueryXHR) => {
-					BootstrapAlert.alert({
-						title: "Retrieve Failure!",
-						message: "A problem has been occurred attempting to retrieve the pending cross approvals" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
-					});
-				});
+			}
+			warrior.PendingRankApproval(pendingRank);
+			warrior.RetrievingPendingApproval(false);
+			$.each(data.pendingRingApprovals || [], function (index, d) {
+				d.hasImage = d.ringImageUploaded != null;
+				d.imgSrcAttr = d.hasImage ? '/images/rings/' + d.ringId + d.imageExtension : '/images/logo/Warriors-Guild-icon-sm-wide.png';
+			});
+			warrior.PendingRingApprovals(data.pendingRingApprovals || []);
+			$.each(data.pendingCrossApprovals || [], function (index, d) {
+				d.hasImage = d.crossImageUploaded != null;
+				d.imgSrcAttr = d.hasImage ? '/images/crosses/' + d.crossId + d.imageExtension + '?' : '/images/logo/Warriors-Guild-icon-sm-wide.png';
+			});
+			warrior.PendingCrossApprovals(data.pendingCrossApprovals || []);
 		}
 
 		approvalRecordId: string = null;

@@ -149,14 +149,6 @@
             });
         }
 
-        getPendingApprovalsForUser = (userId: string, success: (parm: PendingCrossApproval[]) => void, error: (parm: JQueryXHR) => void): void => {
-            WarriorsGuild.serviceBase.get({
-                url: `${this.crossStatusUrl}/pendingapprovals/${userId}`,
-                success: success,
-                error: error
-            });
-        }
-
         getUnassignedCrosses = (success: (parm: MinimumCrossDetail[]) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.crossUrl}/unassigned`,
@@ -184,14 +176,6 @@
         getPinnedCrosses = (success: (parm: PinnedCross[]) => void, error: (parm: JQueryXHR) => void) => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.crossUrl}/pinned`,
-                success: success,
-                error: error
-            });
-        }
-
-        getPinnedCrossesForUser = (warriorId: string, success: (parm: Cross[]) => void, error: (parm: JQueryXHR) => void) => {
-            WarriorsGuild.serviceBase.get({
-                url: `${this.crossUrl}/byuser/${warriorId}/pinned`,
                 success: success,
                 error: error
             });
