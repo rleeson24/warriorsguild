@@ -1,12 +1,11 @@
 ﻿@model WarriorsGuild.Models.ProfileViewModel
-@using System.Security.Claims
 @{
     ViewBag.Title = "Warrior Profile | Warriors Guild";
     Layout = "~/Views/Shared/_Layout.cshtml";
     var UserIsWarrior = User.IsInRole("Warrior");
     var UserIsWarriorString = UserIsWarrior.ToString().ToLower();
     var HasActiveSubscription = ViewBag.HasActiveSubscription.ToString().ToLower();
-    var profileId = User.FindFirstValue(claimType: "sub");
+    var profileId = Model.ProfileId;
 }
 @using WarriorsGuild.Utilities
 <!-- ko with: dashboard -->

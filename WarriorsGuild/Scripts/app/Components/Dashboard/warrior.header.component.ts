@@ -49,66 +49,104 @@
 
         getCompletedRings = () => {
             let self = this;
-
-            this.ringService.getCompletedRingsForUser(this.profileId,
-                (data: Ring[]) => {
-                    var silver = 'Silver', gold = 'Gold', platinum = 'Platinum';
-                    $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
-                        var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
-                        switch (v.type) {
-                            case silver:
-                                self.CompletedSilverRings.push(oRing);
-                                break;
-                            case gold:
-                                self.CompletedGoldRings.push(oRing);
-                                break;
-                            case platinum:
-                                self.CompletedPlatinumRings.push(oRing);
-                                break;
-                        }
+            if (typeof warriorDashboardViewModel !== "undefined" && warriorDashboardViewModel.readOnly) {
+                this.profileService.getProgress(this.profileId,
+                    (data: ProfileProgress) => {
+                        self.applyCompletedRings(data.completedRings || []);
+                    },
+                    (err: JQueryXHR) => {
+                        self.showCompletedRingsError(err);
                     });
+                return;
+            }
+
+            this.ringService.getCompletedRings(
+                (data: Ring[]) => {
+                    self.applyCompletedRings(data);
                 },
                 (err: JQueryXHR) => {
-                    var errMessage = WarriorsGuild.ParseResponseError(err);
-                    if (errMessage > '') {
-                        BootstrapAlert.alert({
-                            title: "Retrieve Failure!",
-                            message: errMessage
-                        });
-                    }
-                    else {
-                        BootstrapAlert.alert({
-                            title: "Retrieve Failure!",
-                            message: "A problem has been occurred retrieving completed rings"
-                        });
-                    }
+                    self.showCompletedRingsError(err);
                 });
+        }
+
+        applyCompletedRings = (data: Ring[]) => {
+            let self = this;
+            var silver = 'Silver', gold = 'Gold', platinum = 'Platinum';
+            $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
+                var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
+                switch (v.type) {
+                    case silver:
+                        self.CompletedSilverRings.push(oRing);
+                        break;
+                    case gold:
+                        self.CompletedGoldRings.push(oRing);
+                        break;
+                    case platinum:
+                        self.CompletedPlatinumRings.push(oRing);
+                        break;
+                }
+            });
+        }
+
+        showCompletedRingsError = (err: JQueryXHR) => {
+            var errMessage = WarriorsGuild.ParseResponseError(err);
+            if (errMessage > '') {
+                BootstrapAlert.alert({
+                    title: "Retrieve Failure!",
+                    message: errMessage
+                });
+            }
+            else {
+                BootstrapAlert.alert({
+                    title: "Retrieve Failure!",
+                    message: "A problem has been occurred retrieving completed rings"
+                });
+            }
         }
 
         getCompletedCrosses = () => {
             let self = this;
-            this.crossService.getCompletedCrossesForUser(this.profileId,
-                (data: Cross[]) => {
-                    $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
-                        var oCross = <ObservableCross><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Cross>><any>new WarriorsGuild.ObservableCross());
-                        self.CompletedCrosses.push(oCross);
+            if (typeof warriorDashboardViewModel !== "undefined" && warriorDashboardViewModel.readOnly) {
+                this.profileService.getProgress(this.profileId,
+                    (data: ProfileProgress) => {
+                        self.applyCompletedCrosses(data.completedCrosses || []);
+                    },
+                    (err: JQueryXHR) => {
+                        self.showCompletedCrossesError(err);
                     });
+                return;
+            }
+            this.crossService.getCompletedCrosses(
+                (data: Cross[]) => {
+                    self.applyCompletedCrosses(data);
                 },
                 (err: JQueryXHR) => {
-                    var errMessage = WarriorsGuild.ParseResponseError(err);
-                    if (errMessage > '') {
-                        BootstrapAlert.alert({
-                            title: "Retrieve Failure!",
-                            message: errMessage
-                        });
-                    }
-                    else {
-                        BootstrapAlert.alert({
-                            title: "Retrieve Failure!",
-                            message: "A problem has been occurred retrieving completed crosses"
-                        });
-                    }
+                    self.showCompletedCrossesError(err);
                 });
+        }
+
+        applyCompletedCrosses = (data: Cross[]) => {
+            let self = this;
+            $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
+                var oCross = <ObservableCross><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Cross>><any>new WarriorsGuild.ObservableCross());
+                self.CompletedCrosses.push(oCross);
+            });
+        }
+
+        showCompletedCrossesError = (err: JQueryXHR) => {
+            var errMessage = WarriorsGuild.ParseResponseError(err);
+            if (errMessage > '') {
+                BootstrapAlert.alert({
+                    title: "Retrieve Failure!",
+                    message: errMessage
+                });
+            }
+            else {
+                BootstrapAlert.alert({
+                    title: "Retrieve Failure!",
+                    message: "A problem has been occurred retrieving completed crosses"
+                });
+            }
         }
 
         private koMapperConfiguration = (() => {

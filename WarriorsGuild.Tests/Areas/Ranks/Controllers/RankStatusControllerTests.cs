@@ -22,6 +22,7 @@ using WarriorsGuild.Providers;
 using WarriorsGuild.Ranks;
 using WarriorsGuild.Ranks.Mappers;
 using WarriorsGuild.Ranks.Models.Status;
+using WarriorsGuild.Ranks.ViewModels;
 using static WarriorsGuild.Tests.TestHelpers;
 
 namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
@@ -161,6 +162,21 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             mockPrincipal.Setup( p => p.IsInRole( "Warrior" ) ).Returns( true );
             //mockPrincipal.Setup( p => p.IsInRole( "Guardian" ) ).Returns( false );
             return controller;
+        }
+
+        [Test]
+        public async Task GetPendingApproval_ReturnsTheSessionWarriorPendingApproval()
+        {
+            var unitUnderTest = AddClaimToContoller( CreateRankStatusController() );
+            var pending = new PendingApprovalDetail();
+            mockUserProvider.Setup( m => m.GetUserIdForStatuses( It.IsAny<ClaimsPrincipal>() ) ).Returns( _userIdForStatuses );
+            mockUserProvider.Setup( m => m.GetMyUserId( It.IsAny<ClaimsPrincipal>() ) ).Returns( _userIdForStatuses );
+            mockRankApprovalsProvider.Setup( m => m.GetPendingApprovalsAsync( _userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { pending } );
+
+            var result = await unitUnderTest.GetPendingApproval( CancellationToken.None );
+            var contentResult = result.Result as OkObjectResult;
+
+            Assert.AreSame( pending, contentResult.Value );
         }
 
         [Test]

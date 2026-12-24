@@ -123,26 +123,6 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             return Ok( result );
         }
 
-        // GET: api/Ranks/5
-        [HttpGet( "ByUser/{userId}" )]
-        [Authorize( Policy = "MustBeSubscriber" )]
-        public async Task<ActionResult<MyRankViewModel>> GetCompletedAndWorkingRanks( string userId, CancellationToken cancellationToken )
-        {
-            Guid idGuid;
-            if ( !Guid.TryParse( userId, out idGuid ) )
-            {
-                return BadRequest( "The id is not in a valid format." );
-            }
-
-            var result = await RanksProvider.GetCurrentRankAsync( idGuid, cancellationToken );
-
-            if ( result == null )
-            {
-                return NotFound();
-            }
-            return Ok( result );
-        }
-
         // PUT: api/Ranks/5
         [Authorize( Policy = "MustBeAdminApi" )]
         [HttpPut( "{id}" )]

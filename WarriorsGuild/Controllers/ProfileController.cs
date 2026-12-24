@@ -1,7 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
-using WarriorsGuild.Data.Models;
-using WarriorsGuild.Helpers.Utilities;
+﻿using Microsoft.AspNetCore.Mvc;
 using WarriorsGuild.Models;
 using WarriorsGuild.Providers;
 
@@ -9,15 +6,11 @@ namespace WarriorsGuild.Controllers
 {
     public class ProfileController : Controller
     {
-        private UserManager<ApplicationUser> _userManager;
         private IUserProvider _userProvider;
-        private readonly SessionManager sessionManager;
 
-        public ProfileController( UserManager<ApplicationUser> userManager, IUserProvider userProvider, SessionManager sessionManager )
+        public ProfileController( IUserProvider userProvider )
         {
-            _userManager = userManager;
             _userProvider = userProvider;
-            this.sessionManager = sessionManager;
         }
 
         // GET: Profile
@@ -33,12 +26,6 @@ namespace WarriorsGuild.Controllers
             model.InterestingFact = user.InterestingFact;
             model.FavoriteMovie = user.FavoriteMovie;
             model.PhotoUploaded = null;
-            var myUserId = _userProvider.GetMyUserId( User );
-            var myUser = await _userManager.FindByIdAsync( myUserId.ToString() );
-            if ( myUser != null && myUser.ChildUsers.Any( c => c.Id == id.ToString() ) )
-            {
-                sessionManager.UserIdForStatuses = id.ToString();
-            }
 
             return View( model );
         }

@@ -310,29 +310,17 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         public async Task<ActionResult<PendingApprovalDetail>> GetPendingApproval( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            return await GetPendingApproval( userIdForStatuses, cancellationToken );
-        }
-
-        [Authorize( Policy = "MustBeSubscriber" )]
-        [HttpGet( "PendingApproval/{userId}" )]
-        public async Task<ActionResult<PendingApprovalDetail>> GetPendingApproval( Guid userId, CancellationToken cancellationToken )
-        {
-            if ( !ModelState.IsValid )
-            {
-                return BadRequest( ModelState );
-            }
-
             var myUserId = _userProvider.GetMyUserId( User );
-            if ( User.IsInRole( "Guardian" ) && !(await _userProvider.UserIsRelatedToWarrior( myUserId, userId, cancellationToken )) )
+            if ( User.IsInRole( "Guardian" ) && myUserId != userIdForStatuses && !(await _userProvider.UserIsRelatedToWarrior( myUserId, userIdForStatuses, cancellationToken )) )
             {
                 return BadRequest( "Invalid user id." );
             }
-            else if ( User.IsInRole( "Warrior" ) && myUserId != userId )
+            else if ( User.IsInRole( "Warrior" ) && myUserId != userIdForStatuses )
             {
                 return BadRequest( "Invalid user id." );
             }
 
-            var pendingApprovals = await _rankApprovalsProvider.GetPendingApprovalsAsync( userId, cancellationToken );
+            var pendingApprovals = await _rankApprovalsProvider.GetPendingApprovalsAsync( userIdForStatuses, cancellationToken );
 
             return Ok( pendingApprovals.FirstOrDefault() );
         }

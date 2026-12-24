@@ -89,13 +89,6 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
             return (await CrossProvider.GetCompletedAsync( userIdForStatuses, cancellationToken )).Select( CrossMapper.MapToViewModel );
         }
 
-        // GET: api/Rings
-        [HttpGet( "ByUser/{userId}/Completed" )]
-        public async Task<IEnumerable<CrossViewModel>> GetCompletedCrosses( Guid userId, CancellationToken cancellationToken )
-        {
-            return (await CrossProvider.GetCompletedAsync( userId, cancellationToken )).Select( CrossMapper.MapToViewModel );
-        }
-
         // GET: api/Rings/5
         [HttpGet( "{crossId}" )]
         [Authorize]

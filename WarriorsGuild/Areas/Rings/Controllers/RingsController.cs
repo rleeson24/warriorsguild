@@ -84,13 +84,6 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             return await RingsProvider.GetCompletedAsync( userIdForStatuses, cancellationToken );
         }
 
-        // GET: api/Rings
-        [HttpGet( "ByUser/{id}/Completed" )]
-        public async Task<IEnumerable<Ring>> GetCompletedRings( Guid id, CancellationToken cancellationToken )
-        {
-            return await RingsProvider.GetCompletedAsync( id, cancellationToken );
-        }
-
         // GET: api/Rings/5
         [HttpGet( "{id}" )]
         [Authorize( Policy = "MustBeSubscriber" )]

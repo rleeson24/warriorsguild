@@ -44,12 +44,14 @@ namespace WarriorsGuild {
         rankService: RankService;
         ringService: RingService;
         crossService: CrossService;
+        profileService: ProfileService;
         constructor(app: WarriorsGuild.AppViewModel, dataModel) {
             var self = this;
             self.app = app;
             this.rankService = new WarriorsGuild.RankService();
             this.ringService = new WarriorsGuild.RingService();
             this.crossService = new WarriorsGuild.CrossService();
+            this.profileService = new WarriorsGuild.ProfileService();
             if (warriorDashboardViewModel.profileId) {
                 this.profileId(warriorDashboardViewModel.profileId);
             }
@@ -120,10 +122,25 @@ namespace WarriorsGuild {
             self.RetrievingRank(true);
             self.RetrievingPinnedRings(true);
             self.RetrievingPinnedCrosses(true);
-            var loadPendingApproval = warriorDashboardViewModel.readOnly
-                ? (success, error) => this.rankService.getPendingApprovalForUser(this.viewedUserId(), success, error)
-                : (success, error) => this.rankService.getPendingApproval(success, error);
-            loadPendingApproval(
+            if (warriorDashboardViewModel.readOnly) {
+                this.profileService.getProgress(this.viewedUserId(),
+                    (data: ProfileProgress) => {
+                        self.applyProgress(data);
+                        self.RetrievingRank(false);
+                    },
+                    (err: JQueryXHR) => {
+                        self.RetrievingRank(false);
+                        self.RetrievingPinnedRings(false);
+                        self.RetrievingPinnedCrosses(false);
+                        var errMessage = WarriorsGuild.ParseResponseError(err);
+                        BootstrapAlert.alert({
+                            title: "Retrieve Failure!",
+                            message: errMessage > '' ? errMessage : "A problem has been occurred retrieving profile progress"
+                        });
+                    });
+                return;
+            }
+            this.rankService.getPendingApproval(
                 (data: PendingRankApproval) => {
                     if (data != null) {
                         data.hasImage = data.rankImageUploaded != null;
@@ -268,12 +285,61 @@ namespace WarriorsGuild {
             return this.profileId() || warriorDashboardViewModel.profileId;
         }
 
+        applyProgress = (data: ProfileProgress): void => {
+            var self = this;
+            self.setCurrentAndWorkingRanks(data.rank, data.requirements);
+            self.dataModel.PinnedRings.removeAll();
+            $.each(data.pinnedRings || [], function (i, r) {
+                let m = new WarriorsGuild.MinimumRingDetail();
+                m.hasImage = r.ring.imageUploaded !== null;
+                m.ringId = r.ring.id;
+                m.imageExtension = r.ring.imageExtension;
+                m.name = r.ring.name;
+                m.percentCompleted = r.percentComplete;
+                m.imgSrcAttr = m.hasImage ? "/images/rings/" + r.ring.id + r.ring.imageExtension : "/images/logo/Warriors-Guild-icon-sm-wide.png"
+                self.dataModel.PinnedRings.push(m);
+            });
+            self.RetrievingPinnedRings(false);
+            var silver = 'Silver', gold = 'Gold', platinum = 'Platinum';
+            self.dataModel.CompletedSilverRings.removeAll();
+            self.dataModel.CompletedGoldRings.removeAll();
+            self.dataModel.CompletedPlatinumRings.removeAll();
+            $.each((data.completedRings || []).sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
+                var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
+                switch (v.type) {
+                    case silver:
+                        self.dataModel.CompletedSilverRings.push(oRing);
+                        break;
+                    case gold:
+                        self.dataModel.CompletedGoldRings.push(oRing);
+                        break;
+                    case platinum:
+                        self.dataModel.CompletedPlatinumRings.push(oRing);
+                        break;
+                }
+            });
+            self.dataModel.PinnedCrosses.removeAll();
+            $.each(data.pinnedCrosses || [], function (i, c) {
+                let m = new WarriorsGuild.MinimumCrossDetail();
+                m.hasImage = c.cross.imageUploaded !== null;
+                m.crossId(c.cross.id);
+                m.imageExtension = c.cross.imageExtension;
+                m.name = c.cross.name;
+                m.percentCompleted = c.percentComplete;
+                m.imgSrcAttr = m.hasImage ? "/images/crosses/" + c.cross.id + c.cross.imageExtension : "/images/logo/Warriors-Guild-icon-sm-wide.png"
+                self.dataModel.PinnedCrosses.push(m);
+            });
+            self.RetrievingPinnedCrosses(false);
+            self.dataModel.CompletedCrosses.removeAll();
+            $.each((data.completedCrosses || []).sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
+                var oCross = <ObservableCross><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Cross>><any>new WarriorsGuild.ObservableCross());
+                self.dataModel.CompletedCrosses.push(oCross);
+            });
+        }
+
         getWorkingAndCompletedRank = (): void => {
             var self = this;
-            var loadRank = warriorDashboardViewModel.readOnly
-                ? (success, error) => this.rankService.getCurrentAndWorkingRankForUser(this.viewedUserId(), success, error)
-                : (success, error) => this.rankService.getCurrentAndWorkingRank(success, error);
-            loadRank(
+            this.rankService.getCurrentAndWorkingRank(
                 (data: MyRankViewModel) => {
                     self.RetrievingRank(false);
                     self.setCurrentAndWorkingRanks(data);
@@ -296,16 +362,25 @@ namespace WarriorsGuild {
                 });
         }
 
-        setCurrentAndWorkingRanks = (data: MyRankViewModel): void => {
+        setCurrentAndWorkingRanks = (data: MyRankViewModel, requirements?: RankRequirement[]): void => {
             var self = this;
-            if (data.completedRank !== null) {
+            self.RetrievingRank(false);
+            if (data != null && data.completedRank !== null) {
                 ko.mapping.fromJS(data.completedRank, self.koMapperConfiguration, <KnockoutObservableType<Rank>><any>self.dataModel.CompletedRank);
                 self.dataModel.CompletedRank().subRank(self.calculateSubRank(data.completedRank.percentComplete));
             }
             self.dataModel.WorkingRank().requirements.removeAll();
+            if (data == null || data.workingRank == null) {
+                return;
+            }
             ko.mapping.fromJS(data.workingRank, self.koMapperConfiguration, <KnockoutObservableType<Rank>><any>self.dataModel.WorkingRank);
-            self.retrieveRequirements(self.dataModel.WorkingRank());
-            self.retrieveApprovalStatus(self.dataModel.WorkingRank());
+            if (requirements) {
+                self.applyRequirements(self.dataModel.WorkingRank(), requirements);
+            }
+            else {
+                self.retrieveRequirements(self.dataModel.WorkingRank());
+                self.retrieveApprovalStatus(self.dataModel.WorkingRank());
+            }
             self.dataModel.WorkingCompletionPercentage(data.workingCompletionPercentage);
             self.dataModel.CompletedCompletionPercentage(data.completedCompletionPercentage);
         };
@@ -368,48 +443,10 @@ namespace WarriorsGuild {
         })();
 
         retrieveRequirements = (rank: ObservableRank): void => {
-            const cmpBoolean = (x, y): number => {
-                return (x === y) ? 0 : x ? -1 : 1;
-            }
             var self = this;
             this.rankService.retrieveRankRequirements(rank.id(),
                 (requirements: RankRequirement[]) => {
-                    rank.requirements.removeAll();
-                    var reqs = requirements.filter(r => !r.requireCross && !r.warriorCompleted);
-                    reqs.push(...requirements.filter(r => r.requireCross).sort((x,y) => cmpBoolean(x.warriorCompleted, y.warriorCompleted)));
-                    reqs.push(...requirements.filter(r => !r.requireCross && r.warriorCompleted));
-                    let uncompletedCrossReq = null;
-                    reqs.forEach(rr => {
-                        if (rr.requireCross && !rr.warriorCompleted) {
-                            if (uncompletedCrossReq === null)
-                                uncompletedCrossReq = rr;
-                            else
-                                rr.visible = false;
-                        }
-                        else if (rr.initiatedByGuardian && !rr.warriorCompleted) {
-                            rr.visible = false;
-                        }
-                        else {
-                            rr.visible = true;
-                        }
-                    });
-                    ko.mapping.fromJS(reqs, <KnockoutMappingOptions<RankRequirement[]>>{
-                        create: function (options: KnockoutMappingCreateOptions) {
-                            return self.CreateObservableRankRequirement(rank.id(), options.data);
-                        }
-                    }, <KnockoutObservableArray<KnockoutObservableType<RankRequirement>>><any>rank.requirements);
-                    reqs.forEach((el): boolean => {
-                        if (el.requireRing) {
-                            self.retrieveUnassignedRings();
-                            return false;
-                        }
-                    });
-                    reqs.forEach(el => {
-                        if (el.requireCross) {
-                            self.retrieveUnassignedCrosses();
-                            return false;
-                        }
-                    });
+                    self.applyRequirements(rank, requirements);
                 }, (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Requirement Retrieval Failed!",
@@ -417,6 +454,52 @@ namespace WarriorsGuild {
                     });
                 }
             );
+        }
+
+        applyRequirements = (rank: ObservableRank, requirements: RankRequirement[]): void => {
+            const cmpBoolean = (x, y): number => {
+                return (x === y) ? 0 : x ? -1 : 1;
+            }
+            var self = this;
+            rank.requirements.removeAll();
+            var reqs = requirements.filter(r => !r.requireCross && !r.warriorCompleted);
+            reqs.push(...requirements.filter(r => r.requireCross).sort((x, y) => cmpBoolean(x.warriorCompleted, y.warriorCompleted)));
+            reqs.push(...requirements.filter(r => !r.requireCross && r.warriorCompleted));
+            let uncompletedCrossReq = null;
+            reqs.forEach(rr => {
+                if (rr.requireCross && !rr.warriorCompleted) {
+                    if (uncompletedCrossReq === null)
+                        uncompletedCrossReq = rr;
+                    else
+                        rr.visible = false;
+                }
+                else if (rr.initiatedByGuardian && !rr.warriorCompleted) {
+                    rr.visible = false;
+                }
+                else {
+                    rr.visible = true;
+                }
+            });
+            ko.mapping.fromJS(reqs, <KnockoutMappingOptions<RankRequirement[]>>{
+                create: function (options: KnockoutMappingCreateOptions) {
+                    return self.CreateObservableRankRequirement(rank.id(), options.data);
+                }
+            }, <KnockoutObservableArray<KnockoutObservableType<RankRequirement>>><any>rank.requirements);
+            if (warriorDashboardViewModel.readOnly) {
+                return;
+            }
+            reqs.forEach((el): boolean => {
+                if (el.requireRing) {
+                    self.retrieveUnassignedRings();
+                    return false;
+                }
+            });
+            reqs.forEach(el => {
+                if (el.requireCross) {
+                    self.retrieveUnassignedCrosses();
+                    return false;
+                }
+            });
         }
 
         retrieveUnassignedRings = (): void => {

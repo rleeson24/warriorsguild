@@ -67,6 +67,15 @@ namespace WarriorsGuild {
 		pendingCrossApprovals: PendingCrossApproval[];
 	}
 
+	export class ProfileProgress {
+		rank: MyRankViewModel;
+		requirements: RankRequirement[];
+		pinnedRings: PinnedRing[];
+		pinnedCrosses: PinnedCross[];
+		completedRings: Ring[];
+		completedCrosses: Cross[];
+	}
+
 	export class GuardianDashboard {
 		guardian: Guardian;
 		completedPlatinumRings: Ring[];

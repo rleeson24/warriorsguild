@@ -168,21 +168,6 @@ namespace WarriorsGuild {
 			warrior.RetrievingRank(false);
 		}
 
-		getWorkingAndCompletedRanks = (warrior: ObservableWarrior): void => {
-			let self = this;
-			this.rankService.getCurrentAndWorkingRankForUser(warrior.id,
-				(data: MyRankViewModel) => {
-					self.applyRank(warrior, data);
-				},
-				(err: JQueryXHR) => {
-					warrior.RetrievingRank(false);
-					BootstrapAlert.alert({
-						title: "Retrieve Failure!",
-						message: "A problem has been occurred attempting to retrieve your rank" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
-					});
-				});
-		}
-
 		applyPendingApprovals = (warrior: ObservableWarrior, data: GuardianDashboardWarrior): void => {
 			var self = this;
 			var pendingRank = data.pendingRankApproval;
@@ -250,7 +235,16 @@ namespace WarriorsGuild {
 						title: "Action Success!",
 						message: "The Warrior has been Promoted"
 					});
-					self.getWorkingAndCompletedRanks(warrior);
+					self.guardianService.getDashboard(
+						(data: GuardianDashboard) => {
+							self.applyDashboard(data);
+						},
+						(err: JQueryXHR) => {
+							BootstrapAlert.alert({
+								title: "Retrieve Failure!",
+								message: "A problem has been occurred retrieving the guardian dashboard" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
+							});
+						});
 					warrior.PendingRankApproval(null);
 				},
 				(err: JQueryXHR) => {

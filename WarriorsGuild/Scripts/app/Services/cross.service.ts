@@ -157,14 +157,6 @@
             });
         }
 
-        getCompletedCrossesForUser = (warriorId: string, success: (parm: Cross[]) => void, error: (parm: JQueryXHR) => void) => {
-            WarriorsGuild.serviceBase.get({
-                url: `${this.crossUrl}/byuser/${warriorId}/completed`,
-                success: success,
-                error: error
-            });
-        }
-
         getCompletedCrosses = (success: (parm: Cross[]) => void, error: (parm: JQueryXHR) => void) => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.crossUrl}/completed`,

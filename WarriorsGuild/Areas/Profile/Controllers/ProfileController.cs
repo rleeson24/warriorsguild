@@ -1,6 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using WarriorsGuild.Areas.Profile;
 using WarriorsGuild.Models;
 using WarriorsGuild.Providers;
+using static IdentityServer4.IdentityServerConstants;
 
 namespace WarriorsGuild.Areas.Profile.Controllers
 {
@@ -8,10 +11,26 @@ namespace WarriorsGuild.Areas.Profile.Controllers
     public class ProfileController : ControllerBase
     {
         private readonly IUserProvider _userProvider;
+        private readonly IProfileProgress _profileProgress;
 
-        public ProfileController( IUserProvider userProvider )
+        public ProfileController( IUserProvider userProvider, IProfileProgress profileProgress )
         {
             _userProvider = userProvider;
+            _profileProgress = profileProgress;
+        }
+
+        [HttpGet( "{id}/progress" )]
+        [Authorize( LocalApi.PolicyName )]
+        [Authorize( Policy = "MustBeSubscriber" )]
+        public async Task<ActionResult<ProfileProgressViewModel>> GetProgress( Guid id, CancellationToken cancellationToken )
+        {
+            var result = await _profileProgress.GetProgressAsync( id, cancellationToken );
+            if ( result == null )
+            {
+                return NotFound();
+            }
+
+            return Ok( result );
         }
 
         [HttpGet( "{id}" )]

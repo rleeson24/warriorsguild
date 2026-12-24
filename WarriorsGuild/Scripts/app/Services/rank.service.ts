@@ -40,15 +40,6 @@ namespace WarriorsGuild {
             });
         }
 
-        getCurrentAndWorkingRankForUser = (userId: string, success: (parm: MyRankViewModel) => void, error: (parm: JQueryXHR) => void): void => {
-            WarriorsGuild.serviceBase.get({
-                url: `${this.rankUrl}/byuser/${userId}`,
-                contentType: "application/json; charset=utf-8",
-                success: success,
-                error: error
-            });
-        }
-
         retrieveRankRequirements = (rankId: string, success: (parm: RankRequirement[]) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.rankUrl}/${rankId}/requirements`,
@@ -70,15 +61,6 @@ namespace WarriorsGuild {
         getPendingApproval = (success: (parm: PendingRankApproval) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.rankStatusUrl}/pendingapproval`,
-                contentType: "application/json; charset=utf-8",
-                success: success,
-                error: error
-            });
-        }
-
-        getPendingApprovalForUser = (userId: string, success: (parm: PendingRankApproval) => void, error: (parm: JQueryXHR) => void): void => {
-            WarriorsGuild.serviceBase.get({
-                url: `${this.rankStatusUrl}/pendingapproval/${userId}`,
                 contentType: "application/json; charset=utf-8",
                 success: success,
                 error: error
