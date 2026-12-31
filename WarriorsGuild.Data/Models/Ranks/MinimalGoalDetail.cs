@@ -28,6 +28,7 @@ namespace WarriorsGuild.Data.Models.Ranks
     public class MinimalCrossDetail : MinimalGoalDetail
     {
         public Guid CrossId { get { return Id; } }
+        public int PercentCompleted { get; set; }
         public override string ImgSrcAttr => HasImage ? "/images/crosses/" + Id + ImageExtension : "/images/logo/Warriors-Guild-icon-sm-wide.png";
     }
 

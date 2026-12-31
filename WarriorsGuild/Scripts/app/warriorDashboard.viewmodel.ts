@@ -796,7 +796,7 @@ namespace WarriorsGuild {
             if (data.requireCross) {
                 var totalComplete = 0;
                 data.crossesToComplete.forEach(c => {
-                    totalComplete += c.percentCompleted;
+                    totalComplete += c.percentCompleted || 0;
                     result.crossesToComplete.push(c);
                 });
                 var requirementCompletion = data.weight * totalComplete / 100;

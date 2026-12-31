@@ -13,6 +13,7 @@ using WarriorsGuild.Crosses.Mappers;
 using WarriorsGuild.Crosses.Models;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Crosses;
+using WarriorsGuild.Data.Models.Crosses.Status;
 using WarriorsGuild.DataAccess;
 using WarriorsGuild.Email;
 using WarriorsGuild.Storage;
@@ -93,6 +94,49 @@ namespace WarriorsGuild.Tests.Crosses
             Assert.IsFalse( result.Single( c => c.Id == pinned.Id ).IsCompleted );
             Assert.IsTrue( result.Single( c => c.Id == completed.Id ).IsCompleted );
             Assert.IsFalse( result.Single( c => c.Id == completed.Id ).IsPinned );
+        }
+
+        [Test]
+        public async Task GetPinnedCrosses_KeepsIncompleteAndUnsubmittedPinsAndDropsSubmittedHundredPercentPins()
+        {
+            var provider = this.CreateProvider();
+            var userId = Guid.NewGuid();
+            var incomplete = CreatePinnedCross( userId, "Incomplete", completeDay: false, approval: null );
+            var unsubmitted = CreatePinnedCross( userId, "Unsubmitted", completeDay: true, approval: null );
+            var submitted = CreatePinnedCross( userId, "Submitted", completeDay: true, approval: new CrossApproval
+            {
+                UserId = userId,
+                CompletedAt = DateTime.UtcNow,
+                PercentComplete = 100
+            } );
+            await this.database.Context.SaveChangesAsync();
+
+            var result = (await provider.GetPinnedCrosses( userId, CancellationToken.None )).ToArray();
+
+            Assert.AreEqual( 2, result.Length );
+            Assert.AreEqual( 0, result.Single( c => c.CrossId == incomplete.Id ).PercentComplete );
+            Assert.AreEqual( 50, result.Single( c => c.CrossId == unsubmitted.Id ).PercentComplete );
+            Assert.IsFalse( result.Any( c => c.CrossId == submitted.Id ) );
+        }
+
+        private Cross CreatePinnedCross( Guid userId, string name, bool completeDay, CrossApproval approval )
+        {
+            var cross = new Cross { Name = name, Description = "A cross", Index = 1 };
+            var dayId = Guid.NewGuid();
+            this.database.Context.Crosses.Add( cross );
+            this.database.Context.SaveChanges();
+            this.database.Context.CrossDays.Add( new CrossDay { DayId = dayId, CrossId = cross.Id, Passage = "John 1", Weight = 10, Index = 0 } );
+            this.database.Context.PinnedCrosses.Add( new PinnedCross { UserId = userId, CrossId = cross.Id, Cross = cross } );
+            if ( completeDay )
+            {
+                this.database.Context.CrossDayStatuses.Add( new CrossDayStatus { DayId = dayId, UserId = userId, CompletedAt = DateTime.UtcNow } );
+            }
+            if ( approval != null )
+            {
+                approval.CrossId = cross.Id;
+                this.database.Context.CrossApprovals.Add( approval );
+            }
+            return cross;
         }
 
         [Test]

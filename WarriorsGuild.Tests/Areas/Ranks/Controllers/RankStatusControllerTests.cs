@@ -136,23 +136,22 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
         //    return context;
         //}
 
-        private RankStatusController AddClaimToContoller( RankStatusController controller )
+        private RankStatusController AddClaimToContoller( RankStatusController controller, string role = null )
         {
             controller.ControllerContext = new ControllerContext()
             {
                 HttpContext = _mockContext
             };
-            var identity = new ClaimsPrincipal( new ClaimsIdentity( new Claim[] {
-                                                new Claim(type: "sub", _userIdForStatuses.ToString()),
-                                                new Claim(ClaimTypes.Name, "gunnar@somecompany.com")
-                                                // other required and custom claims
-                                           }, "TestAuthentication" ) );
-            //var claim = new Claim( "id", USER_ID.ToString() );
-            //this.mockIdentity = this.mockRepository.Create<ClaimsIdentity>();
-            //this.mockIdentity.Setup( m => m.FindFirst( It.IsAny<String>() ) ).Returns( claim );
-            //this.mockPrincipal = this.mockRepository.Create<IPrincipal>( MockBehavior.Loose );
-            //this.mockPrincipal.Setup( ip => ip.Identity ).Returns( mockIdentity.Object );
-            //this.mockPrincipal.Setup( ip => ip.FindFirst( It.IsAny<string>() ) ).Returns( claim );
+            var claims = new List<Claim>
+            {
+                new Claim( type: "sub", _userIdForStatuses.ToString() ),
+                new Claim( ClaimTypes.Name, "gunnar@somecompany.com" )
+            };
+            if ( role != null )
+            {
+                claims.Add( new Claim( ClaimTypes.Role, role ) );
+            }
+            var identity = new ClaimsPrincipal( new ClaimsIdentity( claims, "TestAuthentication" ) );
             _mockContext.User = identity;
             return controller;
         }
@@ -177,6 +176,51 @@ namespace WarriorsGuild.Tests.Areas.Ranks.Controllers
             var contentResult = result.Result as OkObjectResult;
 
             Assert.AreSame( pending, contentResult.Value );
+        }
+
+        [Test]
+        public async Task GetPendingApproval_WhenGuardianIsRelatedToSessionWarrior_ReturnsPendingApproval()
+        {
+            var unitUnderTest = AddClaimToContoller( CreateRankStatusController(), "Guardian" );
+            var warriorId = Guid.NewGuid();
+            var pending = new PendingApprovalDetail();
+            mockUserProvider.Setup( m => m.GetUserIdForStatuses( It.IsAny<ClaimsPrincipal>() ) ).Returns( warriorId );
+            mockUserProvider.Setup( m => m.GetMyUserId( It.IsAny<ClaimsPrincipal>() ) ).Returns( _userIdForStatuses );
+            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( _userIdForStatuses, warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( true );
+            mockRankApprovalsProvider.Setup( m => m.GetPendingApprovalsAsync( warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { pending } );
+
+            var result = await unitUnderTest.GetPendingApproval( CancellationToken.None );
+            var contentResult = result.Result as OkObjectResult;
+
+            Assert.AreSame( pending, contentResult.Value );
+        }
+
+        [Test]
+        public async Task GetPendingApproval_WhenGuardianIsNotRelatedToSessionWarrior_ReturnsBadRequest()
+        {
+            var unitUnderTest = AddClaimToContoller( CreateRankStatusController(), "Guardian" );
+            var warriorId = Guid.NewGuid();
+            mockUserProvider.Setup( m => m.GetUserIdForStatuses( It.IsAny<ClaimsPrincipal>() ) ).Returns( warriorId );
+            mockUserProvider.Setup( m => m.GetMyUserId( It.IsAny<ClaimsPrincipal>() ) ).Returns( _userIdForStatuses );
+            mockUserProvider.Setup( m => m.UserIsRelatedToWarrior( _userIdForStatuses, warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( false );
+
+            var result = await unitUnderTest.GetPendingApproval( CancellationToken.None );
+
+            Assert.IsInstanceOf<BadRequestObjectResult>( result.Result );
+            mockRankApprovalsProvider.Verify( m => m.GetPendingApprovalsAsync( It.IsAny<Guid>(), It.IsAny<CancellationToken>() ), Times.Never() );
+        }
+
+        [Test]
+        public async Task GetPendingApproval_WhenWarriorSessionIdDoesNotMatch_ReturnsBadRequest()
+        {
+            var unitUnderTest = AddClaimToContoller( CreateRankStatusController(), "Warrior" );
+            mockUserProvider.Setup( m => m.GetUserIdForStatuses( It.IsAny<ClaimsPrincipal>() ) ).Returns( Guid.NewGuid() );
+            mockUserProvider.Setup( m => m.GetMyUserId( It.IsAny<ClaimsPrincipal>() ) ).Returns( _userIdForStatuses );
+
+            var result = await unitUnderTest.GetPendingApproval( CancellationToken.None );
+
+            Assert.IsInstanceOf<BadRequestObjectResult>( result.Result );
+            mockRankApprovalsProvider.Verify( m => m.GetPendingApprovalsAsync( It.IsAny<Guid>(), It.IsAny<CancellationToken>() ), Times.Never() );
         }
 
         [Test]

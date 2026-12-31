@@ -69,6 +69,57 @@ namespace WarriorsGuild.Tests.Rings
             }
         }
 
+        [Test]
+        public async Task GetPinnedRings_KeepsIncompleteAndUnsubmittedPinsAndDropsSubmittedHundredPercentPins()
+        {
+            using ( var database = new SqliteGuildDatabase() )
+            {
+                var provider = CreateProvider( database );
+                var userId = Guid.NewGuid();
+                var incomplete = CreatePinnedRing( database, userId, "Incomplete", 100, completeRequirement: false, approval: null );
+                var unsubmitted = CreatePinnedRing( database, userId, "Unsubmitted", 100, completeRequirement: true, approval: null );
+                var submitted = CreatePinnedRing( database, userId, "Submitted", 100, completeRequirement: true, approval: new RingApproval
+                {
+                    UserId = userId,
+                    CompletedAt = DateTime.UtcNow
+                } );
+                await database.Context.SaveChangesAsync();
+
+                var result = (await provider.GetPinnedRings( userId, CancellationToken.None )).ToArray();
+
+                Assert.AreEqual( 2, result.Length );
+                Assert.AreEqual( 0, result.Single( r => r.RingId == incomplete.Id ).PercentComplete );
+                Assert.AreEqual( 100, result.Single( r => r.RingId == unsubmitted.Id ).PercentComplete );
+                Assert.IsFalse( result.Any( r => r.RingId == submitted.Id ) );
+            }
+        }
+
+        private Ring CreatePinnedRing( SqliteGuildDatabase database, Guid userId, string name, int weight, bool completeRequirement, RingApproval approval )
+        {
+            var ring = new Ring { Name = name, Description = "A ring", Index = 1 };
+            var requirement = new RingRequirement { ActionToComplete = name, Index = 0, Weight = weight };
+            ring.Requirements.Add( requirement );
+            database.Context.Rings.Add( ring );
+            database.Context.SaveChanges();
+            database.Context.PinnedRings.Add( new PinnedRing { UserId = userId, RingId = ring.Id, Ring = ring } );
+            if ( completeRequirement )
+            {
+                database.Context.RingStatuses.Add( new RingStatus
+                {
+                    RingId = ring.Id,
+                    RingRequirementId = requirement.Id,
+                    UserId = userId,
+                    WarriorCompleted = DateTime.UtcNow
+                } );
+            }
+            if ( approval != null )
+            {
+                approval.RingId = ring.Id;
+                database.Context.RingApprovals.Add( approval );
+            }
+            return ring;
+        }
+
         private RingsProvider CreateProvider( SqliteGuildDatabase database )
         {
             return new RingsProvider(
