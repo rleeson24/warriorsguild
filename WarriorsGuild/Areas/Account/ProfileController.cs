@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Account;
 using WarriorsGuild.DataAccess;
+using WarriorsGuild.Helpers.Filters;
 using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Helpers.Utilities.Files;
 using WarriorsGuild.Models;
@@ -184,6 +185,7 @@ namespace WarriorsGuild.Areas.Account
         [HttpPost( "UploadAvatar" )]
         [Authorize]
         [IgnoreAntiforgeryToken]
+        [DisableFormValueModelBinding]
         public async Task<ActionResult<Byte[]>> UploadAvatar( CancellationToken cancellationToken )
         {
             var myUserId = _userProvider.GetMyUserId( User );
@@ -228,17 +230,15 @@ namespace WarriorsGuild.Areas.Account
         [HttpGet( "{userId}/Avatar" )]
         [Authorize]
         [IgnoreAntiforgeryToken]
-        public async Task<FileContentResult> DownloadAvatar( string userId, CancellationToken cancellationToken )
+        public async Task<IActionResult> DownloadAvatar( string userId, CancellationToken cancellationToken )
         {
             var user = await _userProvider.GetUserWithAvatarAsync( userId, cancellationToken );
-            if ( user.Avatar != null )
+            if ( user?.Avatar?.Data == null || user.Avatar.Data.Length == 0 )
             {
-                return new FileContentResult( user.Avatar.Data, user.Avatar.ContentType );
+                return NotFound();
             }
-            else
-            {
-                return null;
-            }
+
+            return File( user.Avatar.Data, user.Avatar.ContentType );
         }
     }
 }

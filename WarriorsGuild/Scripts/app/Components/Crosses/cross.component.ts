@@ -13,13 +13,15 @@ namespace WarriorsGuild {
 		crossId: KnockoutObservable<string>;
 		completionPercentUpdatedHandler: Function;
 		showAllDaysSinceCheckpoint: boolean;
+		private crossDetailReady: boolean = false;
+		private pendingQuestions: CrossQuestion[] = null;
 
 		constructor(params) {
 			// 'params' is an object whose key/value pairs are the parameters
 			// passed from the component binding or custom element.
 			this.crossId = params.crossId;
 			this.crossService = new WarriorsGuild.CrossService();
-			this.getCrossDetail(this.crossId())
+			this.loadCrossData(this.crossId())
 			this.hasActiveSubscription = params.hasActiveSubscription;
 			this.userIsWarrior = params.userIsWarrior;
 			this.userIsGuardian = params.userIsGuardian;
@@ -28,7 +30,7 @@ namespace WarriorsGuild {
 			this.showAllDaysSinceCheckpoint = params.showAllDaysSinceCheckpoint;
 
 			this.crossId.subscribe(newValue => {
-				this.getCrossDetail(newValue)
+				this.loadCrossData(newValue)
 			});
 		}
 
@@ -129,34 +131,55 @@ namespace WarriorsGuild {
 			return this.userIsWarrior && this.summaryQuestionsVisible() && !this.PendingApproval();
 		}
 
+		loadCrossData = (id: string) => {
+			this.crossDetailReady = false;
+			this.pendingQuestions = null;
+			this.getCrossDetail(id);
+			this.retrieveCrossQuestions(id);
+			this.getCrossDays(id);
+			this.GetPendingApprovals(id);
+		}
+
 		getCrossDetail = (id: string) => {
 			let self = this;
 			this.crossService.getCrossDetail(id,
 				function (data: Cross) {
 					ko.mapping.fromJS(data, WarriorsGuild.KnockoutMapperConfigurations.koCrossMapperConfiguration, <KnockoutObservableType<Cross>><any>self.cross());
-					self.retrieveCrossQuestions();
-					self.getCrossDays();
-					self.GetPendingApprovals();
+					self.crossDetailReady = true;
+					if (self.pendingQuestions) {
+						self.applyCrossQuestions(self.pendingQuestions);
+						self.pendingQuestions = null;
+					}
 				});
 		}
 
-		retrieveCrossQuestions = (): void => {
+		retrieveCrossQuestions = (id: string): void => {
 			let self = this;
-			this.crossService.retrieveCrossQuestions(self.cross().id(),
+			this.crossService.retrieveCrossQuestions(id,
 				(data: CrossQuestion[]) => {
-					self.cross().questions.removeAll();
-					ko.mapping.fromJS(data, <KnockoutMappingOptions<CrossQuestion[]>>{
-						create: function (options: KnockoutMappingCreateOptions) {
-							return self.CreateObservableQuestion(options.data);
-						}
-					}, <KnockoutReadonlyObservableArrayType<CrossQuestion>><any>self.cross().questions);
+					if (self.crossDetailReady) {
+						self.applyCrossQuestions(data);
+					}
+					else {
+						self.pendingQuestions = data;
+					}
 				});
 		}
 
-		getCrossDays = (): void => {
+		applyCrossQuestions = (data: CrossQuestion[]): void => {
+			let self = this;
+			self.cross().questions.removeAll();
+			ko.mapping.fromJS(data, <KnockoutMappingOptions<CrossQuestion[]>>{
+				create: function (options: KnockoutMappingCreateOptions) {
+					return self.CreateObservableQuestion(options.data);
+				}
+			}, <KnockoutReadonlyObservableArrayType<CrossQuestion>><any>self.cross().questions);
+		}
+
+		getCrossDays = (id: string): void => {
 			var self = this;
 			self.days.removeAll();
-			this.crossService.getCrossDays(this.cross().id(),
+			this.crossService.getCrossDays(id,
 				(data: CrossDay[]) => {
 					$.each(data, (i, day) => {
 						var oDay = new WarriorsGuild.ObservableCrossDay();
@@ -200,9 +223,9 @@ namespace WarriorsGuild {
 			},300)();
 		}
 
-		GetPendingApprovals = (): void => {
+		GetPendingApprovals = (id: string): void => {
 			var self = this;
-			this.crossService.getPendingApprovals(this.cross().id(),
+			this.crossService.getPendingApprovals(id,
 				(data: PendingCrossApproval[]) => {
 					if (data.length > 0) {
 						self.PendingApproval(data[0]);

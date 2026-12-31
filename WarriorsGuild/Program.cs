@@ -50,7 +50,6 @@ builder.Host
     .ConfigureLogging( ( context, logging ) =>
     {
         logging.ClearProviders();
-        logging.SetMinimumLevel( Microsoft.Extensions.Logging.LogLevel.Trace );
 
         if ( context.HostingEnvironment.IsDevelopment() )
         {

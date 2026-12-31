@@ -193,40 +193,6 @@ namespace WarriorsGuild {
                         });
                     }
                 });
-            this.ringService.getCompletedRings(
-                (data: Ring[]) => {
-                    var silver = 'Silver', gold = 'Gold', platinum = 'Platinum';
-                    $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
-                        var oRing = <ObservableRing><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Ring>><any>new WarriorsGuild.ObservableRing());
-                        switch (v.type) {
-                            case silver:
-                                self.dataModel.CompletedSilverRings.push(oRing);
-                                break;
-                            case gold:
-                                self.dataModel.CompletedGoldRings.push(oRing);
-                                break;
-                            case platinum:
-                                self.dataModel.CompletedPlatinumRings.push(oRing);
-                                break;
-                        }
-                    });
-                },
-                (err: JQueryXHR) => {
-                    self.RetrievingPinnedRings(false);
-                    var errMessage = WarriorsGuild.ParseResponseError(err);
-                    if (errMessage > '') {
-                        BootstrapAlert.alert({
-                            title: "Retrieve Failure!",
-                            message: errMessage
-                        });
-                    }
-                    else {
-                        BootstrapAlert.alert({
-                            title: "Retrieve Failure!",
-                            message: "A problem has been occurred retrieving completed rings"
-                        });
-                    }
-                });
             this.crossService.getPinnedCrosses(
                 (data: PinnedCross[]) => {
                     $.each(data, function (i, c) {
@@ -254,28 +220,6 @@ namespace WarriorsGuild {
                         BootstrapAlert.alert({
                             title: "Retrieve Failure!",
                             message: "A problem has been occurred retrieving Pinned Crosses"
-                        });
-                    }
-                });
-            this.crossService.getCompletedCrosses(
-                (data: Cross[]) => {
-                    $.each(data.sort((a, b) => a.name.localeCompare(b.name)), function (i, v) {
-                        var oCross = <ObservableCross><any>ko.mapping.fromJS(v, self.koMapperConfiguration, <KnockoutObservableType<Cross>><any>new WarriorsGuild.ObservableCross());
-                        self.dataModel.CompletedCrosses.push(oCross);
-                    });
-                },
-                (err: JQueryXHR) => {
-                    var errMessage = WarriorsGuild.ParseResponseError(err);
-                    if (errMessage > '') {
-                        BootstrapAlert.alert({
-                            title: "Retrieve Failure!",
-                            message: errMessage
-                        });
-                    }
-                    else {
-                        BootstrapAlert.alert({
-                            title: "Retrieve Failure!",
-                            message: "A problem has been occurred retrieving completed crosses"
                         });
                     }
                 });

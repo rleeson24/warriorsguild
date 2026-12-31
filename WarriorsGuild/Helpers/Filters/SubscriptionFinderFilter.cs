@@ -28,7 +28,7 @@ namespace WarriorsGuild.Helpers.Filters
             //{
             // Log as a warning so that it's very clear in sample output which authorization policies 
             // (and requirements/handlers) are in use
-            _logger.LogWarning( "Evaluating authorization requirement for Must Be Subscriber" );
+            _logger.LogDebug( "Evaluating authorization requirement for Must Be Subscriber" );
 
             if ( context.HttpContext.User.Identity != null && context.HttpContext.User.Identity.IsAuthenticated )
             {

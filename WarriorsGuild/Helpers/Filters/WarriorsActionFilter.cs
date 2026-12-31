@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using WarriorsGuild.Areas.Payments;
 using WarriorsGuild.Crosses;
 using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Models;
@@ -13,7 +12,6 @@ namespace WarriorsGuild.Helpers.Filters
     public class WarriorsActionFilter : IAsyncResultFilter
     {
         private readonly SessionManager sessionManager;
-        private readonly ISubscriptionManager _subscriptionManager;
         private readonly IValuesHolder valuesHolder;
         private readonly IRanksProvider ranksProvider;
         private readonly IRingsProvider ringsProvider;
@@ -23,12 +21,11 @@ namespace WarriorsGuild.Helpers.Filters
         private readonly IUserProvider _userProvider;
         private readonly IRankApprovalsProvider rankApprovalsProvider;
 
-        public WarriorsActionFilter( SessionManager sessionManager, ISubscriptionManager subscriptionManager, IValuesHolder valuesHolder,
+        public WarriorsActionFilter( SessionManager sessionManager, IValuesHolder valuesHolder,
                                         IRanksProvider ranksProvider, IRingsProvider ringsProvider, ICrossProvider crossProvider, ICovenantProvider covenantProvider,
                                         IUserProvider userProvider, IGuardianIntroProvider guardianIntroProvider, IRankApprovalsProvider rankApprovalsProvider )
         {
             this.sessionManager = sessionManager;
-            _subscriptionManager = subscriptionManager;
             this.valuesHolder = valuesHolder;
             this.ranksProvider = ranksProvider;
             this.ringsProvider = ringsProvider;
@@ -91,16 +88,8 @@ namespace WarriorsGuild.Helpers.Filters
                             //        sessionManager.UserIdForStatuses = warriorsInSession.FirstOrDefault()?.Id;
                             //    }
                         }
-                        var userSub = await _subscriptionManager.GetMySubscriptionAsync( myUserId.ToString(), cancellationToken );
-                        var hasActiveSubscription = false;
-                        var isPayingParty = false;
-                        //if ( userSub != null )
-                        //{
-                        //    hasActiveSubscription = !userSub.BillingAgreement.Cancelled.HasValue;
-                        //    isPayingParty = userSub.UserSubscription.IsPayingParty;
-                        //}
-                        hasActiveSubscription = true;
-                        isPayingParty = filterContext.HttpContext.User.IsInRole( "Guardian" );
+                        var hasActiveSubscription = true;
+                        var isPayingParty = filterContext.HttpContext.User.IsInRole( "Guardian" );
 
                         controller.ViewBag.HasActiveSubscription = hasActiveSubscription;
                         controller.ViewBag.IsPayingParty = isPayingParty;

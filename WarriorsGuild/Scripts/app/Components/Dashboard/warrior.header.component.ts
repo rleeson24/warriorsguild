@@ -34,9 +34,24 @@
             this.rank = params.rankDetail;
             this.ringService = new WarriorsGuild.RingService();
             this.profileService = new WarriorsGuild.ProfileService();
+            if (this.profileId) {
+                this.hasAvatar(true);
+            }
+            if (typeof warriorDashboardViewModel !== "undefined" && warriorDashboardViewModel && !warriorDashboardViewModel.readOnly) {
+                this.userFullName(warriorDashboardViewModel.fullName);
+                this.favoriteVerse(warriorDashboardViewModel.favoriteVerse);
+                this.hobbies(warriorDashboardViewModel.hobbies);
+                this.interestingFact(warriorDashboardViewModel.interestingFact);
+                this.favoriteMovie(warriorDashboardViewModel.favoriteMovie);
+                return;
+            }
             this.profileService.retrieveProfileData(this.profileId, this.loadProfileData);
             this.getCompletedRings();
             this.getCompletedCrosses();
+        }
+
+        onAvatarError = (): void => {
+            this.hasAvatar(false);
         }
 
         loadProfileData = (warriorDashboardViewModel: Profile) => {
@@ -205,7 +220,7 @@ ko.components.register('warior-header', {
                         <div class="photo-and-rank">
                             <div class="user-photo">
                                 <!-- ko if: $component.hasAvatar() -->
-                                <img data-bind="attr: { src: $component.avatarPath() }" style="margin-top: -50px; width: 160px; height: 160px; border-radius: 50%">
+                                <img data-bind="attr: { src: $component.avatarPath() }, event: { error: $component.onAvatarError }" style="margin-top: -50px; width: 160px; height: 160px; border-radius: 50%">
                                 <!-- /ko -->
                                 <!-- ko if: !$component.hasAvatar() -->
                                 <span data-bind="text: $component.username"></span>

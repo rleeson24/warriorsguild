@@ -44,10 +44,10 @@ namespace WarriorsGuild.Controllers
         private async Task<ActionResult> GetWarriorView()
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            var user = await _userProvider.GetUserWithAvatarAsync( userIdForStatuses.ToString(), HttpContext.RequestAborted );
+            var user = await _userProvider.FindUserAsync( userIdForStatuses.ToString(), HttpContext.RequestAborted );
             var model = new ProfileViewModel( false, userIdForStatuses.ToString() );
             model.FullName = $"{user.FirstName.Trim()} {user.LastName.Trim()}";
-            model.AvatarSrc = user.Avatar != null && user.Avatar.Data.Length > 0 ? $"data:{user.Avatar.ContentType};base64,{Convert.ToBase64String( user.Avatar?.Data )}" : String.Empty;
+            model.AvatarSrc = String.Empty;
             model.FavoriteVerse = user.FavoriteVerse;
             model.Hobbies = user.Hobbies;
             model.InterestingFact = user.InterestingFact;

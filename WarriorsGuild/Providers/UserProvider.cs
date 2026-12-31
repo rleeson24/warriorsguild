@@ -64,8 +64,13 @@ namespace WarriorsGuild.Providers
 
         public Guid GetUserIdForStatuses( ClaimsPrincipal user )
         {
+            if ( user != null && user.IsInRole( "Warrior" ) )
+            {
+                return GetMyUserId( user );
+            }
+
             var userIdForStatuses = _sessionManager.UserIdForStatuses;
-            userIdForStatuses = userIdForStatuses ?? user.FindFirstValue( claimType: "sub" );
+            userIdForStatuses = userIdForStatuses ?? user?.FindFirstValue( claimType: "sub" );
             return userIdForStatuses != null ? Guid.Parse( userIdForStatuses ) : Guid.Empty;
         }
 

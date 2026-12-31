@@ -327,13 +327,16 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
             var myUserId = _userProvider.GetMyUserId( User );
-            var childUsers = await _userProvider.GetChildUsers( myUserId.ToString(), cancellationToken );
 
             var days = await CrossProvider.GetDaysAsync( crossId, userIdForStatuses, cancellationToken );
             //remove answers if the warrior or guardian is not the one requesting the data
-            if ( userIdForStatuses != myUserId && !childUsers.Any( u => u.Id == userIdForStatuses.ToString( "D" ) ) )
+            if ( userIdForStatuses != myUserId )
             {
-                days.ToList().ForEach( d => d.Questions.ToList().ForEach( q => q.Answer = null ) );
+                var childUsers = await _userProvider.GetChildUsers( myUserId.ToString(), cancellationToken );
+                if ( !childUsers.Any( u => u.Id == userIdForStatuses.ToString( "D" ) ) )
+                {
+                    days.ToList().ForEach( d => d.Questions.ToList().ForEach( q => q.Answer = null ) );
+                }
             }
 
             return Ok( days );
