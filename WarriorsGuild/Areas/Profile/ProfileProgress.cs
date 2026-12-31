@@ -37,8 +37,8 @@ namespace WarriorsGuild.Areas.Profile
             }
 
             var rankTask = ReadAsync<IRanksProvider, MyRankViewModel>( p => p.GetCurrentRankAsync( viewedUserId, cancellationToken ) );
-            var pinnedRingsTask = ReadAsync<IRingsProvider, IEnumerable<PinnedRing>>( p => p.GetActivePinnedRings( viewedUserId, cancellationToken ) );
-            var pinnedCrossesTask = ReadAsync<ICrossProvider, IEnumerable<PinnedCross>>( p => p.GetActivePinnedCrosses( viewedUserId, cancellationToken ) );
+            var pinnedRingsTask = ReadAsync<IRingsProvider, IEnumerable<PinnedRing>>( p => p.GetPinnedRings( viewedUserId, cancellationToken ) );
+            var pinnedCrossesTask = ReadAsync<ICrossProvider, IEnumerable<PinnedCross>>( p => p.GetPinnedCrosses( viewedUserId, cancellationToken ) );
             var completedRingsTask = ReadAsync<IRingsProvider, IEnumerable<Ring>>( p => p.GetCompletedAsync( viewedUserId, cancellationToken ) );
             var completedCrossesTask = ReadAsync<ICrossProvider, IEnumerable<Cross>>( p => p.GetCompletedAsync( viewedUserId, cancellationToken ) );
 

@@ -87,7 +87,7 @@
 			<div>
 				@if(!UserIsAdmin || SessionManager.PreviewMode)
 				{
-					<cross params="{crossId: $parent.crossId, hasActiveSubscription: @ViewBag.HasActiveSubscription.ToString().ToLower(), userIsWarrior: @UserIsWarriorString, userIsGuardian: @UserIsGuardianString, showAllDaysSinceCheckpoint: true }" class="center" />
+					<cross params="{crossId: $parent.crossId, hasActiveSubscription: @ViewBag.HasActiveSubscription.ToString().ToLower(), userIsWarrior: @UserIsWarriorString, userIsGuardian: @UserIsGuardianString, showAllDaysSinceCheckpoint: true }" class="center"></cross>
 				}
 				@if (UserIsAdmin && !SessionManager.PreviewMode)
 				{

@@ -66,16 +66,18 @@ namespace WarriorsGuild.Helpers.Filters
                             var warriors = await _userProvider.GetChildUsers( myUserId.ToString(), cancellationToken );
                             if ( warriors != null )
                             {
+                                var warriorIds = warriors.Select( w => Guid.Parse( w.Id ) ).ToArray();
+                                var rankApprovals = await rankApprovalsProvider.GetWarriorIdsWithPendingApprovalsAsync( warriorIds, cancellationToken );
+                                var ringApprovals = await ringsProvider.GetWarriorIdsWithPendingApprovalsAsync( warriorIds, cancellationToken );
+                                var crossApprovals = await crossProvider.GetWarriorIdsWithPendingApprovalsAsync( warriorIds, cancellationToken );
                                 foreach ( var w in warriors )
                                 {
-                                    var needsRankApproval = await rankApprovalsProvider.GetPendingApprovalsAsync( Guid.Parse( w.Id ), cancellationToken );
-                                    var needsRingApproval = await ringsProvider.GetPendingApprovalsAsync( Guid.Parse( w.Id ), cancellationToken );
-                                    var needsCrossApproval = await crossProvider.GetPendingApprovalsAsync( Guid.Parse( w.Id ), cancellationToken );
+                                    var warriorId = Guid.Parse( w.Id );
                                     var warriorVM = new WarriorDropDownItem
                                     {
                                         Id = w.Id,
                                         Name = $"{w.FirstName} {w.LastName}",
-                                        NeedsApproval = needsCrossApproval.Any() || needsRankApproval.Any() || needsRingApproval.Any()
+                                        NeedsApproval = rankApprovals.Contains( warriorId ) || ringApprovals.Contains( warriorId ) || crossApprovals.Contains( warriorId )
                                     };
                                     warriorsInSession.Add( warriorVM );
                                 }

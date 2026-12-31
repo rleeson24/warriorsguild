@@ -13,6 +13,7 @@ namespace WarriorsGuild.Ranks
         Task<IEnumerable<PendingApprovalDetail>> AllApprovalsForRank( Guid rankId, Guid userIdForStatuses, CancellationToken cancellationToken );
         Task<RecordCompletionResponse> ApproveProgressAsync( Guid approvalRecordId, Guid currentUserId, CancellationToken cancellationToken );
         Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsAsync( Guid userId, CancellationToken cancellationToken );
+        Task<IEnumerable<Guid>> GetWarriorIdsWithPendingApprovalsAsync( IEnumerable<Guid> warriorIds, CancellationToken cancellationToken );
         Task MarkGuardianReviewedAsync( RankStatus existingChild, CancellationToken cancellationToken );
         Task NotifyGuardiansOfRequestForPromotion( Rank rank, int totalCompleted, Guid userIdForStatuses, CancellationToken cancellationToken );
         Task RecallAsync( Guid approvalRecordId, Guid userId, CancellationToken cancellationToken );

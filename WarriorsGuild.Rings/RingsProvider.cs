@@ -40,7 +40,7 @@ namespace WarriorsGuild.Rings
         Task<RingStatus> GetRingStatusAsync( int id, CancellationToken cancellationToken );
         Task<RingStatus> PostRingStatusAsync( RingStatus ringStatus, CancellationToken cancellationToken );
         Task<DeleteRingStatusResponse> DeleteRingStatusAsync( RingStatusUpdateModel ringToUpdate, Guid userIdForStatuses, CancellationToken cancellationToken );
-        Task<IEnumerable<PinnedRing>> GetActivePinnedRings( Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<IEnumerable<Guid>> GetWarriorIdsWithPendingApprovalsAsync( IEnumerable<Guid> warriorIds, CancellationToken cancellationToken );
         Task PinAsync( Guid id, Guid userIdForStatuses, CancellationToken cancellationToken );
         Task UnpinAsync( Guid id, Guid userIdForStatuses, CancellationToken cancellationToken );
         Task<IEnumerable<Ring>> GetCompletedAsync( Guid userIdForStatuses, CancellationToken cancellationToken );
@@ -187,7 +187,7 @@ namespace WarriorsGuild.Rings
             await Uow.SaveChangesAsync( cancellationToken );
         }
 
-        public async Task<IEnumerable<PinnedRing>> GetActivePinnedRings( Guid userIdForStatuses, CancellationToken cancellationToken )
+        public async Task<IEnumerable<PinnedRing>> GetPinnedRings( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             var pinnedRings = await Queries.ToArrayAsync( (from p in Repo.PinnedRingsWithRing
                                                            join ringReq in Repo.RingRequirements on p.RingId equals ringReq.RingId into reqs
@@ -215,11 +215,6 @@ namespace WarriorsGuild.Rings
                 }
             }
             return result;
-        }
-
-        public async Task<IEnumerable<PinnedRing>> GetPinnedRings( Guid userIdForStatuses, CancellationToken cancellationToken )
-        {
-            return await Queries.ToArrayAsync( Repo.PinnedRingsWithRing.Where( p => p.UserId == userIdForStatuses ), cancellationToken );
         }
 
         public async Task<Ring> AddAsync( Ring ring, CancellationToken cancellationToken )
@@ -431,6 +426,20 @@ namespace WarriorsGuild.Rings
             return response;
         }
 
+        public async Task<IEnumerable<Guid>> GetWarriorIdsWithPendingApprovalsAsync( IEnumerable<Guid> warriorIds, CancellationToken cancellationToken )
+        {
+            var ids = warriorIds.ToArray();
+            if ( ids.Length == 0 )
+            {
+                return Array.Empty<Guid>();
+            }
+
+            return await Queries.ToArrayAsync( Repo.RingApprovals
+                .Where( ra => ids.Contains( ra.UserId ) && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue && !ra.ApprovedAt.HasValue )
+                .Select( ra => ra.UserId )
+                .Distinct(), cancellationToken );
+        }
+
         public async Task<PendingApprovalDetail> GetPendingApprovalAsync( Guid userId, Guid ringId, CancellationToken cancellationToken )
         {
             var approval = await Queries.FirstOrDefaultAsync( Repo.RingApprovalsWithRing
@@ -593,16 +602,21 @@ namespace WarriorsGuild.Rings
                 return null;
             }
 
+            var requirementIds = requirements.Where( r => r.RequireAttachment ).Select( r => r.Id ).ToArray();
+            var attachments = requirementIds.Length == 0
+                ? Array.Empty<ProofOfCompletionAttachment>()
+                : await Queries.ToArrayAsync( ProofRepo.Attachments.Where( a => requirementIds.Contains( a.RequirementId ) && a.UserId == userId ), cancellationToken );
+
             var result = new List<RingRequirementViewModel>();
             foreach ( var requirement in requirements )
             {
                 var status = statuses?.FirstOrDefault( s => s.RingRequirementId == requirement.Id );
-                IEnumerable<MinimalGoalDetail> attachments = new MinimalGoalDetail[ 0 ];
+                IEnumerable<MinimalGoalDetail> requirementAttachments = new MinimalGoalDetail[ 0 ];
                 if ( requirement.RequireAttachment && status != null )
                 {
-                    attachments = await GetAttachmentsForRingStatusAsync( requirement.Id, userId, cancellationToken );
+                    requirementAttachments = attachments.Where( a => a.RequirementId == requirement.Id ).Select( a => new MinimalAttachmentDetail() { Id = a.Id } ).ToArray();
                 }
-                result.Add( _ringMapper.CreateRequirementViewModel( requirement, status, attachments ) );
+                result.Add( _ringMapper.CreateRequirementViewModel( requirement, status, requirementAttachments ) );
             }
             return result;
         }

@@ -8,7 +8,6 @@ using WarriorsGuild.Helpers.Utilities.Files;
 using WarriorsGuild.Models;
 using WarriorsGuild.Providers;
 using WarriorsGuild.Rings;
-using WarriorsGuild.Rings.Mappers;
 using WarriorsGuild.Rings.ViewModels;
 using WarriorsGuild.Storage;
 using WarriorsGuild.Storage.Models;
@@ -32,20 +31,18 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         private readonly ILogger<RingsController> _logger;
         private readonly IConfiguration config;
         private readonly IRingValidator _validator;
-        private readonly IRingMapper _ringMapper;
         private IWebHostEnvironment _webHost;
 
         private IRingsProvider RingsProvider { get; }
 
         public RingsController( ILogger<RingsController> logger, IConfiguration config, IRingsProvider ringsProvider, IRingValidator ringValidator,
-                                IRingMapper ringMapper, IHttpContextAccessor httpContextAccessor, SessionManager sessionManager,
+                                IHttpContextAccessor httpContextAccessor, SessionManager sessionManager,
                                 IWebHostEnvironment environment, IMultipartFormReader multipartFormReader, IFileSystemProvider fileSystemProvider, IUserProvider userProvider, IWebHostEnvironment webHost )
         {
             _logger = logger;
             this.config = config;
             RingsProvider = ringsProvider;
             _validator = ringValidator;
-            this._ringMapper = ringMapper;
             //MultipartReader = attProvider;
             this._httpContextAccessor = httpContextAccessor;
             this.sessionManager = sessionManager;
@@ -109,25 +106,13 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             //only allow getting requirements if the user is logged in or if the ring is public
             if ( User.Identity != null && User.Identity.IsAuthenticated ) //|| (await RingsProvider.GetPublicAsync( cancellationToken )).Id == id )
             {
-                var requirements = await RingsProvider.GetRequirementsAsync( ringId, cancellationToken );
-                var statuses = await RingsProvider.GetStatusesAsync( ringId, userIdForStatuses, cancellationToken );
+                var requirements = await RingsProvider.GetRequirementsWithStatusAsync( ringId, userIdForStatuses, cancellationToken );
                 if ( requirements == null )
                 {
                     return NotFound();
                 }
 
-                var result = new List<RingRequirementViewModel>();
-                foreach ( var requirement in requirements )
-                {
-                    var status = statuses?.FirstOrDefault( s => s.RingRequirementId == requirement.Id );
-                    IEnumerable<MinimalGoalDetail> attachments = new MinimalGoalDetail[ 0 ];
-                    if ( requirement.RequireAttachment && status != null )
-                    {
-                        attachments = await RingsProvider.GetAttachmentsForRingStatusAsync( requirement.Id, userIdForStatuses, cancellationToken );
-                    }
-                    result.Add( _ringMapper.CreateRequirementViewModel( requirement, status, attachments ) );
-                }
-                return Ok( result );
+                return Ok( requirements );
             }
             else
             {
@@ -141,7 +126,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         public async Task<ActionResult<IEnumerable<PinnedRing>>> GetPinnedRings( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            var result = await RingsProvider.GetActivePinnedRings( userIdForStatuses, cancellationToken );
+            var result = await RingsProvider.GetPinnedRings( userIdForStatuses, cancellationToken );
             return Ok( result );
         }
 

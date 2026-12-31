@@ -131,7 +131,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         public async Task<ActionResult<IEnumerable<PinnedCross>>> GetPinnedCrosses( CancellationToken cancellationToken )
         {
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
-            var result = await CrossProvider.GetActivePinnedCrosses( userIdForStatuses, cancellationToken );
+            var result = await CrossProvider.GetPinnedCrosses( userIdForStatuses, cancellationToken );
             return Ok( result );
         }
 

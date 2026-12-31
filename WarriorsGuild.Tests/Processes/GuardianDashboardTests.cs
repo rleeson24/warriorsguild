@@ -130,12 +130,12 @@ namespace WarriorsGuild.Tests.Processes
                 }
             } );
             mockRingsProvider.Setup( m => m.GetCompletedAsync( guardianId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { platinum, silver } );
-            mockRingsProvider.Setup( m => m.GetActivePinnedRings( guardianId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { guardianPin } );
+            mockRingsProvider.Setup( m => m.GetPinnedRings( guardianId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { guardianPin } );
             mockUserProvider.Setup( m => m.GetChildUsers( guardianId.ToString(), It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { warrior, otherChild } );
             mockUserProvider.Setup( m => m.GetUserWithAvatarAsync( warrior.Id, It.IsAny<CancellationToken>() ) ).ReturnsAsync( warrior );
             mockRanksProvider.Setup( m => m.GetCurrentRankAsync( warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( rank );
-            mockRingsProvider.Setup( m => m.GetActivePinnedRings( warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { warriorPin } );
-            mockCrossProvider.Setup( m => m.GetActivePinnedCrosses( warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { warriorPinnedCross } );
+            mockRingsProvider.Setup( m => m.GetPinnedRings( warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { warriorPin } );
+            mockCrossProvider.Setup( m => m.GetPinnedCrosses( warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { warriorPinnedCross } );
             mockRingsProvider.Setup( m => m.GetCompletedAsync( warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { silver } );
             mockCrossProvider.Setup( m => m.GetCompletedAsync( warriorId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { completedCross } );
             mockCrossMapper.Setup( m => m.MapToViewModel( completedCross ) ).Returns( completedCrossVm );
@@ -177,7 +177,7 @@ namespace WarriorsGuild.Tests.Processes
             mockSubscriptionManager.Setup( m => m.GetMySubscriptionAsync( guardianId.ToString(), It.IsAny<CancellationToken>() ) ).ReturnsAsync( (MySubscription)null );
             mockDateTimeProvider.Setup( m => m.GetCurrentDateTime() ).Returns( now );
             mockRingsProvider.Setup( m => m.GetCompletedAsync( guardianId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( Array.Empty<Ring>() );
-            mockRingsProvider.Setup( m => m.GetActivePinnedRings( guardianId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( Array.Empty<PinnedRing>() );
+            mockRingsProvider.Setup( m => m.GetPinnedRings( guardianId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( Array.Empty<PinnedRing>() );
             mockUserProvider.Setup( m => m.GetChildUsers( guardianId.ToString(), It.IsAny<CancellationToken>() ) ).ReturnsAsync( Array.Empty<ApplicationUser>() );
 
             var result = await dashboard.GetDashboardAsync( guardianId, CancellationToken.None );

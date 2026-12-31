@@ -102,8 +102,8 @@ namespace WarriorsGuild.Tests.Processes
             mockUserProvider.Setup( m => m.FindUserAsync( viewedUserId.ToString(), It.IsAny<CancellationToken>() ) ).ReturnsAsync( viewedUser );
             mockRanksProvider.Setup( m => m.GetCurrentRankAsync( viewedUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( rank );
             mockRankRequirementProvider.Setup( m => m.GetRequirementsWithStatus( workingRank.Id, viewedUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { requirement } );
-            mockRingsProvider.Setup( m => m.GetActivePinnedRings( viewedUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { pinnedRing } );
-            mockCrossProvider.Setup( m => m.GetActivePinnedCrosses( viewedUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { pinnedCross } );
+            mockRingsProvider.Setup( m => m.GetPinnedRings( viewedUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { pinnedRing } );
+            mockCrossProvider.Setup( m => m.GetPinnedCrosses( viewedUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { pinnedCross } );
             mockRingsProvider.Setup( m => m.GetCompletedAsync( viewedUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { completedRing } );
             mockCrossProvider.Setup( m => m.GetCompletedAsync( viewedUserId, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { completedCross } );
             mockCrossMapper.Setup( m => m.MapToViewModel( completedCross ) ).Returns( completedCrossVm );

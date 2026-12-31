@@ -5,9 +5,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks;
 using WarriorsGuild.Data.Models.Ranks.Status;
 using WarriorsGuild.DataAccess;
+using WarriorsGuild.DataAccess.Models;
 using WarriorsGuild.Email;
 using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Providers;
@@ -20,7 +22,6 @@ namespace WarriorsGuild.Ranks
     {
         private readonly IEmailProvider emailProvider;
         private readonly IHttpContextAccessor _httpContextAccessor;
-        private readonly IRankStatusProvider rankStatusProvider;
         private IRanksProviderHelpers RpHelpers { get; }
 
         private IRankMapper _rankMapper { get; }
@@ -31,16 +32,16 @@ namespace WarriorsGuild.Ranks
         private IUnitOfWork _uow { get; }
         private IRankRepository _repo { get; }
         private IAccountRepository _accountRepo { get; }
+        private IProofOfCompletionRepository _proofRepo { get; }
         private IQueryableExecutor _queries { get; }
 
-        public RankApprovalsProvider( IUnitOfWork uow, IRankRepository repo, IAccountRepository accountRepo, IQueryableExecutor queries, IRankMapper rankMapper, IDateTimeProvider dateTimeProvider, IRanksProviderHelpers rpHelpers,
-                            IUserProvider userProvider, IRankStatusProvider rankStatusProvider, ILogger<RanksProvider> logger, IEmailProvider emailProvider,
+        public RankApprovalsProvider( IUnitOfWork uow, IRankRepository repo, IAccountRepository accountRepo, IProofOfCompletionRepository proofRepo, IQueryableExecutor queries, IRankMapper rankMapper, IDateTimeProvider dateTimeProvider, IRanksProviderHelpers rpHelpers,
+                            IUserProvider userProvider, ILogger<RanksProvider> logger, IEmailProvider emailProvider,
                             IHttpContextAccessor httpContextAccessor )
         {
             RpHelpers = rpHelpers;
             this.emailProvider = emailProvider;
             _httpContextAccessor = httpContextAccessor;
-            this.rankStatusProvider = rankStatusProvider;
             _rankMapper = rankMapper;
             _dateTimeProvider = dateTimeProvider;
             Logger = logger;
@@ -48,6 +49,7 @@ namespace WarriorsGuild.Ranks
             _uow = uow;
             _repo = repo;
             _accountRepo = accountRepo;
+            _proofRepo = proofRepo;
             _queries = queries;
         }
 
@@ -56,33 +58,66 @@ namespace WarriorsGuild.Ranks
             var response = new List<PendingApprovalDetail>();
             var approvalRecords = await _queries.ToArrayAsync( _repo.RankApprovalsWithRank
                 .Where( ra => ra.UserId == userId && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue && !ra.ApprovedAt.HasValue ), cancellationToken );
+            if ( !approvalRecords.Any() )
+            {
+                return response;
+            }
+
+            var rankIds = approvalRecords.Select( ar => ar.RankId ).Distinct().ToArray();
+            var statusEntries = await _queries.ToArrayAsync( _repo.RankStatuses
+                .Where( rs => rankIds.Contains( rs.RankId ) && rs.UserId == userId && !rs.GuardianCompleted.HasValue && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ), cancellationToken );
+            var pendingRequirementIds = statusEntries.Select( s => s.RankRequirementId ).Distinct().ToArray();
+            var pendingRequirements = pendingRequirementIds.Length == 0
+                ? Array.Empty<RankRequirement>()
+                : await _queries.ToArrayAsync( _repo.RankRequirements.Where( rr => rankIds.Contains( rr.RankId ) && pendingRequirementIds.Contains( rr.Id ) ), cancellationToken );
+            var completedRings = pendingRequirements.Any( r => r.RequireRing )
+                ? await _queries.ToArrayAsync( _repo.RankStatusRingsWithRing.Where( r => rankIds.Contains( r.RankId ) && r.UserId == userId ), cancellationToken )
+                : Array.Empty<RankStatusCompletedRing>();
+            var rankCrosses = pendingRequirements.Any( r => r.RequireCross )
+                ? await _queries.ToArrayAsync( _repo.RankCrossesWithCross.Where( r => rankIds.Contains( r.RankId ) ), cancellationToken )
+                : Array.Empty<RankRequirementCross>();
+            var attachments = pendingRequirements.Any( r => r.RequireAttachment )
+                ? await _queries.ToArrayAsync( _proofRepo.Attachments.Where( a => pendingRequirementIds.Contains( a.RequirementId ) && a.UserId == userId ), cancellationToken )
+                : Array.Empty<ProofOfCompletionAttachment>();
+
             foreach ( var ar in approvalRecords )
             {
-                var statusEntries = await _queries.ToArrayAsync( _repo.RankStatuses
-                    .Where( rs => rs.RankId == ar.RankId && rs.UserId == userId && !rs.GuardianCompleted.HasValue && !rs.RecalledByWarriorTs.HasValue && !rs.ReturnedTs.HasValue ), cancellationToken );
-                var requirementIds = statusEntries.Select( s => s.RankRequirementId ).Distinct().ToArray();
-                var pendingRequirements = await _queries.ToArrayAsync( _repo.RankRequirements.Where( rr => rr.RankId == ar.RankId && requirementIds.Contains( rr.Id ) ), cancellationToken );
+                var approvalStatuses = statusEntries.Where( s => s.RankId == ar.RankId ).ToArray();
+                var approvalRequirementIds = approvalStatuses.Select( s => s.RankRequirementId ).Distinct().ToArray();
+                var approvalRequirements = pendingRequirements.Where( rr => rr.RankId == ar.RankId && approvalRequirementIds.Contains( rr.Id ) );
 
                 var unconfirmedRequirements = new List<RankRequirementViewModel>();
-                foreach ( var requirement in pendingRequirements )
+                foreach ( var requirement in approvalRequirements )
                 {
-                    var relatedStatusEntry = statusEntries.Single( s => s.RankRequirementId == requirement.Id );
+                    var relatedStatusEntry = approvalStatuses.Single( s => s.RankRequirementId == requirement.Id );
                     IEnumerable<MinimalRingDetail> rings = new MinimalRingDetail[ 0 ];
                     IEnumerable<MinimalCrossDetail> crosses = new MinimalCrossDetail[ 0 ];
-                    IEnumerable<MinimalGoalDetail> attachments = new MinimalGoalDetail[ 0 ];
+                    IEnumerable<MinimalGoalDetail> requirementAttachments = new MinimalGoalDetail[ 0 ];
                     if ( requirement.RequireRing )
                     {
-                        rings = await rankStatusProvider.GetRingsForRankStatus( ar.RankId, requirement.Id, userId, cancellationToken );
+                        rings = completedRings.Where( r => r.RankId == ar.RankId && r.RankRequirementId == requirement.Id ).Select( r => new MinimalRingDetail()
+                        {
+                            Id = r.RingId,
+                            Name = r.Ring.Name,
+                            ImageUploaded = r.Ring.ImageUploaded,
+                            ImageExtension = r.Ring.ImageExtension
+                        } ).ToArray();
                     }
                     if ( requirement.RequireCross )
                     {
-                        crosses = await rankStatusProvider.GetCrossesForRankStatus( ar.RankId, requirement.Id, userId, cancellationToken );
+                        crosses = rankCrosses.Where( r => r.RankId == ar.RankId && r.RankRequirementId == requirement.Id ).Select( r => new MinimalCrossDetail()
+                        {
+                            Id = r.CrossId,
+                            Name = r.Cross.Name,
+                            ImageUploaded = r.Cross.ImageUploaded,
+                            ImageExtension = r.Cross.ImageExtension
+                        } ).ToArray();
                     }
                     if ( requirement.RequireAttachment )
                     {
-                        attachments = await rankStatusProvider.GetAttachmentsForRankStatus( requirement.Id, userId, cancellationToken );
+                        requirementAttachments = attachments.Where( a => a.RequirementId == requirement.Id ).Select( a => new MinimalAttachmentDetail() { Id = a.Id } ).ToArray();
                     }
-                    unconfirmedRequirements.Add( _rankMapper.CreateRequirementViewModel( requirement, relatedStatusEntry.WarriorCompleted, null, rings, crosses, attachments ) );
+                    unconfirmedRequirements.Add( _rankMapper.CreateRequirementViewModel( requirement, relatedStatusEntry.WarriorCompleted, null, rings, crosses, requirementAttachments ) );
                 }
 
                 response.Add( new PendingApprovalDetail()
@@ -98,6 +133,20 @@ namespace WarriorsGuild.Ranks
                 } );
             }
             return response;
+        }
+
+        public async Task<IEnumerable<Guid>> GetWarriorIdsWithPendingApprovalsAsync( IEnumerable<Guid> warriorIds, CancellationToken cancellationToken )
+        {
+            var ids = warriorIds.ToArray();
+            if ( ids.Length == 0 )
+            {
+                return Array.Empty<Guid>();
+            }
+
+            return await _queries.ToArrayAsync( _repo.RankApprovals
+                .Where( ra => ids.Contains( ra.UserId ) && !ra.RecalledByWarriorTs.HasValue && !ra.ReturnedTs.HasValue && !ra.ApprovedAt.HasValue )
+                .Select( ra => ra.UserId )
+                .Distinct(), cancellationToken );
         }
 
         public async Task<IEnumerable<PendingApprovalDetail>> AllApprovalsForRank( Guid rankId, Guid userIdForStatuses, CancellationToken cancellationToken )

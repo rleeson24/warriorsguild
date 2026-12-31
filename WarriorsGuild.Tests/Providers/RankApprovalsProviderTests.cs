@@ -40,7 +40,7 @@ namespace WarriorsGuild.Tests.Providers
         private Mock<ILogger<RanksProvider>> mockLogger;
         private Mock<IEmailProvider> mockEmailProvider;
         private Mock<IHttpContextAccessor> mockHttpContextAccessor;
-        private Mock<IRankStatusProvider> mockRankStatusProvider;
+        private Mock<IProofOfCompletionRepository> mockProofRepository;
 
         [SetUp]
         public void SetUp()
@@ -57,7 +57,7 @@ namespace WarriorsGuild.Tests.Providers
             this.mockLogger = this.mockRepository.Create<ILogger<RanksProvider>>();
             this.mockEmailProvider = this.mockRepository.Create<IEmailProvider>();
             this.mockHttpContextAccessor = this.mockRepository.Create<IHttpContextAccessor>();
-            this.mockRankStatusProvider = this.mockRepository.Create<IRankStatusProvider>();
+            this.mockProofRepository = this.mockRepository.Create<IProofOfCompletionRepository>();
         }
 
         [TearDown]
@@ -72,12 +72,12 @@ namespace WarriorsGuild.Tests.Providers
                 this.mockUnitOfWork.Object,
                 this.mockRankRepository.Object,
                 this.mockAccountRepository.Object,
+                this.mockProofRepository.Object,
                 CreateQueryExecutor(),
                 this.mockRankMapper.Object,
                 this.mockDateTimeProvider.Object,
                 this.mockRpHelpers.Object,
                 this.mockUserProvider.Object,
-                this.mockRankStatusProvider.Object,
                 this.mockLogger.Object,
                 this.mockEmailProvider.Object,
                 this.mockHttpContextAccessor.Object );
@@ -344,32 +344,26 @@ namespace WarriorsGuild.Tests.Providers
             var reqViewModels = new List<RankRequirementViewModel>();
             foreach ( var a in relatedRequirements.Skip( 3 ).Take( 3 ) )
             {
-                IEnumerable<MinimalRingDetail> associatedRings = Array.Empty<MinimalRingDetail>();
-                IEnumerable<MinimalCrossDetail> associatedCrosses = Array.Empty<MinimalCrossDetail>();
-                IEnumerable<MinimalGoalDetail> associatedAttachments = Array.Empty<MinimalGoalDetail>();
                 a.RequireRing = requireRing && i % 2 == 0;
                 a.RequireCross = requireCross && i % 2 == 0;
                 a.RequireAttachment = requireAttachment && i % 2 == 0;
-                if ( a.RequireRing )
-                {
-                    associatedRings = _fixture.Build<MinimalRingDetail>().CreateMany( 2 );
-                    mockRankStatusProvider.Setup( m => m.GetRingsForRankStatus( a.RankId, a.Id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( associatedRings ) );
-                }
-                if ( a.RequireCross )
-                {
-                    associatedCrosses = _fixture.Build<MinimalCrossDetail>().CreateMany( 2 );
-                    mockRankStatusProvider.Setup( m => m.GetCrossesForRankStatus( a.RankId, a.Id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( associatedCrosses ) );
-                }
-                if ( a.RequireAttachment )
-                {
-                    associatedAttachments = _fixture.Build<MinimalAttachmentDetail>().CreateMany( 2 );
-                    mockRankStatusProvider.Setup( m => m.GetAttachmentsForRankStatus( a.Id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).Returns( Task.FromResult( associatedAttachments ) );
-                }
                 var relatedStatus = unapprovedRelatedStatuses.Single( s => s.RankRequirementId == a.Id );
                 var viewModel = _fixture.Build<RankRequirementViewModel>().Create();
                 reqViewModels.Add( viewModel );
                 mockRankMapper.Setup( m => m.CreateRequirementViewModel( a, relatedStatus.WarriorCompleted, null, It.IsAny<IEnumerable<MinimalRingDetail>>(), It.IsAny<IEnumerable<MinimalCrossDetail>>(), It.IsAny<IEnumerable<MinimalGoalDetail>>() ) ).Returns( viewModel );
                 i++;
+            }
+            if ( requireRing )
+            {
+                mockRankRepository.Setup( m => m.RankStatusRingsWithRing ).Returns( CreateAsyncQueryable( Array.Empty<WarriorsGuild.DataAccess.Models.RankStatusCompletedRing>() ) );
+            }
+            if ( requireCross )
+            {
+                mockRankRepository.Setup( m => m.RankCrossesWithCross ).Returns( CreateAsyncQueryable( Array.Empty<RankRequirementCross>() ) );
+            }
+            if ( requireAttachment )
+            {
+                mockProofRepository.Setup( m => m.Attachments ).Returns( CreateAsyncQueryable( Array.Empty<WarriorsGuild.DataAccess.Models.ProofOfCompletionAttachment>() ) );
             }
 
             var result = await unitUnderTest.GetPendingApprovalsAsync( userIdForStatuses, CancellationToken.None );
@@ -382,6 +376,23 @@ namespace WarriorsGuild.Tests.Providers
             Assert.AreEqual( approvalRecord.Rank.Name, resultRecord.RankName );
             Assert.AreEqual( approvalRecord.Rank.ImageUploaded, resultRecord.RankImageUploaded );
             Assert.IsTrue( resultRecord.UnconfirmedRequirements.SequenceEqual( reqViewModels ) );
+        }
+
+        [Test]
+        public async Task GetWarriorIdsWithPendingApprovalsAsync_ReturnsWarriorsWithUnapprovedRanks()
+        {
+            var unitUnderTest = this.CreateProvider();
+            var pendingWarrior = Guid.NewGuid();
+            var approvedWarrior = Guid.NewGuid();
+            mockRankRepository.Setup( m => m.RankApprovals ).Returns( CreateAsyncQueryable( new[]
+            {
+                new RankApproval { UserId = pendingWarrior, RankId = Guid.NewGuid() },
+                new RankApproval { UserId = approvedWarrior, RankId = Guid.NewGuid(), ApprovedAt = DateTime.UtcNow }
+            } ) );
+
+            var result = await unitUnderTest.GetWarriorIdsWithPendingApprovalsAsync( new[] { pendingWarrior, approvedWarrior }, CancellationToken.None );
+
+            Assert.AreEqual( pendingWarrior, result.Single() );
         }
     }
 }

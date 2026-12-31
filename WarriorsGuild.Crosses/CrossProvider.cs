@@ -43,7 +43,7 @@ namespace WarriorsGuild.Crosses
         Task<IEnumerable<UnassignedCrossViewModel>> GetUnassignedPendingOrApproved( Guid userIdForStatuses, CancellationToken cancellationToken );
         Task UploadGuideAsync( Guid crossId, string fileExtension, byte[] file, string mediaType, CancellationToken cancellationToken );
         Task<FileDetail> GetGuideAsync( Guid crossId, CancellationToken cancellationToken );
-        Task<IEnumerable<PinnedCross>> GetActivePinnedCrosses( Guid userIdForStatuses, CancellationToken cancellationToken );
+        Task<IEnumerable<Guid>> GetWarriorIdsWithPendingApprovalsAsync( IEnumerable<Guid> warriorIds, CancellationToken cancellationToken );
         Task PinAsync( Guid crossId, Guid userIdForStatuses, CancellationToken cancellationToken );
         Task UnpinAsync( Guid crossId, Guid userIdForStatuses, CancellationToken cancellationToken );
         Task SaveAnswersAsync( Guid crossId, Guid dayId, Guid guid, CrossAnswerViewModel[] answers, CancellationToken cancellationToken );
@@ -416,6 +416,20 @@ namespace WarriorsGuild.Crosses
             return response;
         }
 
+        public async Task<IEnumerable<Guid>> GetWarriorIdsWithPendingApprovalsAsync( IEnumerable<Guid> warriorIds, CancellationToken cancellationToken )
+        {
+            var ids = warriorIds.ToArray();
+            if ( ids.Length == 0 )
+            {
+                return Array.Empty<Guid>();
+            }
+
+            return await Queries.ToArrayAsync( Repo.CrossApprovals
+                .Where( ra => ids.Contains( ra.UserId ) && !ra.ReturnedTs.HasValue && !ra.RecalledByWarriorTs.HasValue && !ra.ApprovedAt.HasValue )
+                .Select( ra => ra.UserId )
+                .Distinct(), cancellationToken );
+        }
+
         public async Task<IEnumerable<PendingApprovalDetail>> GetPendingApprovalsByCrossAsync( Guid crossId, Guid userId, CancellationToken cancellationToken )
         {
             var response = new List<PendingApprovalDetail>();
@@ -438,7 +452,7 @@ namespace WarriorsGuild.Crosses
             return response;
         }
 
-        public async Task<IEnumerable<PinnedCross>> GetActivePinnedCrosses( Guid userIdForStatuses, CancellationToken cancellationToken )
+        public async Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses, CancellationToken cancellationToken )
         {
             var result = new List<PinnedCross>();
             var pinnedCrosses = await Queries.ToArrayAsync( (from p in Repo.PinnedCrossesWithCross
@@ -464,11 +478,6 @@ namespace WarriorsGuild.Crosses
                 }
             }
             return result;
-        }
-
-        public async Task<IEnumerable<PinnedCross>> GetPinnedCrosses( Guid userIdForStatuses, CancellationToken cancellationToken )
-        {
-            return await Queries.ToArrayAsync( Repo.PinnedCrossesWithCross.Where( p => p.UserId == userIdForStatuses ), cancellationToken );
         }
 
         public async Task PinAsync( Guid id, Guid userIdForStatuses, CancellationToken cancellationToken )

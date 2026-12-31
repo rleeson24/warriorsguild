@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Ranks;
 using WarriorsGuild.DataAccess;
+using WarriorsGuild.DataAccess.Models;
 using WarriorsGuild.Ranks.Mappers;
 using WarriorsGuild.Ranks.ViewModels;
 
@@ -18,11 +19,13 @@ namespace WarriorsGuild.Ranks
         private IUnitOfWork _uow { get; }
         private IRankRepository _repo { get; }
         private IQueryableExecutor _queries { get; }
+        private IProofOfCompletionRepository _proofRepo { get; }
 
-        public RankRequirementProvider( IUnitOfWork uow, IRankRepository repo, IQueryableExecutor queries, IRankMapper rankMapper, IRankStatusProvider rankStatusProvider )
+        public RankRequirementProvider( IUnitOfWork uow, IRankRepository repo, IProofOfCompletionRepository proofRepo, IQueryableExecutor queries, IRankMapper rankMapper, IRankStatusProvider rankStatusProvider )
         {
             _uow = uow;
             _repo = repo;
+            _proofRepo = proofRepo;
             _queries = queries;
             this.rankStatusProvider = rankStatusProvider;
             _rankMapper = rankMapper;
@@ -51,6 +54,16 @@ namespace WarriorsGuild.Ranks
             if ( requirements == null || !requirements.Any() ) return null;
 
             var statuses = await rankStatusProvider.GetStatusesAsync( rankId, userIdForStatuses, cancellationToken );
+            var completedRings = requirements.Any( r => r.RequireRing )
+                ? await _queries.ToArrayAsync( _repo.RankStatusRingsWithRing.Where( r => r.RankId == rankId && r.UserId == userIdForStatuses ), cancellationToken )
+                : Array.Empty<RankStatusCompletedRing>();
+            var rankCrosses = requirements.Any( r => r.RequireCross )
+                ? await _queries.ToArrayAsync( _repo.RankCrossesWithCross.Where( r => r.RankId == rankId ), cancellationToken )
+                : Array.Empty<RankRequirementCross>();
+            var requirementIds = requirements.Where( r => r.RequireAttachment ).Select( r => r.Id ).ToArray();
+            var attachments = requirementIds.Length == 0
+                ? Array.Empty<ProofOfCompletionAttachment>()
+                : await _queries.ToArrayAsync( _proofRepo.Attachments.Where( a => requirementIds.Contains( a.RequirementId ) && a.UserId == userIdForStatuses ), cancellationToken );
 
             var result = new List<RankRequirementViewModel>();
             foreach ( var requirement in requirements )
@@ -58,20 +71,32 @@ namespace WarriorsGuild.Ranks
                 var status = statuses?.FirstOrDefault( s => s.RankRequirementId == requirement.Id );
                 IEnumerable<MinimalRingDetail> rings = new MinimalRingDetail[ 0 ];
                 IEnumerable<MinimalCrossDetail> crosses = new MinimalCrossDetail[ 0 ];
-                IEnumerable<MinimalGoalDetail> attachments = new MinimalGoalDetail[ 0 ];
+                IEnumerable<MinimalGoalDetail> requirementAttachments = new MinimalGoalDetail[ 0 ];
                 if ( requirement.RequireRing && status != null )
                 {
-                    rings = await rankStatusProvider.GetRingsForRankStatus( requirement.RankId, requirement.Id, userIdForStatuses, cancellationToken );
+                    rings = completedRings.Where( r => r.RankRequirementId == requirement.Id ).Select( r => new MinimalRingDetail()
+                    {
+                        Id = r.RingId,
+                        Name = r.Ring.Name,
+                        ImageUploaded = r.Ring.ImageUploaded,
+                        ImageExtension = r.Ring.ImageExtension
+                    } ).ToArray();
                 }
                 if ( requirement.RequireCross )
                 {
-                    crosses = await GetCrossesForRankReq( requirement.RankId, requirement.Id, cancellationToken );
+                    crosses = rankCrosses.Where( r => r.RankRequirementId == requirement.Id ).Select( r => new MinimalCrossDetail()
+                    {
+                        Id = r.CrossId,
+                        Name = r.Cross.Name,
+                        ImageUploaded = r.Cross.ImageUploaded,
+                        ImageExtension = r.Cross.ImageExtension
+                    } ).ToArray();
                 }
                 if ( requirement.RequireAttachment && status != null )
                 {
-                    attachments = await rankStatusProvider.GetAttachmentsForRankStatus( requirement.Id, userIdForStatuses, cancellationToken );
+                    requirementAttachments = attachments.Where( a => a.RequirementId == requirement.Id ).Select( a => new MinimalAttachmentDetail() { Id = a.Id } ).ToArray();
                 }
-                result.Add( _rankMapper.CreateRequirementViewModel( requirement, status?.WarriorCompleted, status?.GuardianCompleted, rings, crosses, attachments ) );
+                result.Add( _rankMapper.CreateRequirementViewModel( requirement, status?.WarriorCompleted, status?.GuardianCompleted, rings, crosses, requirementAttachments ) );
             }
             return result;
         }

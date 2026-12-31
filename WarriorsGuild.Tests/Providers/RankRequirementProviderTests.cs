@@ -29,6 +29,7 @@ namespace WarriorsGuild.Tests.Providers
         private Mock<IRankRepository> mockRankRepository;
         private Mock<IRankMapper> mockRankMapper;
         private Mock<IRankStatusProvider> mockRankStatusProvider;
+        private Mock<IProofOfCompletionRepository> mockProofRepository;
 
         [SetUp]
         public void SetUp()
@@ -39,6 +40,7 @@ namespace WarriorsGuild.Tests.Providers
             this.mockRankRepository = this.mockRepository.Create<IRankRepository>();
             this.mockRankMapper = this.mockRepository.Create<IRankMapper>();
             this.mockRankStatusProvider = this.mockRepository.Create<IRankStatusProvider>();
+            this.mockProofRepository = this.mockRepository.Create<IProofOfCompletionRepository>();
         }
 
         [TearDown]
@@ -52,6 +54,7 @@ namespace WarriorsGuild.Tests.Providers
             return new RankRequirementProvider(
                 this.mockUnitOfWork.Object,
                 this.mockRankRepository.Object,
+                this.mockProofRepository.Object,
                 CreateQueryExecutor(),
                 this.mockRankMapper.Object,
                 mockRankStatusProvider.Object );
@@ -104,12 +107,23 @@ namespace WarriorsGuild.Tests.Providers
                 CrossId = crosses[ 0 ].Id,
                 Cross = new WarriorsGuild.Data.Models.Crosses.Cross { Id = crosses[ 0 ].Id, Name = crosses[ 0 ].Name, ImageUploaded = crosses[ 0 ].ImageUploaded, ImageExtension = crosses[ 0 ].ImageExtension }
             };
+            var completedRing = new WarriorsGuild.DataAccess.Models.RankStatusCompletedRing
+            {
+                RankId = requirement.RankId,
+                RankRequirementId = requirement.Id,
+                UserId = userIdForStatuses,
+                RingId = rings[ 0 ].Id,
+                Ring = new WarriorsGuild.Data.Models.Rings.Ring { Id = rings[ 0 ].Id, Name = rings[ 0 ].Name, ImageUploaded = rings[ 0 ].ImageUploaded, ImageExtension = rings[ 0 ].ImageExtension }
+            };
             mockRankRepository.Setup( m => m.RankRequirements ).Returns( CreateAsyncQueryable( new[] { requirement } ) );
             mockRankRepository.Setup( m => m.RankCrossesWithCross ).Returns( CreateAsyncQueryable( new[] { rankCross } ) );
+            mockRankRepository.Setup( m => m.RankStatusRingsWithRing ).Returns( CreateAsyncQueryable( new[] { completedRing } ) );
+            mockProofRepository.Setup( m => m.Attachments ).Returns( CreateAsyncQueryable( new[]
+            {
+                new WarriorsGuild.DataAccess.Models.ProofOfCompletionAttachment { Id = attachments[ 0 ].Id, RequirementId = requirement.Id, UserId = userIdForStatuses, StorageKey = "proof", FileExtension = ".pdf" }
+            } ) );
             mockRankStatusProvider.Setup( m => m.GetStatusesAsync( id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( new[] { status } );
-            mockRankStatusProvider.Setup( m => m.GetRingsForRankStatus( requirement.RankId, requirement.Id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( rings );
-            mockRankStatusProvider.Setup( m => m.GetAttachmentsForRankStatus( requirement.Id, userIdForStatuses, It.IsAny<CancellationToken>() ) ).ReturnsAsync( attachments );
-            mockRankMapper.Setup( m => m.CreateRequirementViewModel( requirement, status.WarriorCompleted, status.GuardianCompleted, rings, It.IsAny<IEnumerable<MinimalCrossDetail>>(), attachments ) ).Returns( viewModel );
+            mockRankMapper.Setup( m => m.CreateRequirementViewModel( requirement, status.WarriorCompleted, status.GuardianCompleted, It.IsAny<IEnumerable<MinimalRingDetail>>(), It.IsAny<IEnumerable<MinimalCrossDetail>>(), It.IsAny<IEnumerable<MinimalGoalDetail>>() ) ).Returns( viewModel );
 
             var result = await unitUnderTest.GetRequirementsWithStatus( id, userIdForStatuses, CancellationToken.None );
 

@@ -96,6 +96,25 @@ namespace WarriorsGuild.Tests.Crosses
         }
 
         [Test]
+        public async Task GetWarriorIdsWithPendingApprovalsAsync_ReturnsWarriorsWithUnapprovedCrosses()
+        {
+            var provider = this.CreateProvider();
+            var pendingWarrior = Guid.NewGuid();
+            var approvedWarrior = Guid.NewGuid();
+            var pendingCross = new Cross { Name = "Pending", Description = "A cross", Index = 1 };
+            var approvedCross = new Cross { Name = "Approved", Description = "A cross", Index = 2 };
+            this.database.Context.Crosses.AddRange( pendingCross, approvedCross );
+            await this.database.Context.SaveChangesAsync();
+            this.database.Context.CrossApprovals.Add( new CrossApproval { UserId = pendingWarrior, CrossId = pendingCross.Id, CompletedAt = DateTime.UtcNow, PercentComplete = 100 } );
+            this.database.Context.CrossApprovals.Add( new CrossApproval { UserId = approvedWarrior, CrossId = approvedCross.Id, CompletedAt = DateTime.UtcNow, ApprovedAt = DateTime.UtcNow, PercentComplete = 100 } );
+            await this.database.Context.SaveChangesAsync();
+
+            var result = await provider.GetWarriorIdsWithPendingApprovalsAsync( new[] { pendingWarrior, approvedWarrior }, CancellationToken.None );
+
+            Assert.AreEqual( pendingWarrior, result.Single() );
+        }
+
+        [Test]
         public async Task CompleteAsync_WithNoApprovalRows_DoesNotMarkComplete()
         {
             var provider = this.CreateProvider();

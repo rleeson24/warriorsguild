@@ -40,7 +40,7 @@ namespace WarriorsGuild.Areas.Guardian
             var guardianTask = ReadAsync<IUserProvider, ApplicationUser>( p => p.GetUserWithAvatarAsync( guardianIdText, cancellationToken ) );
             var subscriptionTask = ReadAsync<ISubscriptionManager, MySubscription?>( p => p.GetMySubscriptionAsync( guardianIdText, cancellationToken ) );
             var completedRingsTask = ReadAsync<IRingsProvider, IEnumerable<Ring>>( p => p.GetCompletedAsync( guardianUserId, cancellationToken ) );
-            var pinnedRingsTask = ReadAsync<IRingsProvider, IEnumerable<PinnedRing>>( p => p.GetActivePinnedRings( guardianUserId, cancellationToken ) );
+            var pinnedRingsTask = ReadAsync<IRingsProvider, IEnumerable<PinnedRing>>( p => p.GetPinnedRings( guardianUserId, cancellationToken ) );
             var childUsersTask = ReadAsync<IUserProvider, IEnumerable<ApplicationUser>>( p => p.GetChildUsers( guardianIdText, cancellationToken ) );
 
             await Task.WhenAll( guardianTask, subscriptionTask, completedRingsTask, pinnedRingsTask, childUsersTask );
@@ -83,8 +83,8 @@ namespace WarriorsGuild.Areas.Guardian
             var warriorId = Guid.Parse( child.Id );
             var warriorTask = ReadAsync<IUserProvider, ApplicationUser>( p => p.GetUserWithAvatarAsync( child.Id, cancellationToken ) );
             var rankTask = ReadAsync<IRanksProvider, MyRankViewModel>( p => p.GetCurrentRankAsync( warriorId, cancellationToken ) );
-            var pinnedRingsTask = ReadAsync<IRingsProvider, IEnumerable<PinnedRing>>( p => p.GetActivePinnedRings( warriorId, cancellationToken ) );
-            var pinnedCrossesTask = ReadAsync<ICrossProvider, IEnumerable<WarriorsGuild.Data.Models.Crosses.PinnedCross>>( p => p.GetActivePinnedCrosses( warriorId, cancellationToken ) );
+            var pinnedRingsTask = ReadAsync<IRingsProvider, IEnumerable<PinnedRing>>( p => p.GetPinnedRings( warriorId, cancellationToken ) );
+            var pinnedCrossesTask = ReadAsync<ICrossProvider, IEnumerable<WarriorsGuild.Data.Models.Crosses.PinnedCross>>( p => p.GetPinnedCrosses( warriorId, cancellationToken ) );
             var completedRingsTask = ReadAsync<IRingsProvider, IEnumerable<Ring>>( p => p.GetCompletedAsync( warriorId, cancellationToken ) );
             var completedCrossesTask = ReadAsync<ICrossProvider, IEnumerable<WarriorsGuild.Data.Models.Crosses.Cross>>( p => p.GetCompletedAsync( warriorId, cancellationToken ) );
             var pendingRankTask = ReadAsync<IRankApprovalsProvider, IEnumerable<WarriorsGuild.Ranks.ViewModels.PendingApprovalDetail>>( p => p.GetPendingApprovalsAsync( warriorId, cancellationToken ) );

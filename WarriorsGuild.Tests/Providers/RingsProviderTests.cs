@@ -502,6 +502,42 @@ namespace WarriorsGuild.Tests.Providers
             Assert.IsTrue( result.Success );
         }
 
+        [Test]
+        public async Task GetRequirementsWithStatusAsync_LoadsAttachmentsForTheRingInOneQuery()
+        {
+            var unitUnderTest = this.CreateProvider();
+            var ringId = Guid.NewGuid();
+            var requirement = new RingRequirement { Id = Guid.NewGuid(), RingId = ringId, RequireAttachment = true, Index = 1 };
+            var status = new RingStatus { RingId = ringId, RingRequirementId = requirement.Id, UserId = USERID };
+            var attachment = new ProofOfCompletionAttachment { Id = Guid.NewGuid(), RequirementId = requirement.Id, UserId = USERID, StorageKey = "proof", FileExtension = ".pdf" };
+            var viewModel = new WarriorsGuild.Rings.ViewModels.RingRequirementViewModel();
+            mockRingRepository.Setup( m => m.RingRequirements ).Returns( CreateAsyncQueryable( new[] { requirement } ) );
+            mockRingRepository.Setup( m => m.RingStatuses ).Returns( CreateAsyncQueryable( new[] { status } ) );
+            mockProofRepository.Setup( m => m.Attachments ).Returns( CreateAsyncQueryable( new[] { attachment } ) );
+            mockRingMapper.Setup( m => m.CreateRequirementViewModel( requirement, status, It.IsAny<IEnumerable<WarriorsGuild.Data.Models.Ranks.MinimalGoalDetail>>() ) ).Returns( viewModel );
+
+            var result = await unitUnderTest.GetRequirementsWithStatusAsync( ringId, USERID, CancellationToken.None );
+
+            Assert.AreSame( viewModel, result.Single() );
+        }
+
+        [Test]
+        public async Task GetWarriorIdsWithPendingApprovalsAsync_ReturnsWarriorsWithUnapprovedRings()
+        {
+            var unitUnderTest = this.CreateProvider();
+            var pendingWarrior = Guid.NewGuid();
+            var approvedWarrior = Guid.NewGuid();
+            mockRingRepository.Setup( m => m.RingApprovals ).Returns( CreateAsyncQueryable( new[]
+            {
+                new RingApproval { UserId = pendingWarrior, RingId = Guid.NewGuid() },
+                new RingApproval { UserId = approvedWarrior, RingId = Guid.NewGuid(), ApprovedAt = DateTime.UtcNow }
+            } ) );
+
+            var result = await unitUnderTest.GetWarriorIdsWithPendingApprovalsAsync( new[] { pendingWarrior, approvedWarrior }, CancellationToken.None );
+
+            Assert.AreEqual( pendingWarrior, result.Single() );
+        }
+
         private RingApproval PendingApproval( Ring ring, Guid userId )
         {
             return _fixture.Build<RingApproval>()
