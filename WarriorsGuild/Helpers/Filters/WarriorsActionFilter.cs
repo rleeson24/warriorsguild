@@ -128,29 +128,32 @@ namespace WarriorsGuild.Helpers.Filters
         private async Task LoadGuardianCookies( ResultExecutingContext filterContext, string myUserId, string actionName, CancellationToken cancellationToken )
         {
             var isGuardian = filterContext.HttpContext.User.IsInRole( "Guardian" );
+            var isAdmin = filterContext.HttpContext.User.IsInRole( "Admin" );
             if ( isGuardian )
             {
                 if ( actionName != "guardianintro" )
                 {
-                    var covenantCookie = filterContext.HttpContext.Request.Cookies[ "GuardianIntroVideo" ];
-                    if ( covenantCookie == null )
+                    if ( !isAdmin )
                     {
-                        var hasBeenSigned = await _guardianIntroProvider.GuardianHasWatchedIntroVideo( new Guid( myUserId ), cancellationToken );
-                        if ( !hasBeenSigned )
+                        var covenantCookie = filterContext.HttpContext.Request.Cookies[ "GuardianIntroVideo" ];
+                        if ( covenantCookie == null )
                         {
-                            filterContext.HttpContext.Response.Redirect( @"/Dashboard/GuardianIntro" );
-                            return;
-                        }
-                        else
-                        {
-                            filterContext.HttpContext.Response.Cookies.Append( "GuardianIntroVideo", "true" );
+                            var hasBeenSigned = await _guardianIntroProvider.GuardianHasWatchedIntroVideo( new Guid( myUserId ), cancellationToken );
+                            if ( !hasBeenSigned )
+                            {
+                                filterContext.HttpContext.Response.Redirect( @"/Dashboard/GuardianIntro" );
+                                return;
+                            }
+                            else
+                            {
+                                filterContext.HttpContext.Response.Cookies.Append( "GuardianIntroVideo", "true" );
 
+                            }
                         }
                     }
 
                     if ( actionName != "subscription" )
                     {
-                        var isAdmin = filterContext.HttpContext.User.IsInRole( "Admin" );
                         if ( isGuardian && !isAdmin )
                         {
                             var subscriptionCookie = filterContext.HttpContext.Request.Cookies[ "HasSubscription" ];
