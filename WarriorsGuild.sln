@@ -30,6 +30,10 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WarriorsGuild.Email", "Warr
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WarriorsGuild.Users", "WarriorsGuild.Users\WarriorsGuild.Users.csproj", "{005E49AB-5AB9-4478-AA97-2A9D2528111C}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WarriorsGuild.AppHost", "WarriorsGuild.AppHost\WarriorsGuild.AppHost.csproj", "{42552D8F-79F1-4508-BD89-A679AC86DD2D}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WarriorsGuild.ServiceDefaults", "WarriorsGuild.ServiceDefaults\WarriorsGuild.ServiceDefaults.csproj", "{30B89E96-4366-46E4-B35F-2D04AB816744}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -126,6 +130,22 @@ Global
 		{005E49AB-5AB9-4478-AA97-2A9D2528111C}.Somee|Any CPU.Build.0 = Debug|Any CPU
 		{005E49AB-5AB9-4478-AA97-2A9D2528111C}.Staging|Any CPU.ActiveCfg = Debug|Any CPU
 		{005E49AB-5AB9-4478-AA97-2A9D2528111C}.Staging|Any CPU.Build.0 = Debug|Any CPU
+		{42552D8F-79F1-4508-BD89-A679AC86DD2D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{42552D8F-79F1-4508-BD89-A679AC86DD2D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{42552D8F-79F1-4508-BD89-A679AC86DD2D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{42552D8F-79F1-4508-BD89-A679AC86DD2D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{42552D8F-79F1-4508-BD89-A679AC86DD2D}.Somee|Any CPU.ActiveCfg = Debug|Any CPU
+		{42552D8F-79F1-4508-BD89-A679AC86DD2D}.Somee|Any CPU.Build.0 = Debug|Any CPU
+		{42552D8F-79F1-4508-BD89-A679AC86DD2D}.Staging|Any CPU.ActiveCfg = Debug|Any CPU
+		{42552D8F-79F1-4508-BD89-A679AC86DD2D}.Staging|Any CPU.Build.0 = Debug|Any CPU
+		{30B89E96-4366-46E4-B35F-2D04AB816744}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{30B89E96-4366-46E4-B35F-2D04AB816744}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{30B89E96-4366-46E4-B35F-2D04AB816744}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{30B89E96-4366-46E4-B35F-2D04AB816744}.Release|Any CPU.Build.0 = Release|Any CPU
+		{30B89E96-4366-46E4-B35F-2D04AB816744}.Somee|Any CPU.ActiveCfg = Debug|Any CPU
+		{30B89E96-4366-46E4-B35F-2D04AB816744}.Somee|Any CPU.Build.0 = Debug|Any CPU
+		{30B89E96-4366-46E4-B35F-2D04AB816744}.Staging|Any CPU.ActiveCfg = Debug|Any CPU
+		{30B89E96-4366-46E4-B35F-2D04AB816744}.Staging|Any CPU.Build.0 = Debug|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -68,3 +68,4 @@ WarriorsGuild/wwwroot/bundles/
 *.js.map
 PublishProfiles/
 trace.nettrace
+.aspire/

@@ -32,6 +32,7 @@ using WarriorsGuild.Helpers.Utilities.Models;
 // -----------------------------------------------------------------------------
 
 var builder = WebApplication.CreateBuilder( args );
+builder.AddServiceDefaults();
 var guildDataServices = new GuildDataServices();
 
 builder.Host
@@ -64,10 +65,12 @@ builder.Host
         ConfigureServices( registry, builder.Environment );
     } );
 
-builder.Services.AddHealthChecks();
-
 var app = builder.Build();
-app.MapHealthChecks( "/health" );
+app.MapDefaultEndpoints();
+if ( !app.Environment.IsDevelopment() )
+{
+    app.MapHealthChecks( "/health" );
+}
 
 using ( var scope = app.Services.CreateScope() )
 {

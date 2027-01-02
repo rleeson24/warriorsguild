@@ -80,7 +80,7 @@ namespace WarriorsGuild.Helpers.Utilities
                 client.Timeout = SmtpTimeoutMilliseconds;
                 try
                 {
-                    client.Connect( _emailConfig.SmtpServer, _emailConfig.Port, SecureSocketOptions.StartTls );
+                    client.Connect( _emailConfig.SmtpServer, _emailConfig.Port, GetSecureSocketOptions() );
                     AuthenticateClient( client );
 
                     client.Send( mailMessage );
@@ -103,12 +103,11 @@ namespace WarriorsGuild.Helpers.Utilities
                 client.Timeout = SmtpTimeoutMilliseconds;
                 try
                 {
-                    var sslOptions = SecureSocketOptions.StartTls;
+                    var sslOptions = GetSecureSocketOptions();
                     // for demo-purposes, accept all ssl certificates (in case the server supports starttls)
                     if ( _environment.EnvironmentName != "Development" )
                     {
                         client.ServerCertificateValidationCallback = ( s, c, h, e ) => true;
-                        sslOptions = SecureSocketOptions.SslOnConnect;
                     }
 
                     await client.ConnectAsync( _emailConfig.SmtpServer, _emailConfig.Port, sslOptions, cancellationToken );
@@ -128,8 +127,28 @@ namespace WarriorsGuild.Helpers.Utilities
             }
         }
 
+        private SecureSocketOptions GetSecureSocketOptions()
+        {
+            if ( _environment.EnvironmentName == "Development" )
+            {
+                return SecureSocketOptions.StartTlsWhenAvailable;
+            }
+
+            return SecureSocketOptions.SslOnConnect;
+        }
+
+        private bool ShouldAuthenticate()
+        {
+            return !string.IsNullOrWhiteSpace( _emailConfig.UserName );
+        }
+
         private void AuthenticateClient( SmtpClient client )
         {
+            if ( !ShouldAuthenticate() )
+            {
+                return;
+            }
+
             RestrictAuthenticationMechanisms( client );
             if ( client.AuthenticationMechanisms.Contains( "PLAIN" ) )
             {
@@ -147,6 +166,11 @@ namespace WarriorsGuild.Helpers.Utilities
 
         private async Task AuthenticateClientAsync( SmtpClient client, CancellationToken cancellationToken )
         {
+            if ( !ShouldAuthenticate() )
+            {
+                return;
+            }
+
             RestrictAuthenticationMechanisms( client );
             if ( client.AuthenticationMechanisms.Contains( "PLAIN" ) )
             {

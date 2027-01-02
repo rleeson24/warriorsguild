@@ -336,6 +336,7 @@
 	  <ProjectReference Include="..\WarriorsGuild.Rings\WarriorsGuild.Rings.csproj" />
 	  <ProjectReference Include="..\WarriorsGuild.Storage\WarriorsGuild.Storage.csproj" />
 	  <ProjectReference Include="..\WarriorsGuild.Users\WarriorsGuild.Users.csproj" />
+	  <ProjectReference Include="..\WarriorsGuild.ServiceDefaults\WarriorsGuild.ServiceDefaults.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
