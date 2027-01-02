@@ -10,7 +10,7 @@
 			Retrieving subscription plans...
 		</div>
 		<div id="retrievePlansFailureMessage" class="alert alert-danger fade in" data-bind="visible: retrievePlansFailure()" style="display:none">
-			Unable to load subscription plans. Please try again later.
+			<span data-bind="text: retrievePlansFailureMessage()"></span>
 		</div>
 		<div id="pricing-table" class="row" data-bind="foreach: dataModel.PriceOptions">
 			<div class="col-md-3 col-xs-6">

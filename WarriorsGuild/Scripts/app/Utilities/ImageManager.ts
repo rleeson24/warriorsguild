@@ -88,7 +88,7 @@ namespace WarriorsGuild.Utilities {
 			//$('#' + uploadFormId + 'Failed').show();
 			BootstrapAlert.warning( {
 				title: "Upload Failed!",
-				message: ( !xhr.responseJSON ? 'uh oh!' : xhr.responseJSON.message )
+				message: WarriorsGuild.ParseResponseError( xhr ) || 'uh oh!'
 			} );
 		};
 

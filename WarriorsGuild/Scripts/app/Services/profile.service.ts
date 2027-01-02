@@ -11,17 +11,19 @@ namespace WarriorsGuild {
             });
         }
 
-        retrieveProfileData = (userId: string, success: (parm: Profile) => void): void => {
+        retrieveProfileData = (userId: string, success: (parm: Profile) => void, error: (parm: JQueryXHR) => void): void => {
             WarriorsGuild.serviceBase.get({
                 url: `${this.profileUrl}/${userId}`,
-                success: success
+                success: success,
+                error: error
             });
         }
 
-		setWarriorProfile = (warriorId: string): void => {
+		setWarriorProfile = (warriorId: string, error: (err: JQueryXHR) => void): void => {
 			WarriorsGuild.serviceBase.post({
 				url: '/api/profile/setactivewarrior',
 				data: `"${warriorId}"`,
+				error: error
 			});
 		}
 

@@ -317,11 +317,11 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
 
             // Act
             var result = await unitUnderTest.PostBillingAgreement( request, CancellationToken.None );
-            var contentResult = result.Result as BadRequestObjectResult;
+            var contentResult = result.Result as ObjectResult;
 
             // Assert
-            Assert.IsInstanceOf<BadRequestObjectResult>( result.Result );
-            Assert.AreEqual( "Only the paying party or an unsubscribed user can modify a subscription.", contentResult.Value as string );
+            Assert.AreEqual( StatusCodes.Status400BadRequest, contentResult.StatusCode );
+            Assert.AreEqual( "Only the paying party or an unsubscribed user can modify a subscription.", ( contentResult.Value as ProblemDetails ).Detail );
         }
 
         [Test]

@@ -18,6 +18,7 @@ namespace WarriorsGuild {
 		freeReportSuccess: KnockoutObservable<boolean>;
 		freeReportErrorMessage: KnockoutObservable<string>;
 		retrievePlansFailure: KnockoutObservable<boolean>;
+		retrievePlansFailureMessage: KnockoutObservable<string>;
 		constructor( app: WarriorsGuild.AppViewModel, dataModel ) {
 			var self = this;
 			this.dataModel = {
@@ -33,6 +34,7 @@ namespace WarriorsGuild {
 			self.freeReportError = ko.observable( false );
 			self.freeReportErrorMessage = ko.observable( '' );
 			self.retrievePlansFailure = ko.observable( false );
+			self.retrievePlansFailureMessage = ko.observable( 'Unable to load subscription plans. Please try again later.' );
 			this.dataModel.EmailAddress = ko.observable( '' );
 			this.dataModel.BlogEntries = ko.observableArray([]);
 			app.prepareAjax(false);
@@ -68,6 +70,8 @@ namespace WarriorsGuild {
 						},
 						error: function ( err: JQueryXHR ) {
 							self.retrievePlansFailure( true );
+							var parsed = WarriorsGuild.ParseResponseError( err );
+							self.retrievePlansFailureMessage( parsed ? 'Unable to load subscription plans. ' + parsed : 'Unable to load subscription plans. Please try again later.' );
 							self.dataModel.RetrievingPlans( false );
 						},
 					} );

@@ -254,7 +254,7 @@ namespace WarriorsGuild {
                             message: "Your subscription was not successfully created and no charge was placed on your account.  Please try again" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                         } );
                     }
-                    self.stripeControl.endSubmitFailure( err.responseJSON != null ? '  ' + err.responseJSON.message : null );
+                    self.stripeControl.endSubmitFailure( WarriorsGuild.ParseResponseError( err ) );
                 } );
         }
     }

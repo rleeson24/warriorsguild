@@ -148,7 +148,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             var validationErrors = _validator.ValidateRequirements( requirements );
             if ( validationErrors.Any() )
             {
-                return BadRequest( validationErrors.First() );
+                return BadRequest( new ProblemDetails { Detail = validationErrors.First(), Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             await RingsProvider.UpdateRequirementsAsync( id, requirements, cancellationToken );
@@ -163,7 +163,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             var ring = await RingsProvider.AddAsync( input, cancellationToken );
@@ -192,7 +192,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest();
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var updatedRankOrder = await RingsProvider.UpdateRingOrderAsync( request, cancellationToken );
             return Ok( updatedRankOrder );
@@ -218,7 +218,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         [Authorize( Policy = "MustBeAdminApi" )]
         [DisableFormValueModelBinding]
         [ProducesResponseType( StatusCodes.Status200OK )]
-        [ProducesResponseType( typeof( string ), StatusCodes.Status400BadRequest )]
+        [ProducesResponseType( typeof( ValidationProblemDetails ), StatusCodes.Status400BadRequest )]
         public async Task<IActionResult> UploadImage( Guid ringId, CancellationToken cancellationToken )
         {
             string? relativePath = null;
@@ -232,7 +232,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }, cancellationToken );
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             return Created( $@"/{relativePath}", null );
         }
@@ -255,7 +255,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }, cancellationToken );
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             return Ok();
         }

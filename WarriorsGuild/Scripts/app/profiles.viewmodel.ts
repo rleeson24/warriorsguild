@@ -58,20 +58,12 @@ namespace WarriorsGuild {
 							$.each( data.childUsers, function ( i, d ) {
 								self.dataModel.ChildUsers.push( d );
 							} );
-							//$.each(data.childUsers, function (i, d) {
-							//    var oRing = ko.mapping.fromJS(d, {
-							//        copy: ["id"],
-							//        requirements: {
-							//            create: function (options) {
-							//                var result = new ObservableRequirement();
-							//                result.id = options.data.id;
-							//                result.actionToComplete(options.data.actionToComplete);
-							//                return result;
-							//            }
-							//        }
-							//    });
-							//    self.dataModel.Rings.push(oRing);
-							//});
+						},
+						error: function ( err: JQueryXHR ) {
+							BootstrapAlert.alert( {
+								title: "Retrieve Failure!",
+								message: "Could not retrieve profiles" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod( err )
+							} );
 						}
 					} );
 				} );
@@ -97,7 +89,7 @@ namespace WarriorsGuild {
 				( jqXHR ) => {
 					BootstrapAlert.alert( {
 						title: "Unexpected error",
-						message: "You must update your subscription to add additional Warriors"
+						message: "Could not check whether another warrior can be added" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod( jqXHR )
 					} );
 				} );
 		};

@@ -470,7 +470,7 @@ namespace WarriorsGuild {
                 (err) => {
                     BootstrapAlert.alert({
                         title: "Unassigned Rings Retrieval Failed!",
-                        message: "Could not retrieve unassigned rings"
+                        message: "Could not retrieve unassigned rings" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
                 });
         }
@@ -487,7 +487,7 @@ namespace WarriorsGuild {
                 (err) => {
                     BootstrapAlert.alert({
                         title: "Unassigned Crosses Retrieval Failed!",
-                        message: "Could not retrieve unassigned crosses"
+                        message: "Could not retrieve unassigned crosses" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
                 });
         }
@@ -656,7 +656,7 @@ namespace WarriorsGuild {
                 (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Action Failed!",
-                        message: "Could not mark the given requirement as incomplete"
+                        message: "Could not mark the given requirement as incomplete" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
                 });
         }

@@ -1,4 +1,5 @@
 using AutoFixture;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NUnit.Framework;
@@ -128,7 +129,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
                 mailingListEntry, CancellationToken.None );
 
             // Assert
-            Assert.IsInstanceOf( typeof( BadRequestResult ), result );
+            Assert.AreEqual( StatusCodes.Status400BadRequest, ( result as ObjectResult ).StatusCode );
+            Assert.AreEqual( "The id does not match the mailing list entry.", ( ( result as ObjectResult ).Value as ProblemDetails ).Detail );
         }
 
         [Test]
@@ -335,8 +337,8 @@ namespace WarriorsGuild.Tests.Areas.Products.Controllers
                 emailAddress, CancellationToken.None );
 
             // Assert
-            Assert.IsInstanceOf( typeof( BadRequestObjectResult ), result );
-            Assert.AreEqual( "Please enter an email address in a valid format!", ((BadRequestObjectResult)result).Value );
+            Assert.AreEqual( StatusCodes.Status400BadRequest, ( result as ObjectResult ).StatusCode );
+            Assert.AreEqual( "Please enter an email address in a valid format!", ( ( result as ObjectResult ).Value as ProblemDetails ).Detail );
             mockMailingListProvider.Verify( m => m.PostFreeReportRequest( It.IsAny<MailingListEntry>(), It.IsAny<CancellationToken>() ), Times.Never() );
         }
 

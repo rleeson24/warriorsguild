@@ -46,17 +46,17 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             if ( answers.Any( a => String.IsNullOrWhiteSpace( a.Answer ) ) )
             {
-                return BadRequest( "You must answer all questions before you can complete the cross" );
+                return BadRequest( new ProblemDetails { Detail = "You must answer all questions before you can complete the cross", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             var result = await CrossProvider.CompleteAsync( id, userIdForStatuses, answers, cancellationToken );
             if ( result == null )
             {
-                return BadRequest( "The cross cannot be completed until its days are approved." );
+                return BadRequest( new ProblemDetails { Detail = "The cross cannot be completed until its days are approved.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             return Created( String.Empty, result );
@@ -70,11 +70,11 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             if ( answers.Any( a => String.IsNullOrWhiteSpace( a.Answer ) ) )
             {
-                return BadRequest( "You must answer all questions before you can complete the cross" );
+                return BadRequest( new ProblemDetails { Detail = "You must answer all questions before you can complete the cross", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             await CrossProvider.CompleteDayAsync( id, userIdForStatuses, answers, dayId, cancellationToken );
@@ -92,17 +92,17 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             if ( !await _userProvider.UserIsRelatedToWarrior( myUserId, userIdForStatuses, cancellationToken ) )
             {
-                return BadRequest( "Invalid user id." );
+                return BadRequest( new ProblemDetails { Detail = "Invalid user id.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             var returned = await CrossProvider.ReturnAsync( id, userIdForStatuses, userReason, cancellationToken );
             if ( !returned )
             {
-                return BadRequest( "There is no approved cross to return." );
+                return BadRequest( new ProblemDetails { Detail = "There is no approved cross to return.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             return NoContent();
@@ -118,17 +118,17 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             if ( !await _userProvider.UserIsRelatedToWarrior( myUserId, userIdForStatuses, cancellationToken ) )
             {
-                return BadRequest( "Invalid user id." );
+                return BadRequest( new ProblemDetails { Detail = "Invalid user id.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             var returned = await CrossProvider.ReturnDay( crossId, dayId, userIdForStatuses, userReason, cancellationToken );
             if ( !returned )
             {
-                return BadRequest( "There is no approved day to return." );
+                return BadRequest( new ProblemDetails { Detail = "There is no approved day to return.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             return NoContent();
@@ -143,7 +143,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             var approval = await CrossProvider.GetApprovalByIdAsync( approvalRecordId, cancellationToken );
@@ -153,7 +153,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
             }
             if ( !await _userProvider.UserIsRelatedToWarrior( myUserId, approval.UserId, cancellationToken ) )
             {
-                return BadRequest( "Invalid user id." );
+                return BadRequest( new ProblemDetails { Detail = "Invalid user id.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             await CrossProvider.ConfirmCompleteAsync( approvalRecordId, approval.UserId, cancellationToken );
@@ -166,7 +166,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 

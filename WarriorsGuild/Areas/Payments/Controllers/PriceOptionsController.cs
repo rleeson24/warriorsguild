@@ -92,11 +92,11 @@ namespace WarriorsGuild.Areas.Payments.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             if ( id != request.Id.ToString() )
             {
-                return BadRequest();
+                return BadRequest( new ProblemDetails { Detail = "The id does not match the price option.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             await PriceOptionMgr.Update( request, cancellationToken );
@@ -113,7 +113,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             var createPlanResponse = await BillingPlanManager.CreateBillingPlan( request, cancellationToken );

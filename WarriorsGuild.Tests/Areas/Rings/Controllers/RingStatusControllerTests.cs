@@ -310,10 +310,11 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             mockRingsProvider.Setup( m => m.RecordCompletionAsync( ringToUpdate, USER_ID, It.IsAny<CancellationToken>() ) ).ReturnsAsync( recordCompletionResponse );
             // Act
             var result = await unitUnderTest.RecordCompletion( ringToUpdate, CancellationToken.None );
-            var contentResult = result as BadRequestObjectResult;
+            var contentResult = result as ObjectResult;
 
             // Assert
-            Assert.AreEqual( recordCompletionResponse.Error, contentResult.Value );
+            Assert.AreEqual( StatusCodes.Status400BadRequest, contentResult.StatusCode );
+            Assert.AreEqual( recordCompletionResponse.Error, ( contentResult.Value as ProblemDetails ).Detail );
         }
 
         [Test]
@@ -410,9 +411,10 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             mockLogger.Setup( x => x.Log( It.IsAny<LogLevel>(), It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception>(), It.IsAny<Func<It.IsAnyType, Exception, string>>() ) );
 
             var result = await unitUnderTest.UploadProofOfCompletion( CancellationToken.None );
-            Assert.IsInstanceOf<BadRequestObjectResult>( result.Result );
-            var contentResult = (BadRequestObjectResult)result.Result;
-            Assert.AreEqual( recordCompletionResponse.Error, contentResult.Value );
+            Assert.IsInstanceOf<ObjectResult>( result.Result );
+            var contentResult = (ObjectResult)result.Result;
+            Assert.AreEqual( StatusCodes.Status400BadRequest, contentResult.StatusCode );
+            Assert.AreEqual( recordCompletionResponse.Error, ( contentResult.Value as ProblemDetails ).Detail );
         }
 
         [Test]
@@ -450,10 +452,11 @@ namespace WarriorsGuild.Tests.Areas.Rings.Controllers
             // Act
             var result = await unitUnderTest.ApproveProgress(
                 ringToUpdate, CancellationToken.None );
-            var contentResult = result as BadRequestObjectResult;
+            var contentResult = result as ObjectResult;
 
             // Assert
-            Assert.AreEqual( recordCompletionResponse.Error, contentResult.Value );
+            Assert.AreEqual( StatusCodes.Status400BadRequest, contentResult.StatusCode );
+            Assert.AreEqual( recordCompletionResponse.Error, ( contentResult.Value as ProblemDetails ).Detail );
         }
 
         [Test]

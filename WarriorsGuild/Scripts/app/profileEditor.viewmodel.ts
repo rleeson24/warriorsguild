@@ -13,6 +13,8 @@ namespace WarriorsGuild {
 		SavingProfile: KnockoutObservable<boolean>;
 		SaveProfileFailure: KnockoutObservable<boolean>;
 		SaveProfileSuccess: KnockoutObservable<boolean>;
+		SaveProfileSuccessMessage: KnockoutObservable<string>;
+		SaveProfileErrorMessage: KnockoutObservable<string>;
 		SaveProfileResult: KnockoutComputed<string>;
 		stripeControl: WarriorsGuild.WgStripe;
 		imgSrcAttr: KnockoutObservable<string>;
@@ -43,9 +45,11 @@ namespace WarriorsGuild {
 			this.SavingProfile = ko.observable<boolean>( false );
 			this.SaveProfileFailure = ko.observable<boolean>( false );
 			this.SaveProfileSuccess = ko.observable<boolean>( false );
+			this.SaveProfileSuccessMessage = ko.observable<string>( '' );
+			this.SaveProfileErrorMessage = ko.observable<string>( '' );
 			this.SaveProfileResult = ko.computed( function () {
-				return this.SaveProfileSuccess() ? 'Your profile has been successfully updated' :
-					this.SaveProfileFailure() ? 'Your profile update failed.  Please try again.' : '';
+				return this.SaveProfileSuccess() ? ( this.SaveProfileSuccessMessage() || 'Your profile has been successfully updated' ) :
+					this.SaveProfileFailure() ? ( this.SaveProfileErrorMessage() || 'Your profile update failed.  Please try again.' ) : '';
 			}, this );
 			this.imgSrcAttr = ko.observable<string>(profileEditorUrls.getAvatarUrl)
 			this.dataModel = {
@@ -100,6 +104,19 @@ namespace WarriorsGuild {
 			self.SavingProfile( true );
 			self.SaveProfileFailure( false );
 			self.SaveProfileSuccess( false );
+			self.SaveProfileSuccessMessage( '' );
+			self.SaveProfileErrorMessage( '' );
+			WarriorsGuild.formValidationDisplay.clear( '#form1' );
+			var email = $.trim( ( $( '#User_Email' ).val() || '' ).toString() );
+			var emailConfirmed = $.trim( ( $( '#User_EmailConfirmed' ).val() || '' ).toString() );
+			var savedEmail = $.trim( ( $( '#User_Email' ).prop( 'defaultValue' ) || '' ).toString() );
+			var emailChanged = email.toLowerCase() !== savedEmail.toLowerCase();
+			if ( ( emailChanged || emailConfirmed.length > 0 ) && email.toLowerCase() !== emailConfirmed.toLowerCase() ) {
+				self.SavingProfile( false );
+				self.SaveProfileFailure( true );
+				self.SaveProfileErrorMessage( 'Your profile update failed. The Email Address and its confirmation must match' );
+				return;
+			}
 			$.ajax( {
 				url: profileEditorUrls.getProfile,
 				method: 'post',
@@ -110,10 +127,15 @@ namespace WarriorsGuild {
 				success: function ( data ) {
 					self.SavingProfile( false );
 					self.SaveProfileSuccess( true );
+					self.SaveProfileSuccessMessage( data && data.message ? data.message : 'Your profile has been successfully updated' );
+					$( '#User_Email' ).prop( 'defaultValue', email );
+					WarriorsGuild.formValidationDisplay.clear( '#form1' );
 				},
 				error: function ( err: JQueryXHR ) {
 					self.SavingProfile( false );
-					self.SaveProfileFailure( false );
+					self.SaveProfileFailure( true );
+					var parsed = WarriorsGuild.formValidationDisplay.apply( '#form1', err );
+					self.SaveProfileErrorMessage( parsed.message ? 'Your profile update failed. ' + parsed.message : 'Your profile update failed.  Please try again.' );
 				}
 			} );
 		};
@@ -134,7 +156,7 @@ namespace WarriorsGuild {
 				error: function ( err: JQueryXHR ) {
 					BootstrapAlert.alert( {
 						title: "Retrieve Failure!",
-						message: 'Failed to retrieve your saved payment methods'
+						message: 'Failed to retrieve your saved payment methods' + WarriorsGuild.ParseResponseErrorWithLeadingPeriod( err )
 					} );
 				}
 			} );
@@ -224,7 +246,7 @@ namespace WarriorsGuild {
 							message: "Your payment method was not successfully created.  Please try again" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 						} );
 					}
-					self.stripeControl.endSubmitFailure( err.responseJSON != null ? '  ' + err.responseJSON.message : null );
+					self.stripeControl.endSubmitFailure( WarriorsGuild.ParseResponseError( err ) );
 				} );
 		}
 
@@ -276,4 +298,6 @@ WarriorsGuild.app.addViewModel( {
 	factory: WarriorsGuild.ProfileEditorViewModel,
 	allowUnauthorized: true
 } );
+(function __wgMerge__(g: any, ns: any) { g.WarriorsGuild = g.WarriorsGuild || {}; for (var k in ns) g.WarriorsGuild[k] = (ns as any)[k]; })(typeof globalThis !== 'undefined' ? globalThis : window, WarriorsGuild);
+export {};
 

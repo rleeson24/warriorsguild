@@ -50,7 +50,7 @@ namespace WarriorsGuild.Areas.Products.Controllers
             var myUserId = _userProvider.GetMyUserId( User );
             if ( !_emailValidator.IsValidEmail( emailAddress ) )
             {
-                return BadRequest( "Email address is not in a valid format" );
+                return BadRequest( new ProblemDetails { Detail = "Email address is not in a valid format", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
             if ( await _queries.AnyAsync( _accountRepository.InvitedEmailAddresses.Where( e => e.EmailAddress.ToLower() == emailAddress.ToLower() ), cancellationToken ) )
             {

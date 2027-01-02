@@ -80,7 +80,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
             }
             catch ( StripeException ex )
             {
-                return BadRequest( ex.Message );
+                return BadRequest( new ProblemDetails { Detail = ex.Message, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
 
@@ -98,7 +98,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
                 }
                 else if ( paymentMethodsForUser.Count() == 1 )
                 {
-                    return BadRequest( "You cannot remove your only payment method" );
+                    return BadRequest( new ProblemDetails { Detail = "You cannot remove your only payment method", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
                 }
                 else
                 {
@@ -124,7 +124,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
             }
             catch ( StripeException ex )
             {
-                return BadRequest( ex.Message );
+                return BadRequest( new ProblemDetails { Detail = ex.Message, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
 

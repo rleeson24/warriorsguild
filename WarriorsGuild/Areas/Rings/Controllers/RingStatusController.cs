@@ -109,7 +109,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var userIdForStatuses = _userProvider.GetMyUserId( User );
 
@@ -121,7 +121,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }
             else
             {
-                return BadRequest( status.Error );
+                return BadRequest( new ProblemDetails { Detail = status.Error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
 
@@ -156,11 +156,11 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }, cancellationToken );
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             if ( error != String.Empty )
             {
-                return BadRequest( error );
+                return BadRequest( new ProblemDetails { Detail = error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
             return Ok( attachmentIds );
 
@@ -172,7 +172,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
@@ -244,7 +244,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var userIdForStatuses = _userProvider.GetUserIdForStatuses( User );
 
@@ -255,7 +255,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }
             else
             {
-                return BadRequest( pendingApproval.Error );
+                return BadRequest( new ProblemDetails { Detail = pendingApproval.Error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
 
@@ -268,7 +268,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
 
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             await RingsProvider.ReturnAsync( approvalRecordId, userIdForStatuses, userReason, cancellationToken );
@@ -284,7 +284,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var myUserId = _userProvider.GetMyUserId( User );
 
@@ -296,7 +296,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }
             else
             {
-                return BadRequest( status.Error );
+                return BadRequest( new ProblemDetails { Detail = status.Error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
 
@@ -307,7 +307,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             var updatedStatus = await RingsProvider.PostRingStatusAsync( ringStatus, cancellationToken );
@@ -323,13 +323,13 @@ namespace WarriorsGuild.Areas.Rings.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var myUserId = _userProvider.GetMyUserId( User );
 
             if ( await UserManager.FindByIdAsync( myUserId.ToString() ) == null )
             {
-                return BadRequest( "Invalid user was supplied." );
+                return BadRequest( new ProblemDetails { Detail = "Invalid user was supplied.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             var status = await RingsProvider.DeleteRingStatusAsync( ringToUpdate, myUserId, cancellationToken );
@@ -340,7 +340,7 @@ namespace WarriorsGuild.Areas.Rings.Controllers
             }
             else
             {
-                return BadRequest( status.Error );
+                return BadRequest( new ProblemDetails { Detail = status.Error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
     }

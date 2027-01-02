@@ -94,7 +94,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var userIdForStatuses = _userProvider.GetMyUserId( User );
 
@@ -113,7 +113,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }
             else
             {
-                return BadRequest( status.Error );
+                return BadRequest( new ProblemDetails { Detail = status.Error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
 
@@ -124,7 +124,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var userIdForStatuses = _userProvider.GetMyUserId( User );
 
@@ -144,7 +144,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }
             else
             {
-                return BadRequest( status.Error );
+                return BadRequest( new ProblemDetails { Detail = status.Error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
 
@@ -181,11 +181,11 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }, cancellationToken );
             //if ( !ModelState.IsValid )
             //{
-            //    return BadRequest( ModelState );
+            //    return BadRequest( new ValidationProblemDetails( ModelState ) );
             //}
             if ( error != String.Empty )
             {
-                return BadRequest( error );
+                return BadRequest( new ProblemDetails { Detail = error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
             return Ok( attachmentIds );
 
@@ -255,7 +255,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var userIdForStatuses = _userProvider.GetMyUserId( User );
 
@@ -275,7 +275,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }
             else
             {
-                return BadRequest( status.Error );
+                return BadRequest( new ProblemDetails { Detail = status.Error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
 
@@ -288,7 +288,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
 
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             if ( User.IsInRole( "Warrior" ) )
             {
@@ -299,7 +299,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             var returned = await _rankApprovalsProvider.ReturnAsync( approvalRecordId, userIdForStatuses, reason, cancellationToken );
             if ( !returned )
             {
-                return BadRequest( "Invalid user id." );
+                return BadRequest( new ProblemDetails { Detail = "Invalid user id.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             return NoContent();
@@ -313,11 +313,11 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             var myUserId = _userProvider.GetMyUserId( User );
             if ( User.IsInRole( "Guardian" ) && myUserId != userIdForStatuses && !(await _userProvider.UserIsRelatedToWarrior( myUserId, userIdForStatuses, cancellationToken )) )
             {
-                return BadRequest( "Invalid user id." );
+                return BadRequest( new ProblemDetails { Detail = "Invalid user id.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
             else if ( User.IsInRole( "Warrior" ) && myUserId != userIdForStatuses )
             {
-                return BadRequest( "Invalid user id." );
+                return BadRequest( new ProblemDetails { Detail = "Invalid user id.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             var pendingApprovals = await _rankApprovalsProvider.GetPendingApprovalsAsync( userIdForStatuses, cancellationToken );
@@ -332,7 +332,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             var myUserId = _userProvider.GetMyUserId( User );
@@ -351,7 +351,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }
             else
             {
-                return BadRequest( status.Error );
+                return BadRequest( new ProblemDetails { Detail = status.Error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
 
@@ -362,7 +362,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             rankStatus.UserId = _userProvider.GetUserIdForStatuses( User );
@@ -379,7 +379,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             var userIdForStatuses = _userProvider.GetMyUserId( User );
@@ -399,7 +399,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }
             else
             {
-                return BadRequest( status.Error );
+                return BadRequest( new ProblemDetails { Detail = status.Error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
     }

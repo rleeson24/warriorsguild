@@ -74,7 +74,7 @@ namespace WarriorsGuild {
 							(err) => {
 								BootstrapAlert.alert({
 									title: "Ring Retrieval Failed!",
-									message: "Could not retrieve rings"
+									message: "Could not retrieve rings" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 								});
 							});
 						self.DetailView(false);
@@ -92,7 +92,7 @@ namespace WarriorsGuild {
 							(err) => {
 								BootstrapAlert.alert({
 									title: "Ring Retrieval Failed!",
-									message: "Could not retrieve ring detail"
+									message: "Could not retrieve ring detail" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 								});
 							});
 					}
@@ -115,7 +115,7 @@ namespace WarriorsGuild {
 							(err) => {
 								BootstrapAlert.alert({
 									title: "Ring Retrieval Failed!",
-									message: "Could not retrieve ring detail"
+									message: "Could not retrieve ring detail" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 								});
 							});
 					}
@@ -201,7 +201,7 @@ namespace WarriorsGuild {
 				(err) => {
 					BootstrapAlert.alert({
 						title: "Requirement Retrieval Failed!",
-						message: "Could not retrieve requirements"
+						message: "Could not retrieve requirements" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
 				});
 		}
@@ -222,7 +222,7 @@ namespace WarriorsGuild {
 				(err) => {
 					BootstrapAlert.alert({
 						title: "Requirement Retrieval Failed!",
-						message: "Could not retrieve ring status"
+						message: "Could not retrieve ring status" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
 				});
 		}
@@ -267,7 +267,7 @@ namespace WarriorsGuild {
 				(err) => {
 					BootstrapAlert.alert({
 						title: "Save Failed!",
-						message: "The Ring could not be saved"
+						message: "The Ring could not be saved" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
 				});
 		}
@@ -329,21 +329,9 @@ namespace WarriorsGuild {
 					});
 				},
 				(err) => {
-					var responseMsg = "";
-					if (!err.responseText ? '' : `. ${err.responseText}` > '') {
-						responseMsg += !err.responseText ? '' : `. ${err.responseText}`;
-					}
-					if (err.responseJSON) {
-						if (err.responseJSON.message) {
-							responseMsg += err.responseJSON.message;
-						}
-						for (var key in err.responseJSON) {
-							responseMsg += key + ": " + err.responseJSON[key];
-						}
-					}
 					BootstrapAlert.alert({
 						title: "Save Failed!",
-						message: "The Ring could not be saved" + (responseMsg > "" ? '. ' + responseMsg : '')
+						message: "The Ring could not be saved" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
 				});
 		}
@@ -368,7 +356,7 @@ namespace WarriorsGuild {
 					(err) => {
 						BootstrapAlert.alert({
 							title: "Action Failed!",
-							message: "Could not mark the given requirement as complete"
+							message: "Could not mark the given requirement as complete" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 						});
 					});
 			}
@@ -388,7 +376,7 @@ namespace WarriorsGuild {
 				(err) => {
 					BootstrapAlert.alert({
 						title: "Pin Failed!",
-						message: "Could not pin the ring"
+						message: "Could not pin the ring" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
 				});
 		}
@@ -407,7 +395,7 @@ namespace WarriorsGuild {
 				(err) => {
 					BootstrapAlert.alert({
 						title: "Unpin Failed!",
-						message: "Could not un-pin the ring"
+						message: "Could not un-pin the ring" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
 				});
 		}
@@ -426,7 +414,7 @@ namespace WarriorsGuild {
 				(err: JQueryXHR) => {
 					BootstrapAlert.alert({
 						title: "Action Failed!",
-						message: "Could not mark the given requirement as incomplete"
+						message: "Could not mark the given requirement as incomplete" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
 				});
 		}

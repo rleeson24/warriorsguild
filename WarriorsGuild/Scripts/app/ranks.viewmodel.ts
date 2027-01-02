@@ -437,21 +437,9 @@ namespace WarriorsGuild {
 					});
 				},
 				(err: JQueryXHR) => {
-					var responseMsg = ``;
-					if (!err.responseText ? '' : `. ${err.responseText}` > '') {
-						responseMsg += !err.responseText ? '' : `. ${err.responseText}`;
-					}
-					if (err.responseJSON) {
-						if (err.responseJSON.message) {
-							responseMsg += err.responseJSON.message;
-						}
-						for (const key in err.responseJSON) {
-							responseMsg += `${key}: ${err.responseJSON[key]}`;
-						}
-					}
 					BootstrapAlert.alert({
 						title: "Save Failed!",
-						message: "The Rank could not be saved" + (responseMsg > `` ? '. ' + responseMsg : '')
+						message: "The Rank could not be saved" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
 					});
 				});
 		}

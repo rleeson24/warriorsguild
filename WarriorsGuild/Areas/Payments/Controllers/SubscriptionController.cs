@@ -144,13 +144,13 @@ namespace WarriorsGuild.Areas.Payments.Controllers
             {
                 if ( !ModelState.IsValid )
                 {
-                    return BadRequest( ModelState );
+                    return BadRequest( new ValidationProblemDetails( ModelState ) );
                 }
                 var myUserId = _userProvider.GetMyUserId( User );
                 var subscription = await SubscriptionMgr.GetMySubscriptionAsync( myUserId.ToString(), cancellationToken );
                 if ( subscription != null && !subscription.UserSubscription.IsPayingParty )
                 {
-                    return BadRequest( "Only the paying party or an unsubscribed user can modify a subscription." );
+                    return BadRequest( new ProblemDetails { Detail = "Only the paying party or an unsubscribed user can modify a subscription.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
                 }
                 var me = await _userManager.FindByIdAsync( myUserId.ToString() );
 
@@ -170,7 +170,7 @@ namespace WarriorsGuild.Areas.Payments.Controllers
             }
             catch ( StripeException ex )
             {
-                return BadRequest( ex.Message );
+                return BadRequest( new ProblemDetails { Detail = ex.Message, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
         }
 

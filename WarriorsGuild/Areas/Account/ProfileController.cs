@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Account;
 using WarriorsGuild.DataAccess;
+using WarriorsGuild.Email;
 using WarriorsGuild.Helpers.Filters;
 using WarriorsGuild.Helpers.Utilities;
 using WarriorsGuild.Helpers.Utilities.Files;
@@ -28,12 +29,13 @@ namespace WarriorsGuild.Areas.Account
         private readonly SessionManager sessionManager;
         private readonly IWebHostEnvironment Environment;
         private readonly ILogger<ProfileController> _logger;
+        private readonly IEmailSendHelper _emailSendHelper;
 
         private IMultipartFormReader _multipartFormReader { get; }
         private readonly long _fileSizeLimit;
 
         public ProfileController( UserManager<ApplicationUser> userManager, IMultipartFormReader multipartReader, IUserProvider userProvider, IAccountRepository accountRepository, IQueryableExecutor queries, IUnitOfWork uow,
-                            IHttpContextAccessor httpContextAccessor, SessionManager sessionManager, IWebHostEnvironment environment, IConfiguration config, ILogger<ProfileController> logger )
+                            IHttpContextAccessor httpContextAccessor, SessionManager sessionManager, IWebHostEnvironment environment, IConfiguration config, ILogger<ProfileController> logger, IEmailSendHelper emailSendHelper )
         {
             UserManager = userManager;
             _multipartFormReader = multipartReader;
@@ -45,6 +47,7 @@ namespace WarriorsGuild.Areas.Account
             this.Environment = environment;
             this._logger = logger;
             this._userProvider = userProvider;
+            this._emailSendHelper = emailSendHelper;
             _fileSizeLimit = config.GetValue<long>( "FileSizeLimit" );
         }
 
@@ -93,16 +96,36 @@ namespace WarriorsGuild.Areas.Account
             var myUserId = _userProvider.GetMyUserId( User );
             if ( model.User.Id != myUserId.ToString() )
             {
-                return BadRequest();
+                return BadRequest( new ProblemDetails { Detail = "The profile can only be saved for the signed-in user.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             var user = await UserManager.FindByIdAsync( model.User.Id );
             var currentEmailAddress = user.Email;
+            var emailChanged = !EmailsMatch( currentEmailAddress, model.User.Email );
+            if ( emailChanged || !string.IsNullOrWhiteSpace( model.User.EmailConfirmed ) )
+            {
+                if ( !EmailsMatch( model.User.EmailConfirmed, model.User.Email ) )
+                {
+                    ModelState.AddModelError( "User.EmailConfirmed", "The Email Address and its confirmation must match" );
+                    return BadRequest( new ValidationProblemDetails( ModelState ) );
+                }
+            }
+
+            if ( emailChanged )
+            {
+                var existingUser = model.User.Email != null ? await UserManager.FindByEmailAsync( model.User.Email ) : null;
+                if ( existingUser != null && existingUser.Id != user.Id )
+                {
+                    ModelState.AddModelError( "User.Email", $"An account already exists with email {model.User.Email}." );
+                    return BadRequest( new ValidationProblemDetails( ModelState ) );
+                }
+            }
+
             user.FirstName = model.User.FirstName;
             user.LastName = model.User.LastName;
             user.AddressLine1 = model.User.AddressLine1;
@@ -113,41 +136,55 @@ namespace WarriorsGuild.Areas.Account
             user.PhoneNumber = model.User.PhoneNumber;
             user.ShirtSize = model.User.ShirtSize;
             user.UserName = model.User.UserName;
-            user.Email = model.User.Email;
             user.FavoriteVerse = model.User.FavoriteVerse;
             user.Hobbies = model.User.Hobbies;
             user.InterestingFact = model.User.InterestingFact;
             user.FavoriteMovie = model.User.FavoriteMovie;
             user.BirthDate = model.User.BirthDate;
 
-            if ( currentEmailAddress != model.User.Email )
+            var updateResult = await UserManager.UpdateAsync( user );
+            if ( !updateResult.Succeeded )
             {
-                if ( model.User.EmailConfirmed == model.User.Email )
-                {
-                    if ( model.User.Email != null && await UserManager.FindByEmailAsync( model.User.Email ) != null )
-                    {
-                        ModelState.AddModelError( "Email", $"An account already exists with email {model.User.Email}." );
-                        return BadRequest( ModelState );
-                    }
-                    user.EmailConfirmed = false;
-                }
-                else
-                {
-                    return BadRequest( "The Email Address and its confirmation must match" );
-                }
+                AddIdentityErrors( updateResult );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
-            await UserManager.UpdateAsync( user );
-
-            if ( user.Email != currentEmailAddress )
+            var confirmationEmailSent = true;
+            if ( emailChanged )
             {
-                // For more information on how to enable account confirmation and password reset please visit https://go.microsoft.com/fwlink/?LinkID=320771
-                // Send an email with this link
+                var setEmailResult = await UserManager.SetEmailAsync( user, model.User.Email );
+                if ( !setEmailResult.Succeeded )
+                {
+                    AddIdentityErrors( setEmailResult );
+                    return BadRequest( new ValidationProblemDetails( ModelState ) );
+                }
+
                 var code = await UserManager.GenerateEmailConfirmationTokenAsync( user );
-                var callbackUrl = Url.Link( "Default", new { Controller = "Account", Action = "ConfirmEmail", userId = user.Id, code = code } );
-                //await UserManager.SendEmailAsync( user.Id, "Confirm your account", "Please confirm your account by clicking <a href=\"" + callbackUrl + "\">here</a>", cancellationToken );
+                var callbackUrl = Url.Action( "ConfirmEmail", "Account", new { userId = user.Id, code = code }, Request.Scheme );
+                confirmationEmailSent = await _emailSendHelper.TrySendAsync( "Confirmation email link", "Please confirm your account by clicking <a href=\"" + callbackUrl + "\">here</a>", user.Email, EmailView.Generic, "Failed to send profile email confirmation", cancellationToken );
             }
-            return Ok();
+
+            var message = "Your profile has been successfully updated";
+            if ( emailChanged )
+            {
+                message = confirmationEmailSent
+                    ? "Your profile has been successfully updated. Check the new email address for a confirmation link before your next sign-in."
+                    : "Your profile has been successfully updated, but the confirmation email could not be sent.";
+            }
+            return Ok( new { message } );
+        }
+
+        private bool EmailsMatch( string? left, string? right )
+        {
+            return string.Equals( left?.Trim(), right?.Trim(), StringComparison.OrdinalIgnoreCase );
+        }
+
+        private void AddIdentityErrors( IdentityResult result )
+        {
+            foreach ( var error in result.Errors )
+            {
+                ModelState.AddModelError( string.Empty, error.Description );
+            }
         }
 
         // GET api/Profile
@@ -164,7 +201,7 @@ namespace WarriorsGuild.Areas.Account
                 }
                 else
                 {
-                    return BadRequest( "User not found" );
+                    return BadRequest( new ProblemDetails { Detail = "User not found", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
                 }
             }
             else
@@ -217,7 +254,7 @@ namespace WarriorsGuild.Areas.Account
             }, cancellationToken );
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var fileResult = new UploadResult();
             fileResult.FileData = Convert.ToBase64String( user.Avatar.Data );

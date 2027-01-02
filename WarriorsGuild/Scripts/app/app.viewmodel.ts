@@ -72,7 +72,12 @@ namespace WarriorsGuild {
 		// UI operations
 		SetWarriorProfile = (warrior: Warrior): boolean => {
 			if (warrior) {
-				this.profileService.setWarriorProfile(warrior.id);
+				this.profileService.setWarriorProfile(warrior.id, (err: JQueryXHR) => {
+					BootstrapAlert.alert({
+						title: "Update Failed!",
+						message: "Could not switch the active warrior" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
+					});
+				});
 			}
 			return true;
 		}
@@ -84,7 +89,10 @@ namespace WarriorsGuild {
 					window.location.reload();
 				},
 				(err: JQueryXHR) => {
-
+					BootstrapAlert.alert({
+						title: "Update Failed!",
+						message: "Could not toggle preview mode" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
+					});
 				}
 			);
 		}

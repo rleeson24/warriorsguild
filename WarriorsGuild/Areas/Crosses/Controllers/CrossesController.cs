@@ -142,7 +142,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             await CrossProvider.UpdateAsync( crossId, cross, cancellationToken );
@@ -157,7 +157,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         //{
         //    if ( !ModelState.IsValid )
         //    {
-        //        return BadRequest( ModelState );
+        //        return BadRequest( new ValidationProblemDetails( ModelState ) );
         //    }
 
         //    await CrossProvider.SaveQuestionsAsync( id, questions );
@@ -172,7 +172,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var cross = await CrossProvider.AddAsync( input, cancellationToken );
 
@@ -223,7 +223,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         [HttpPost( "UploadImage/{crossId}" )]
         [DisableFormValueModelBinding]
         [ProducesResponseType( StatusCodes.Status200OK )]
-        [ProducesResponseType( typeof( string ), StatusCodes.Status400BadRequest )]
+        [ProducesResponseType( typeof( ValidationProblemDetails ), StatusCodes.Status400BadRequest )]
         public async Task<IActionResult> UploadImage( Guid crossId, CancellationToken cancellationToken )
         {
             string? relativePath = null;
@@ -237,7 +237,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
             }, cancellationToken );
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             return Created( $@"/{relativePath}", null );
         }
@@ -246,7 +246,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         [Authorize( Policy = "MustBeAdminApi" )]
         [DisableFormValueModelBinding]
         [ProducesResponseType( StatusCodes.Status200OK )]
-        [ProducesResponseType( typeof( string ), StatusCodes.Status400BadRequest )]
+        [ProducesResponseType( typeof( ValidationProblemDetails ), StatusCodes.Status400BadRequest )]
         public async Task<ActionResult> UploadGuide( Guid crossId, CancellationToken cancellationToken )
         {
             await _multipartFormReader.Read( Request, ModelState, new[] { ".pdf" }, _fileSizeLimit, async requestData =>
@@ -262,7 +262,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
             }, cancellationToken );
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             return Ok();
         }
@@ -295,7 +295,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             await CrossProvider.SaveAnswersAsync( crossId, userIdForStatuses, answers, cancellationToken );
@@ -312,7 +312,7 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
 
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             await CrossProvider.SaveAnswersAsync( crossId, dayId, userIdForStatuses, answers, cancellationToken );
@@ -349,13 +349,13 @@ namespace WarriorsGuild.Areas.Crosses.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             var totalWeight = days.Sum( r => r.Weight );
             if ( totalWeight != 0 && totalWeight != 100 )
             {
-                return BadRequest( $"The day weights must add up to 0 or 100.  Current sum is {totalWeight}" );
+                return BadRequest( new ProblemDetails { Detail = $"The day weights must add up to 0 or 100.  Current sum is {totalWeight}", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             days = await CrossProvider.SaveDaysAsync( crossId, days, cancellationToken );

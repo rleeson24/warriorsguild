@@ -42,7 +42,7 @@
                 (err: JQueryXHR) => {
                     BootstrapAlert.alert({
                         title: "Action Failed!",
-                        message: "Could not submit this Rank for promotion"
+                        message: "Could not submit this Rank for promotion" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
                     });
                 });
         }        

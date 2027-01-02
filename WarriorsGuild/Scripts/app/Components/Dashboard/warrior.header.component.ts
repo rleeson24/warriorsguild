@@ -45,7 +45,12 @@
                 this.favoriteMovie(warriorDashboardViewModel.favoriteMovie);
                 return;
             }
-            this.profileService.retrieveProfileData(this.profileId, this.loadProfileData);
+            this.profileService.retrieveProfileData(this.profileId, this.loadProfileData, (err: JQueryXHR) => {
+                BootstrapAlert.alert({
+                    title: "Retrieve Failure!",
+                    message: "Could not retrieve the profile" + WarriorsGuild.ParseResponseErrorWithLeadingPeriod(err)
+                });
+            });
             this.getCompletedRings();
             this.getCompletedCrosses();
         }

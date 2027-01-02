@@ -35,5 +35,5 @@ public class RanksController : ControllerBase
 - Subscriber data uses policy `MustBeSubscriber`. Role gates are `Warrior`, `Guardian`, or `Admin`. Anonymous reads use `[AllowAnonymous]`. Admin APIs use `MustBeAdminApi`.
 - Status for the warrior being viewed comes from `IUserProvider.GetUserIdForStatuses( User )`. The caller's own id comes from `GetMyUserId( User )`.
 - `[ApiController]` already returns 400 for an invalid body. If the controller you are editing also checks `ModelState.IsValid`, keep that check.
-- Return `Ok`, `NotFound`, or `BadRequest`. Business failures from a process come back as `BadRequest( status.Error )`.
+- Return `Ok`, `NotFound`, or `BadRequest`. Invalid models return `BadRequest( new ValidationProblemDetails( ModelState ) )`. Business failures from a process come back as `BadRequest( new ProblemDetails { Detail = status.Error, Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } )`.
 - Leave JSON settings in `Program.cs` (Newtonsoft, camelCase, enums as strings). Client models use those camelCase names.

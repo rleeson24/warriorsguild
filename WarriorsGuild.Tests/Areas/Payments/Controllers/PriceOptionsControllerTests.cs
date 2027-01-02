@@ -1,4 +1,5 @@
 using AutoFixture;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NUnit.Framework;
@@ -291,10 +292,11 @@ namespace WarriorsGuild.Tests.Areas.Payments.Controllers
             var result = await unitUnderTest.PutPriceOption(
                 id,
                 request, CancellationToken.None );
-            var contentResult = result as BadRequestResult;
+            var contentResult = result as ObjectResult;
 
             // Assert
-            Assert.True( contentResult is BadRequestResult );
+            Assert.AreEqual( StatusCodes.Status400BadRequest, contentResult.StatusCode );
+            Assert.AreEqual( "The id does not match the price option.", ( contentResult.Value as ProblemDetails ).Detail );
         }
 
         [Test]

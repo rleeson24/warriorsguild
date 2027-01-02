@@ -14,7 +14,6 @@ using Microsoft.IdentityModel.Tokens;
 using NLog.Web;
 using Stripe;
 using System.IdentityModel.Tokens.Jwt;
-using System.Net.Mime;
 using System.Text.Json;
 using WarriorsGuild;
 using WarriorsGuild.Authorization.CustomTokenProviders;
@@ -177,16 +176,6 @@ static void ConfigureControllers( IServiceCollection services )
     {
         options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
         options.SerializerSettings.Converters.Add( new Newtonsoft.Json.Converters.StringEnumConverter() );
-    } )
-    .ConfigureApiBehaviorOptions( options =>
-    {
-        options.InvalidModelStateResponseFactory = context =>
-        {
-            var result = new BadRequestObjectResult( context.ModelState );
-            result.ContentTypes.Add( MediaTypeNames.Application.Json );
-            result.ContentTypes.Add( MediaTypeNames.Application.Xml );
-            return result;
-        };
     } )
     .AddJsonOptions( options =>
     {

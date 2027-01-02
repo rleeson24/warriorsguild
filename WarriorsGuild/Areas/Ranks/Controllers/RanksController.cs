@@ -140,7 +140,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             var validationErrors = validator.ValidateRequirements( requirements );
             if ( validationErrors.Any() )
             {
-                return BadRequest( validationErrors.First() );
+                return BadRequest( new ProblemDetails { Detail = validationErrors.First(), Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             await _rankReqProvider.UpdateRequirementsAsync( id, requirements, cancellationToken );
@@ -155,7 +155,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var rank = await RanksProvider.AddAsync( input, cancellationToken );
 
@@ -183,7 +183,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest();
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             var updatedRankOrder = await RanksProvider.UpdateOrderAsync( request, cancellationToken );
             return Ok( updatedRankOrder );
@@ -210,7 +210,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         [HttpPost( "UploadImage/{rankId}" )]
         [DisableFormValueModelBinding]
         [ProducesResponseType( StatusCodes.Status200OK )]
-        [ProducesResponseType( typeof( string ), StatusCodes.Status400BadRequest )]
+        [ProducesResponseType( typeof( ValidationProblemDetails ), StatusCodes.Status400BadRequest )]
         public async Task<IActionResult> UploadImage( Guid rankId, CancellationToken cancellationToken )
         {
             string? relativePath = null;
@@ -224,7 +224,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }, cancellationToken );
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             return Created( $@"/{relativePath}", null );
         }
@@ -234,7 +234,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
         [Authorize( Policy = "MustBeAdminApi" )]
         [DisableFormValueModelBinding]
         [ProducesResponseType( StatusCodes.Status200OK )]
-        [ProducesResponseType( typeof( string ), StatusCodes.Status400BadRequest )]
+        [ProducesResponseType( typeof( ValidationProblemDetails ), StatusCodes.Status400BadRequest )]
         public async Task<ActionResult> UploadGuide( Guid rankId, CancellationToken cancellationToken )
         {
             await _multipartFormReader.Read( Request, ModelState, new[] { ".pdf" }, _fileSizeLimit, async requestData =>
@@ -250,7 +250,7 @@ namespace WarriorsGuild.Areas.Ranks.Controllers
             }, cancellationToken );
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
             return Ok();
         }

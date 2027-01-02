@@ -44,12 +44,12 @@ namespace WarriorsGuild.Areas.Products.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             if ( id != mailingListEntry.EmailAddress )
             {
-                return BadRequest();
+                return BadRequest( new ProblemDetails { Detail = "The id does not match the mailing list entry.", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
             }
 
             MailingListEntry result;
@@ -71,7 +71,7 @@ namespace WarriorsGuild.Areas.Products.Controllers
         {
             if ( !ModelState.IsValid )
             {
-                return BadRequest( ModelState );
+                return BadRequest( new ValidationProblemDetails( ModelState ) );
             }
 
             MailingListEntry result;
@@ -114,7 +114,7 @@ namespace WarriorsGuild.Areas.Products.Controllers
                 }
                 catch ( FormatException )
                 {
-                    return BadRequest( "Please enter an email address in a valid format!" );
+                    return BadRequest( new ProblemDetails { Detail = "Please enter an email address in a valid format!", Status = StatusCodes.Status400BadRequest, Title = "Bad Request" } );
                 }
 
                 return Ok();

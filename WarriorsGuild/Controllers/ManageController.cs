@@ -82,6 +82,7 @@ namespace WarriorsGuild.Controllers
                     AddressLine2 = user.AddressLine2,
                     City = user.City,
                     Email = user.Email,
+                    EmailConfirmed = user.Email,
                     Id = user.Id,
                     PhoneNumber = user.PhoneNumber,
                     PostalCode = user.PostalCode,
