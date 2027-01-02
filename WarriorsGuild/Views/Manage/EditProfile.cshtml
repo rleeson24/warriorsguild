@@ -8,6 +8,7 @@
 	Layout = "~/Views/Shared/_Layout.cshtml";
 
 	var isGuardian = User.IsInRole("Guardian");
+	var keepUsernameInSyncWithEmail = string.Equals( Model.User.Email, Model.User.UserName, StringComparison.OrdinalIgnoreCase );
 }
 
 <link href="@Url.ContentVersioned("/css/stripe.css")" rel="stylesheet">
@@ -76,11 +77,13 @@
 			<div class="row">
 				@Html.LabelFor(model => model.User.UserName, htmlAttributes: new { @class = "control-label col-md-2" })
 				<div class="col-md-4">
-					@Html.EditorFor(model => model.User.UserName, new { htmlAttributes = new { @class = "form-control" } })
+					@Html.EditorFor(model => model.User.UserName, new { htmlAttributes = keepUsernameInSyncWithEmail
+						? (object)new { @class = "form-control", @readonly = "readonly" }
+						: (object)new { @class = "form-control" } })
 					@Html.ValidationMessageFor(model => model.User.UserName, "", new { @class = "text-danger" })
 					<div class="checkbox-inline">
 						<label>
-							<input type="checkbox" id="KeepUsernameInSyncWithEmailAddress" checked="checked"> Use email address
+							<input type="checkbox" id="KeepUsernameInSyncWithEmailAddress" @(keepUsernameInSyncWithEmail ? "checked" : null)> Use email address
 						</label>
 					</div>
 				</div>
@@ -329,27 +332,20 @@
 	</script>
 
 	<script type="text/javascript">
-		$( '#User_Email' )
-			.change( function () {
-				if ( $( '#KeepUsernameInSyncWithEmailAddress' ).prop( 'checked' ) ) {
-					var tbUserName = $( '#User_UserName' );
-					if ( tbUserName.val() === $( this ).data( 'oldVal' ) ) {
-						tbUserName.val( $( this ).val() );
-					}
+		$( function () {
+			var keepUsernameInSync = $( '#KeepUsernameInSyncWithEmailAddress' );
+			var userName = $( '#User_UserName' );
+			var email = $( '#User_Email' );
+			var applyUsernameSync = function () {
+				var synced = keepUsernameInSync.prop( 'checked' );
+				userName.prop( 'readonly', synced );
+				if ( synced ) {
+					userName.val( email.val() );
 				}
-			})
-			.focus( function () {
-				$( this ).data( 'oldVal', $( this ).val() );
-			} );
-		$( '#KeepUsernameInSyncWithEmailAddress' )
-			.change( function () {
-				$( '#User_UserName' ).prop( "readonly", $( this ).prop( 'checked' ) )
-				if ( $( this ).prop( 'checked' ) )
-				{
-					$( '#User_UserName' ).val( $( '#User_Email' ).val() );
-				}
-			} );
-		$( '#User_UserName' ).prop( 'readonly', '@Model.User.Email' === '@Model.User.UserName' );
-		$( '#KeepUsernameInSyncWithEmailAddress' ).prop( 'checked', '@Model.User.Email' === '@Model.User.UserName' );
+			};
+			email.on( 'input change', applyUsernameSync );
+			keepUsernameInSync.on( 'change', applyUsernameSync );
+			applyUsernameSync();
+		} );
 	</script>
 }

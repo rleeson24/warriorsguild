@@ -33,41 +33,36 @@
 	<script src="@Url.ContentVersioned("/bundles/jqueryval.js")" defer></script>
 	<script src="@Url.ContentVersioned("/bundles/knockout.js")" defer></script>
 	<script src="@Url.ContentVersioned("/bundles/registration.js")" defer></script>
-	<script type="text/javascript" defer>
-		jQuery.LiveAddress( {
-				key: '@Configuration[ "SmartyStreetsKey" ]',
-				debug: false,
-				target: "US",
-				addresses: [{
-						id: 'mailing',		// IDs are not part of the address
-						address1: '#AddressLine1',
-						address2: '#AddressLine2',	// Not all these fields are required
-						locality: '#City',
-						administrative_area: '#State',
-						postal_code: '#PostalCode'/*,
-						country: '#Country'*/
-				}]
+	<script type="text/javascript">
+		$( function () {
+			var keepUsernameInSync = $( '#KeepUsernameInSyncWithEmailAddress' );
+			var userName = $( '#UserName' );
+			var email = $( '#Email' );
+			var applyUsernameSync = function () {
+				var synced = keepUsernameInSync.prop( 'checked' );
+				userName.prop( 'readonly', synced );
+				if ( synced ) {
+					userName.val( email.val() );
+				}
+			};
+			email.on( 'input change', applyUsernameSync );
+			keepUsernameInSync.on( 'change', applyUsernameSync );
+			keepUsernameInSync.prop( 'checked', @((!User.Identity.IsAuthenticated).ToString().ToLower()) );
+			applyUsernameSync();
+			jQuery.LiveAddress( {
+					key: '@Configuration[ "SmartyStreetsKey" ]',
+					debug: false,
+					target: "US",
+					addresses: [{
+							id: 'mailing',		// IDs are not part of the address
+							address1: '#AddressLine1',
+							address2: '#AddressLine2',	// Not all these fields are required
+							locality: '#City',
+							administrative_area: '#State',
+							postal_code: '#PostalCode'/*,
+							country: '#Country'*/
+					}]
+			} );
 		} );
-		$( '#Email' )
-			.change( function () {
-				if ( $( '#KeepUsernameInSyncWithEmailAddress' ).prop( 'checked' ) ) {
-					var tbUserName = $( '#UserName' );
-					//if ( tbUserName.val() === $( this ).data( 'oldVal' ) ) {
-						tbUserName.val( $( this ).val() );
-					//}
-				}
-			} )
-			.focus( function () {
-				$( this ).data( 'oldVal', $( this ).val() );
-			} );
-		$( '#KeepUsernameInSyncWithEmailAddress' )
-			.change( function () {
-				$( '#UserName' ).prop( "readonly", $( this ).prop( 'checked' ) )
-				if ( $( this ).prop( 'checked' ) ) {
-					$( '#UserName' ).val( $( '#Email' ).val() );
-				}
-			} );
-		$( '#KeepUsernameInSyncWithEmailAddress' ).prop( 'checked', @((!User.Identity.IsAuthenticated).ToString().ToLower()) );
-		$( '#UserName' ).prop( 'readonly', @((!User.Identity.IsAuthenticated).ToString().ToLower()) );
 	</script>
 }

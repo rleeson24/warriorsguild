@@ -1,4 +1,7 @@
 ﻿@model WarriorsGuild.Models.Account.BaseRegistrationViewModel
+@{
+	var keepUsernameInSyncWithEmail = User.Identity?.IsAuthenticated != true;
+}
 
 <div class="row">
 	<div class="col-xs-12 text-center">
@@ -51,11 +54,13 @@
 		<div class="row">
 			@Html.LabelFor(m => m.UserName, new { @class = "col-md-4 control-label" })
 			<div class="col-md-8">
-				@Html.TextBoxFor(m => m.UserName, new { @class = "form-control" })
+				@Html.TextBoxFor(m => m.UserName, keepUsernameInSyncWithEmail
+					? (object)new { @class = "form-control", @readonly = "readonly" }
+					: (object)new { @class = "form-control" })
 				@Html.ValidationMessageFor(model => model.UserName, "", new { @class = "text-danger" })
 				<div class="checkbox-inline">
 					<label>
-						<input type="checkbox" id="KeepUsernameInSyncWithEmailAddress" checked="checked"> Use email address
+						<input type="checkbox" id="KeepUsernameInSyncWithEmailAddress" @(keepUsernameInSyncWithEmail ? "checked" : null)> Use email address
 					</label>
 				</div>
 			</div>
