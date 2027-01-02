@@ -536,10 +536,16 @@
 	background-color: #fff;
 }
 
-.blood-red #bottom {
+.blood-red .site-footer {
 	color: white;
 	background-color: var(--warriors-guild-red);
 }
+
+	.blood-red .site-footer a,
+	.blood-red .site-footer a:hover,
+	.blood-red .site-footer a:focus {
+		color: white;
+	}
 
 .blood-red ul.social > li > a {
 	color: #666;
@@ -548,18 +554,6 @@
 	.blood-red ul.social > li > a:hover {
 		color: #999;
 	}
-
-.blood-red #footer {
-	color: white;
-}
-
-	.blood-red #footer a {
-		color: white;
-	}
-
-		.blood-red #footer a:hover {
-			color: #d9534f;
-		}
 
 .blood-red .accordion-heading .accordion-toggle {
 	color: #666;
