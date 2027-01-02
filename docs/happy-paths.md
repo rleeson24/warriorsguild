@@ -53,23 +53,21 @@ Roles are Guardian, Warrior, and Admin. A guardian chooses which warrior they ar
 1. Admin opens `/Admin`, then `/Admin/Invite`.
 2. Admin enters an email. `POST /api/Product/Invite` checks the address, rejects a duplicate, emails the invite, and stores `InvitedEmailAddress`.
 
-**End state:** that email is allowed to register as a guardian.
+**End state:** that email is stored as invited and the invite email is sent. Registration no longer requires this row.
 
 **Issue:** the email body always tells the person to register at `https://warriorsguildtest.azurewebsites.net/Account/Register`. The register link built from the current host is never used.
 
 ---
 
-## 5. Invited visitor registers as a guardian
+## 5. Visitor registers as a guardian
 
 1. Visitor opens `/Account/Register`.
-2. They submit username, password, name, address, and the invited email.
+2. They submit username, password, name, address, and email.
 3. `AccountController.Register` creates the user, adds the Guardian role, signs them in, and emails a confirmation link when an email is present.
 4. The browser goes to `/Manage/Subscription`.
 5. They open the confirmation link (`/Account/ConfirmEmail`). The account is marked email-confirmed.
 
-**End state:** a signed-in Guardian, on the subscription page. Password sign-in works after they open the confirmation link.
-
-**Issue:** registration is refused unless that email is already in `InvitedEmailAddress`. The invite path in section 4 is required.
+**End state:** a signed-in Guardian, on the subscription page. Password sign-in works after they open the confirmation link. An invite is not required.
 
 **Issue:** `SignIn.RequireConfirmedEmail` is true, so `PasswordSignIn` rejects this account until `ConfirmEmail` runs. The register action still signs them in with `SignInAsync`, which does not check that flag. They are in the app now, and a later username/password login fails until the email is confirmed.
 

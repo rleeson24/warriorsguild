@@ -241,7 +241,7 @@ void Configure( WebApplication app, IDbInitializer dbInitializer )
     }
     app.UseRouting();
     app.UseCookiePolicy();
-    app.UseAuthentication();
+    app.UseAuthentication(); 
     app.UseIdentityServer();
     app.UseAuthorization();
 

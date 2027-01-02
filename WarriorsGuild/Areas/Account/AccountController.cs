@@ -14,7 +14,6 @@ using WarriorsGuild.Areas.Account.Models;
 using WarriorsGuild.Areas.Payments;
 using WarriorsGuild.Data.Models;
 using WarriorsGuild.Data.Models.Payments;
-using WarriorsGuild.DataAccess;
 using WarriorsGuild.Email;
 using WarriorsGuild.Helpers;
 using WarriorsGuild.Helpers.Utilities;
@@ -38,8 +37,6 @@ namespace WarriorsGuild.Areas.Account
         private readonly IUserRelationshipManager relationshipManager;
         private readonly IEmailProvider emailProvider;
         private readonly ISubscriptionManager subscriptionManager;
-        private readonly IAccountRepository _accountRepository;
-        private readonly IQueryableExecutor _queries;
         private readonly IHttpContextAccessor httpContextAccessor;
         private readonly ISessionManager sessionManager;
         private readonly IEmailSendHelper emailSendHelper;
@@ -52,7 +49,7 @@ namespace WarriorsGuild.Areas.Account
             IAuthenticationSchemeProvider schemeProvider,
             IEventService events,
             IUserRelationshipManager relationshipManager, IEmailProvider emailProvider,
-            ISubscriptionManager subscriptionManager, IAccountRepository accountRepository, IQueryableExecutor queries,
+            ISubscriptionManager subscriptionManager,
             IHttpContextAccessor httpContextAccessor, ISessionManager sessionManager,
             IEmailSendHelper emailSendHelper )
         {
@@ -66,8 +63,6 @@ namespace WarriorsGuild.Areas.Account
             this.relationshipManager = relationshipManager;
             this.emailProvider = emailProvider;
             this.subscriptionManager = subscriptionManager;
-            this._accountRepository = accountRepository;
-            this._queries = queries;
             this.httpContextAccessor = httpContextAccessor;
             this.sessionManager = sessionManager;
             this.emailSendHelper = emailSendHelper;
@@ -225,10 +220,6 @@ namespace WarriorsGuild.Areas.Account
                 {
                     ModelState.AddModelError( "Email", "You must update your subscription to add additional Warriors" );
                 }
-            }
-            if ( !authenticatedUser && !await _queries.AnyAsync( _accountRepository.InvitedEmailAddresses.Where( e => e.EmailAddress == model.Email ), HttpContext.RequestAborted ) )
-            {
-                ModelState.AddModelError( "Email", "At this time we are only accepting new accounts for users who have been invited to the trial.  Please contact us to become a part of the trial." );
             }
             if ( model.Email != null && await _userManager.FindByEmailAsync( model.Email ) != null )
             {
